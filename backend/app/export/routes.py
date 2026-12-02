@@ -1,3 +1,8 @@
+"""根据已有书目字段生成 BibTeX 或 RIS 下载。
+
+导出需要登录，缺失信息保持缺失；部分作者列表保留明确说明。
+"""
+
 import re
 from typing import Literal
 
@@ -11,10 +16,12 @@ router = APIRouter(prefix="/export", tags=["export"])
 
 
 def bibtex_escape(value: str) -> str:
+    """转义 BibTeX 特殊字符，避免题名或作者破坏字段结构。"""
     escapes = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}", "&": r"\&", "%": r"\%", "_": r"\_", "#": r"\#", "$": r"\$"}
     return "".join(escapes.get(char, char) for char in value)
 
 
+# 传 ids 时导出选中的公共论文；未传 ids 时导出当前账户已收藏项。
 @router.get("")
 def export(request: Request, format: Literal["bibtex", "ris"] = "bibtex", ids: str = "", user: dict = Depends(require_user)):
     papers = list_papers(request.app.state.settings.database_path, user["id"])
@@ -31,9 +38,11 @@ def export(request: Request, format: Literal["bibtex", "ris"] = "bibtex", ids: s
     for paper in papers:
         if format == "bibtex":
             authors = " and ".join(bibtex_escape(author) for author in paper["authors"])
+            # 节略的作者列表不能被导出为完整列表；BibTeX 用 others 保留提示。
             if authors and not paper.get("author_list_complete", True):
                 authors += " and others"
             key = "paper" + re.sub(r"[^a-zA-Z0-9]", "", paper["arxiv_id"] or paper["id"])
+            # 使用已知年份和 URL；不把 feed 公告日期补成论文首投日期。
             fields = [f"title = {{{bibtex_escape(paper['title'])}}}", f"year = {{{paper['year']}}}", f"url = {{{paper['url']}}}"]
             if authors:
                 fields.append(f"author = {{{authors}}}")

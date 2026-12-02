@@ -1,8 +1,12 @@
 # Deploy PaperLoom
 
+[中文](../zh-CN/deployment.md) | [English](../en/deployment.md)
+
 PaperLoom serves a built React frontend and a FastAPI API from one application process. SQLite holds the demo account, sessions and saved reading state. A reverse proxy terminates HTTPS. The application can run on a small CPU server; no GPU or model weights are required for this demo.
 
 Two layouts are described below. Both keep the application on a loopback port and reuse public HTTPS port 443. The current demonstration service uses **Option A**: a locally built frontend plus source transfer, a server-side Python virtual environment, systemd/Uvicorn, and Caddy. It was not deployed from a locally built Docker image. The team container workflow uses **Option B** for image validation and subsequent image-based releases.
+
+For local team work use the default Docker development workflow in [development](development.md). This page covers production and image delivery. Actual shared-server addresses and project boundaries are provided separately in a private local operator guide.
 
 ## Runtime configuration
 

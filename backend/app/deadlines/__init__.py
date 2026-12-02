@@ -1,1 +1,1 @@
-"""Conference discovery placeholders; no invented deadlines."""
+"""维护选定会议的官方日期快照及事件状态。"""

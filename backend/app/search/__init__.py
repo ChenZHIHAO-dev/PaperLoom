@@ -1,1 +1,1 @@
-"""Catalogue search; semantic search may be added independently."""
+"""论文目录中的关键词搜索；语义检索可以在此功能内另行接入。"""

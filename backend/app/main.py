@@ -1,3 +1,8 @@
+"""组装 API、应用生命周期与生产静态页面。
+
+业务查询保留在各功能模块；应用实例持有配置和来源任务执行器。
+"""
+
 from contextlib import asynccontextmanager
 from concurrent.futures import ThreadPoolExecutor
 
@@ -20,11 +25,14 @@ from .sources.service import initialize as initialize_sources
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    """创建应用实例；测试可传入独立 Settings，运行时则读取环境配置。"""
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        """启动时初始化数据库与来源状态，关闭时回收来源任务线程。"""
         app.state.settings = settings or get_settings()
         db.initialize(app.state.settings)
         initialize_sources(app.state.settings.database_path)
+        # 当前部署按单应用进程运行；执行器只负责本进程内的来源任务。
         app.state.source_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="paperloom-sources")
         try:
             yield
@@ -35,6 +43,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def same_origin_writes(request: Request, call_next):
+        """校验携带 Origin 的写请求，并给 API 响应设置禁止缓存等头部。"""
+        # 没有 Origin 的非浏览器客户端仍可调用；需登录接口继续独立验证会话。
         origin = request.headers.get("origin")
         if request.method in {"POST", "PUT", "PATCH", "DELETE"} and origin:
             own_origin = f"{request.url.scheme}://{request.headers.get('host', '')}"
@@ -50,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources):
         app.include_router(router, prefix="/api/v1")
 
+    # 供容器和运维检查进程响应；来源服务状态由独立接口提供。
     @app.get("/api/v1/health", tags=["health"])
     def health():
         return {"status": "ok", "version": "0.1.0", "mode": "demo", "registration_open": False}
@@ -58,10 +69,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if (frontend / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="assets")
 
+    # 提供生产静态文件及前端深链接回退；未知 API 保持真正的 404。
     @app.get("/{path:path}", include_in_schema=False)
     def web(path: str):
         if path.startswith("api/"):
             return JSONResponse({"detail": {"code": "not_found", "message": "API route not found."}}, status_code=404)
+        # 先解析规范路径再检查所属目录，URL 无法借路径穿越读取应用配置。
         candidate = (frontend / path).resolve()
         if candidate.is_relative_to(frontend.resolve()) and candidate.is_file():
             return FileResponse(candidate)

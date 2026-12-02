@@ -1,6 +1,8 @@
 # 系统架构
 
-本文对应当前 Demo 的实现。产品范围见 [需求表](requirements.md)，后续能力见 [路线](roadmap.md)，运行配置见 [部署说明](deployment.md)。
+[中文](../zh-CN/architecture.md) | [English](../en/architecture.md)
+
+本文对应当前 Demo 的实现。需求目标见 [需求表](requirements.md)，实现状态见 [开发进度](progress.md)，数据/推荐/分析的后续拆解见 [技术计划](technical-plan.md)，运行配置见 [部署说明](deployment.md)。
 
 ## 运行结构
 
@@ -55,6 +57,8 @@ flowchart TD
 - 写入使用稳定论文 ID，保留用户收藏与笔记；较低的 arXiv 版本不能覆盖较高版本。
 - 单线程执行器运行后台来源任务，SQLite 保存任务状态。应用重启后，未完成任务标为中断，由管理员重新触发。
 
+以上是当前小范围来源接入的基础。持续时间窗获取、广覆盖、论文筛选和多源关联仍需开发。
+
 阅读内容分为 `metadata_only`、`editorial_demo` 和 `source_grounded_excerpt`。新导入记录首先展示实际取得的元数据及摘要；人工示例显式标注范围。带原文依据的卡片可以包含逐字段页码链接与实验条件，并绑定所核对的来源版本。来源版本不匹配时不套用该版本的精读卡。
 
 ## 数据与状态
@@ -75,6 +79,8 @@ flowchart TD
 ## 访问与部署
 
 公开论文、搜索与会期允许访客浏览；收藏、笔记与导出需要登录；来源更新限管理员。注册暂未开放。会话使用 HttpOnly、SameSite cookie，HTTPS 环境配置 Secure。写请求校验来源，私有笔记按用户隔离。
+
+当前线上演示采用 systemd/Uvicorn 与 Caddy。仓库另提供经过验证的 Docker 开发和生产配置：开发时 Vite/API 分服务并挂载源码，生产时将前端产物和 API 打成一个镜像，数据卷相互独立。操作见 [开发指南](development.md) 和 [部署指南](deployment.md)。
 
 网页入口、数据库和可选计算服务按部署条件配置。初始部署可使用一台小型服务器提供页面、API 与数据库；后续模型服务可以通过 API 部署在其他机器。扩展前先测数据规模、并发写入、任务等待时间与模型费用，再决定数据库或任务系统的替换。
 

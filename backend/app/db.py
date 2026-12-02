@@ -1,4 +1,7 @@
-"""SQLite connection lifecycle; feature queries stay in their own modules."""
+"""管理 SQLite 连接、基础表和启动样例数据。
+
+各功能模块自行定义查询；收藏和笔记通过稳定论文 ID 与用户 ID 关联。
+"""
 
 import json
 import sqlite3
@@ -12,6 +15,10 @@ from .settings import Settings
 
 @contextmanager
 def connect(path: Path) -> Iterator[sqlite3.Connection]:
+    """为一次操作创建连接，统一提交／回滚并最终关闭。
+
+    每次调用都启用外键约束；来源线程和请求线程各用自己的连接。
+    """
     connection = sqlite3.connect(path, timeout=10)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys=ON")
@@ -23,10 +30,12 @@ def connect(path: Path) -> Iterator[sqlite3.Connection]:
 
 
 def initialize(settings: Settings) -> None:
+    """创建基础表并补齐启动数据，保留已有账户凭据和用户记录。"""
     from .papers.seed import PAPERS
 
     settings.database_path.parent.mkdir(parents=True, exist_ok=True)
     with connect(settings.database_path) as db:
+        # WAL 允许读取与一次写事务并行；业务写入仍由 SQLite 串行协调。
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
@@ -57,17 +66,17 @@ def initialize(settings: Settings) -> None:
                 topics TEXT NOT NULL DEFAULT '[]'
             );
         """)
-        # Existing credentials are never reset on an application restart.
+        # 环境中的初始密码仅用于创建账户；轮换密码使用显式 reset_password 命令。
         if not db.execute("SELECT id FROM users WHERE username=?", (settings.admin_username,)).fetchone():
             db.execute("INSERT INTO users(username,password_hash) VALUES(?,?)", (
                 settings.admin_username, hash_password(settings.admin_password),
             ))
+        # 只刷新未由来源同步过的样例；真实导入记录和独立用户记录保留。
         for paper in PAPERS:
             db.execute("""INSERT INTO papers(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=
                 CASE WHEN json_extract(papers.data,'$.last_synced_at') IS NULL THEN excluded.data ELSE papers.data END""", (
                 paper["id"], json.dumps(paper, ensure_ascii=False),
             ))
             if paper.get("source_version"):
-                # Upgrade legacy demo metadata without touching imported versions
-                # or the separately stored user bookmarks and notes.
+                # 旧样例缺少版本字段时只补该字段，保留已存在的版本及用户关联。
                 db.execute("UPDATE papers SET data=json_set(data,'$.source_version',?) WHERE id=? AND json_extract(data,'$.source_version') IS NULL", (paper["source_version"], paper["id"]))

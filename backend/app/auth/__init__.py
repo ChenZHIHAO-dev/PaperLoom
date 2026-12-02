@@ -1,1 +1,1 @@
-"""Administrator sessions. Registration stays closed in this demo."""
+"""账户会话与鉴权；当前 Demo 使用管理员账户，注册保持关闭。"""

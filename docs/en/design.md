@@ -1,8 +1,10 @@
 # Interface design
 
+[中文](../zh-CN/design.md) | [English](../en/design.md)
+
 PaperLoom is a paper discovery and reading workspace. The interface prioritizes search, paper titles, source material and saved notes. Chinese labels are 发现、收藏、会期、我的; account and appearance settings stay inside My.
 
-This is the single design baseline. The current white/cool-accent direction replaces the earlier grayscale-only pass. Green is not used. Colors, motion and components should be revised here and in their owning CSS together.
+This is the design baseline. Use white/cool-accent surfaces without green. Revise colors, motion and components here and in their owning CSS together.
 
 ## Visual language
 
@@ -45,7 +47,7 @@ On mobile, the sorting control has a fixed 44px icon target with a native select
 
 ## Logo and iconography
 
-The mark combines a folded paper page, a computing chip with pins and a three-node neural connection. The paper/chip silhouette should remain recognizable at 24px; the node detail enriches larger sizes. Use the same geometry in the React `Logo`, `frontend/public/logo.svg` and `frontend/public/favicon.svg`. The mark uses blue with white content and a pale fold. Do not add different badges or alternative marks for individual screens.
+The mark uses a complete folded paper page with a neural AI monogram: three connected nodes form A, with a simple I stroke beside it. Keep the continuous paper silhouette recognizable at 24px. Use identical geometry in React `Logo`, `frontend/public/logo.svg` and `frontend/public/favicon.svg`. Blue, white and a pale fold define the mark. Keep chip casings, pins and protruding circuitry out of this design; individual screens use the same mark.
 
 UI icons use Lucide with consistent stroke weight and explicit accessible names on icon-only actions. Decorative icons beside text are hidden from the accessibility tree. A saved state includes both the filled bookmark and its label/state, not only a color change.
 

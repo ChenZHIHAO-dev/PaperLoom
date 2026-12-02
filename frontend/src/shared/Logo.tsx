@@ -3,23 +3,23 @@ export function Logo({ small = false }: { small?: boolean }) {
     <span className={`brand ${small ? "small" : ""}`}>
       <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true">
         <rect x="1" y="1" width="62" height="62" rx="17" fill="#5264ce" />
-        <path d="M17 10h20l11 11v33H17z" fill="#ffffff" />
-        <path d="M37 10v12h11" fill="#d7ddff" />
-        <g stroke="#5264ce" strokeWidth="2.5" strokeLinecap="round">
-          <path d="M22 32h4m-4 8h4m20-8h4m-4 8h4M30 25v4m8-4v4m-8 18v4m8-4v4" />
-          <rect x="25" y="28" width="21" height="20" rx="4" fill="#5264ce" />
-        </g>
         <path
-          d="m30 33 10 1-5 9z"
+          d="M18 10h19l12 12v29a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3V13a3 3 0 0 1 3-3Z"
+          fill="#ffffff"
+        />
+        <path d="M37 10v9a3 3 0 0 0 3 3h9Z" fill="#d7ddff" />
+        <path
+          d="m21.5 45 7-16 7 16M25 37h7m8-7h5m-2.5 0v15M40 45h5"
           fill="none"
-          stroke="#ffffff"
-          strokeWidth="1.7"
+          stroke="#5264ce"
+          strokeWidth="2.8"
+          strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <g fill="#ffffff">
-          <circle cx="30" cy="33" r="2.3" />
-          <circle cx="40" cy="34" r="2.3" />
-          <circle cx="35" cy="43" r="2.3" />
+        <g fill="#5264ce">
+          <circle cx="28.5" cy="29" r="2.4" />
+          <circle cx="21.5" cy="45" r="2.4" />
+          <circle cx="35.5" cy="45" r="2.4" />
         </g>
       </svg>
       <span>PaperLoom</span>

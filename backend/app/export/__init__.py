@@ -1,1 +1,1 @@
-"""User-selected citation downloads."""
+"""将已收藏或明确选择的论文导出为引用文件。"""

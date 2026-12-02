@@ -1,1 +1,1 @@
-"""User-owned bookmarks and notes."""
+"""保存当前账户的论文收藏状态和私有笔记。"""

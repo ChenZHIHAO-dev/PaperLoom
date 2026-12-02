@@ -1,1 +1,1 @@
-"""Explicit, cached official-source imports, independent of browsing."""
+"""按管理员请求执行有界官方来源导入，日常浏览只读本地结果。"""

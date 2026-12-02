@@ -1,1 +1,1 @@
-"""Source-backed paper catalogue and detail queries."""
+"""论文目录、详情查询和有来源依据的阅读材料。"""

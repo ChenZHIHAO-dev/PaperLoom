@@ -1,0 +1,148 @@
+# 开发与协作
+
+[中文](../zh-CN/development.md) | [English](../en/development.md)
+
+团队默认采用：**主机上的VS Code/Codex编辑Git工作区，Docker Compose运行前后端依赖，挂载源码实时更新**。不需要进入容器手改文件。原生Node/Python保留为个人调试方式；合并前用容器和生产构建验证。
+
+先读 [交接说明](handoff.md)、[开发进度](progress.md) 和目标模块的`AGENTS.md`。模块设计见 [架构](architecture.md)，近期技术工作见 [技术计划](technical-plan.md)。
+
+## 初次启动
+
+需要Git、运行中的Linux容器Docker引擎和Docker Compose。在仓库根目录执行：
+
+```sh
+git clone https://github.com/ChenZHIHAO-dev/PaperLoom.git
+cd PaperLoom
+```
+
+PowerShell复制配置：
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+POSIX shell使用`cp .env.example .env.local`。编辑`.env.local`，填写自己的管理员账户和密码，再启动：
+
+```sh
+docker compose -f compose.dev.yaml config --quiet
+docker compose -f compose.dev.yaml up --build
+```
+
+打开 **http://127.0.0.1:5173**；后端与OpenAPI为 **http://127.0.0.1:8091/docs**。注册关闭，使用自己配置的管理员登录。每位开发者使用自己的`.env.local`和本机数据卷，真实配置不进入Git。
+
+## 编辑、热更新与依赖
+
+| 操作 | 做法 |
+| --- | --- |
+| 修改页面、样式或后端业务 | 直接编辑主机Git工作区，已挂载源码由Vite/Uvicorn自动更新 |
+| 修改Python/npm依赖、lockfile或Dockerfile | 更新对应依赖文件后重新`up --build` |
+| 查看服务 | `docker compose -f compose.dev.yaml ps` |
+| 看日志 | `docker compose -f compose.dev.yaml logs --tail=60 backend frontend` |
+| 停止开发环境 | `docker compose -f compose.dev.yaml down`，数据卷保留 |
+
+开发配置有两个服务：Node 22的Vite和Python 3.12的API。Vite通过`http://backend:8091`访问后端。源码只读挂载进容器，主机仍可编辑；容器内依赖不会被主机`node_modules`或`.venv`覆盖。`API_PROXY_TARGET`仅是Vite服务器配置。
+
+前端数据请求位于`frontend/src/features/*/api.ts`；接口契约在后端route/Pydantic类型与`frontend/src/shared/types.ts`之间同步。先约定字段、空值、权限和失败结果，再分头实现。
+
+## 模块边界
+
+```text
+frontend/src/features/   auth / discover / search / paper / library / settings / deadlines
+frontend/src/shared/     传输、类型、图标、弹窗与稳定控件
+backend/app/             auth / papers / feed / search / library / topics / deadlines / sources / export
+docs/zh-CN, docs/en/      配对的共享文档
+docs/progress.json       唯一进度、任务和里程碑来源
+tools/render_progress.py 进度视图生成器
+```
+
+各功能维护自己的表单、验证、业务状态、请求与CSS。共享层只放稳定基础能力。入口组合路由和布局；相似外观不要求共享业务代码。后端阅读顺序和文件地图见 [交接说明](handoff.md)。
+
+## 检查与联调
+
+```sh
+docker compose -f compose.dev.yaml exec backend python -m pytest -q -p no:cacheprovider
+docker compose -f compose.dev.yaml exec frontend npm run build
+```
+
+按变更验证真实流程：登录/退出、搜索、详情、收藏、笔记刷新、导出，来源成功/失败/重复与版本保护。UI变更检查桌面/手机、语言/主题、长题名、空结果、键盘与滚动导航。已有基础为21项后端测试；新增功能追加能区分错误行为的测试。
+
+生产验证使用一个镜像，不能用Vite开发服务器代替。开发API默认占8091；同时验证生产时另设`APP_PORT`，并使用生产配置的独立数据卷：
+
+```powershell
+$env:APP_PORT='18091'
+$env:APP_VERSION='local'
+docker compose build app
+docker compose up -d --no-build --wait
+```
+
+POSIX shell分别使用`export APP_PORT=18091`、`export APP_VERSION=local`。验证健康与主流程后执行`docker compose down`。开发使用`compose.dev.yaml`，生产使用`compose.yaml`，两个文件分别启动。
+
+## 分支与进度
+
+本次交接整理可以直接在`main`完成。后续新功能使用独立分支；任务开始前确认无人修改同一文件。
+
+```sh
+git switch main
+git pull --ff-only
+git switch -c feat/data-01-incremental-ingestion
+```
+
+一个分支对应清楚的任务和文件范围。提交前检查`git diff`、测试、两语言文档与进度；推送分支后发PR，集成负责人复查契约、数据迁移和实际流程后合并。发生冲突先联系文件负责人，保留双方需要的行为，解决后重跑受影响检查。
+
+功能状态、任务认领和版本条目只改`docs/progress.json`，再运行：
+
+```sh
+python tools/render_progress.py
+python tools/render_progress.py --check
+```
+
+本机没有Python时可用工具容器生成。PowerShell：
+
+```powershell
+docker run --rm --mount "type=bind,source=$PWD,target=/workspace" -w /workspace python:3.12-slim python tools/render_progress.py
+```
+
+Linux/macOS可加本机UID避免生成root所有者文件：
+
+```sh
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace python:3.12-slim python tools/render_progress.py
+```
+
+进度文件记录实际完成范围、验证和贡献者；未完成项保持未勾选。每次交接增加一个里程碑，不创建多份日期备份。生成后的两个`progress.md`与数据源一同提交。
+
+## 多人本机环境与Git
+
+不同电脑的卷自然隔离。同机多工作区可用不同Compose项目名，例如`docker compose -p paperloom-alice -f compose.dev.yaml up --build`，同时在当前shell设置不同的`DEV_WEB_PORT`和`DEV_API_PORT`。不要让两个应用写同一个SQLite数据库。
+
+仓库使用SHA-256。使用支持该格式的Git与VS Code；部分Explorer图标扩展不能识别此格式。核对状态使用：
+
+```sh
+git rev-parse --show-object-format
+git status --short --branch
+git log --oneline --decorate -5
+```
+
+## 可选原生调试
+
+需要本机Node 22+与Python 3.12+。后端从`backend/`创建虚拟环境、安装`requirements-dev.txt`，执行`uvicorn app.main:app --host 127.0.0.1 --port 8091 --reload`；前端从`frontend/`执行`npm ci`和`npm run dev`。Windows虚拟环境使用`.venv\Scripts\python.exe`，POSIX使用`.venv/bin/python`。原生Vite代理到`127.0.0.1:8091`，与容器开发API共用默认端口，启动时选一个环境或改端口。
+
+## Skills与开发循环
+
+从已安装的skill目录按名称查找并读取`SKILL.md`及必读资源。缺少skill时说明实际采用的流程和检查，不声明已执行未使用的工具。Skills用于开发/阅读流程，网站运行功能需要单独实现。
+
+| 任务 | 可用Skills | 产物与检查 |
+| --- | --- | --- |
+| 需求与项目文档 | `codegen-doc` | 按代码梳理、同步两语言、区分目标和状态 |
+| 界面与交互 | `frontend-design`、`ui-ux-pro-max` | 设计规范、实际截图与跨端/主题检查 |
+| 来源获取 | `nature-literature-pipeline`、`nature-academic-search` | 官方通道、ID/时间语义、限流/失败/版本样例 |
+| 元数据与引用 | `nature-ref-verifier` | 逐字段核验、作者节略与未知信息保留 |
+| 论文分析 | `nature-paper-card`、`nature-paper-xray` | 材料清单、方法/实验与证据定位；执行skill要求的准备与审计 |
+| 双语、PDF与图表 | `nature-reader`、`pdf:pdf` | 原文映射、页/节/图定位及排版检查 |
+| 浏览器验证 | `playwright`、按需`web-design-guidelines` | 实际主流程、焦点、空状态、响应式与错误恢复 |
+| 图与后续Zotero | `codegen-diagram`/`drawio-skill`、`zotero:Zotero` | 更新图与代码一致，连接与同步要有真实验证 |
+
+每轮先确定FR/任务、输入输出、文件负责人和验收；实现后运行定向测试并看实际页面/数据，修复观察到的问题后复查。独立任务可并行，同一文件由一个负责人修改。
+
+## 提交前
+
+确认构建/测试与改动流程通过，进度及两语言文档同步；共享源码、`AGENTS.md`和公开设计进入Git。`.env.local`、密钥、数据库、日志、个人运行记录和`.local/`保持忽略。服务器实际操作说明只通过本地私有文档交接。

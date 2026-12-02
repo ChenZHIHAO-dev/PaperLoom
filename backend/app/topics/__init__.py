@@ -1,1 +1,1 @@
-"""Research topic labels and personal preferences."""
+"""研究主题分类和账户偏好接口。"""

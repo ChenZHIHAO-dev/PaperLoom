@@ -1,1 +1,1 @@
-"""Demo ordering. Future recommenders stay behind this feature boundary."""
+"""发现列表的筛选与排序入口，后续推荐策略在此边界内扩展。"""

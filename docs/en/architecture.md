@@ -1,0 +1,87 @@
+# System architecture
+
+[中文](../zh-CN/architecture.md) | [English](../en/architecture.md)
+
+This page describes the current demo. Use [requirements](requirements.md) for targets, [progress](progress.md) for implementation status, [technical plan](technical-plan.md) for the next data/recommendation/analysis design, and [deployment](deployment.md) for runtime configurations.
+
+## Runtime structure
+
+The frontend uses React, TypeScript and Vite; the backend uses FastAPI and SQLite. A production application serves the compiled pages, static assets and `/api/v1` behind an HTTPS reverse proxy. In development, Vite proxies API requests to the backend.
+
+```mermaid
+flowchart LR
+    B[Desktop / mobile browser] --> P[HTTPS reverse proxy]
+    P --> A[FastAPI: pages and API]
+    A --> D[(SQLite: papers and user data)]
+    A --> J[Source executor: one worker thread]
+    J --> S[Official arXiv / USENIX]
+    S --> J
+    J --> D
+    C[Bundled papers and curated reading examples] --> A
+```
+
+Ordinary browsing reads the local database. An administrator explicitly triggers requests to registered sources. The application does not currently load models on the web server; generation, embeddings and reranking are future integrations.
+
+## Feature boundaries
+
+| Feature | Frontend directory | Backend directory / responsibility |
+| --- | --- | --- |
+| Login and sessions | `features/auth` | `auth`: login, logout, sessions and closed registration |
+| Discovery and source status | `features/discover` | `feed`: list filters/order; `sources`: adapters, jobs and cache |
+| Search | `features/search` | `search`: queries and filters |
+| Paper detail | `features/paper` | `papers`: metadata, material scope, curated cards and locators |
+| Saved papers and notes | `features/library`, notes in detail | `library`: owner-scoped records |
+| My and preferences | `features/settings` | The UI stores language/theme/interests locally; `topics` also exposes a preference API |
+| Conferences | `features/deadlines` | `deadlines`: checked official date snapshot |
+| Citation export | Saved/detail entry points | `export`: BibTeX and RIS |
+
+Frontend paths are relative to `frontend/src/`; backend paths are relative to `backend/app/`. The entry composes routes and layout. Feature forms, validation, request state and styling stay within their feature. Shared infrastructure provides transport, types, security primitives, database connections and stable visual controls.
+
+## Acquisition and reading records
+
+```mermaid
+flowchart TD
+    U[Administrator refresh] --> Q[Create or reuse job]
+    Q --> F[Fixed sources: throttle / timeout / cache]
+    F --> V[Parse and validate IDs, URLs, dates and fields]
+    V --> I[Upsert by stable paper ID]
+    I --> M[Record actual channel and material scope]
+    M --> R[Discovery / search / detail]
+    F -->|Source unavailable| E[Record failure and retain existing papers]
+    E --> R
+```
+
+- arXiv first uses the official Atom query API. If unavailable, it uses the registered official `cs.DC` Atom feed. Each refresh accepts up to 12 records. Feed dates are announcement dates; the paper ID provides its first-submission year.
+- USENIX reads the first 12 paper links from the OSDI 2025 official technical-sessions page. This adapter currently supplies bibliographic data and does not infer abstracts or experiments from titles.
+- Requests share a minimum 3.2-second interval and limits on wait time, response size and redirect hosts. Cache validators are bound to the actual request URL.
+- Stable IDs preserve user bookmarks and notes during upsert; older arXiv versions cannot replace newer records.
+- A single-thread executor runs source jobs. SQLite stores their state. After restart, unfinished jobs are marked interrupted and an administrator can retry.
+
+This bounded import path is the current ingestion foundation. Continuous date-window acquisition, broader source coverage, paper screening and multi-source linking still need implementation.
+
+Reading states include `metadata_only`, `editorial_demo` and `source_grounded_excerpt`. Imports initially expose the material actually obtained. Editorial examples declare their scope. Reviewed cards can include field-level page links and experiment conditions and bind them to a source version. A mismatched version does not receive that curated card.
+
+## Data and state
+
+| Data | Storage | Use |
+| --- | --- | --- |
+| Papers | SQLite `papers` | Stable ID and JSON record with source/version fields |
+| Users and sessions | SQLite `users`, `sessions` | Password hashes, hashed session tokens and expiry |
+| Saved papers and notes | SQLite `library` | User–paper association, filtered by owner |
+| Source state, cache and jobs | SQLite `source_*` tables | Outcomes, cache validators, job state and failures |
+| Preference API | SQLite `preferences` | Backend API exists; the current UI still stores interests on the device |
+| Language, theme and UI interests | Browser localStorage | Device-level interface preferences |
+| Conference dates | `deadlines/catalog.json` | Checked snapshot with track, zone, precision and source |
+| Curated reading cards | `papers/reading_cards.json` | Reviewed fields and locators applied to matching reading records |
+
+Conference events separate abstracts, full papers, notifications, supplementary material and camera-ready dates, including distinct regular/industry tracks. Date-only events keep that precision; unchecked dates remain unknown. The catalog currently requires manual maintenance.
+
+## Access and deployment
+
+Guests can browse papers, search and conference dates. Saving, notes and exports require login; source refresh requires an administrator. Registration is closed. Sessions use HttpOnly and SameSite cookies with Secure enabled for HTTPS. Write requests check origins, and private notes are scoped to their owner.
+
+The current live demo uses systemd/Uvicorn behind Caddy. The repository also has tested Docker development and production configurations. Development uses separate Vite/API services with mounted source; production packages compiled frontend assets and the API in one image. Each has its own data volume. See [development](development.md) and [deployment](deployment.md).
+
+A small CPU host can provide the web/API/database entry. Future model services can run elsewhere through explicit interfaces. Measure data size, concurrent writes, job waiting time and model cost before replacing the database or execution model.
+
+Runtime credentials are injected by the operator. Databases, local logs, caches and personal configuration stay outside Git; shared `AGENTS.md`, code and public design documentation are version-controlled.

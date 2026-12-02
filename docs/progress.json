@@ -1,0 +1,695 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-03",
+  "current_milestone": "handoff-2026-12-02",
+  "runtime_version": "0.1.0",
+  "authoritative_note": {
+    "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
+    "en": "This file is the single maintained source for status, work items and milestones; both progress.md files are generated."
+  },
+  "capabilities": [
+    {
+      "id": "APP",
+      "status": "done",
+      "title": {
+        "zh-CN": "应用基础与交互",
+        "en": "Application foundation and interaction"
+      },
+      "scope": {
+        "zh-CN": "响应式网页、双语/主题、全局手机导航与基础主流程已具备。",
+        "en": "Responsive web, language/theme settings, global mobile navigation and the basic user flow are available."
+      }
+    },
+    {
+      "id": "LIB",
+      "status": "done",
+      "title": {
+        "zh-CN": "管理员与个人记录",
+        "en": "Administrator and personal records"
+      },
+      "scope": {
+        "zh-CN": "管理员登录、收藏、私有笔记、BibTeX/RIS按当前范围可用；注册关闭。",
+        "en": "Administrator login, saved papers, private notes and BibTeX/RIS work within the current scope; registration is closed."
+      }
+    },
+    {
+      "id": "DATA",
+      "status": "partial",
+      "title": {
+        "zh-CN": "论文源接入",
+        "en": "Paper-source integration"
+      },
+      "scope": {
+        "zh-CN": "仅2个官方适配器、每轮各至多12条；持续增量、广覆盖、多源关联和质量筛选仍是核心任务。",
+        "en": "Only two official adapters, up to 12 records each per refresh; continuous ingestion, wider coverage, linking and quality filtering remain core work."
+      }
+    },
+    {
+      "id": "REC",
+      "status": "todo",
+      "title": {
+        "zh-CN": "个性化推荐系统",
+        "en": "Personalized recommendation system"
+      },
+      "scope": {
+        "zh-CN": "当前为主题/时间等基础列表；尚无用户反馈、召回/重排模型或推荐评测。",
+        "en": "The feed uses basic topic/time ordering; feedback, retrieval/reranking models and recommendation evaluation are not implemented."
+      }
+    },
+    {
+      "id": "ANA",
+      "status": "partial",
+      "title": {
+        "zh-CN": "论文分析",
+        "en": "Paper analysis"
+      },
+      "scope": {
+        "zh-CN": "四问界面和人工样例已具备；自动解析、证据抽取、模型调用及质量评测待开发。",
+        "en": "The four-question UI and curated examples exist; parsing, evidence extraction, model calls and quality evaluation remain pending."
+      }
+    },
+    {
+      "id": "OPS",
+      "status": "done",
+      "title": {
+        "zh-CN": "开发与镜像基础",
+        "en": "Development and image foundation"
+      },
+      "scope": {
+        "zh-CN": "开发/生产Docker配置、构建、热更新、21项后端测试及Demo镜像save/load已有实测记录；当前线上仍是systemd。",
+        "en": "Development/production Docker configurations, builds, reload, 21 backend tests and demo-image save/load have been checked; the live service still uses systemd."
+      }
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-01",
+      "status": "partial",
+      "title": {
+        "zh-CN": "账户与会话",
+        "en": "Accounts and sessions"
+      },
+      "scope": {
+        "zh-CN": "管理员登录、退出与私有记录隔离可用；邀请账户和注册待开发。",
+        "en": "Administrator login, logout and record isolation work; invitations and registration remain pending."
+      }
+    },
+    {
+      "id": "FR-02",
+      "status": "partial",
+      "title": {
+        "zh-CN": "研究方向与兴趣",
+        "en": "Research interests"
+      },
+      "scope": {
+        "zh-CN": "预设主题与浏览器兴趣选择可用；自然语言方向、种子论文和账户同步待开发。",
+        "en": "Preset topics and browser interests work; natural-language interests, seed papers and account sync remain pending."
+      }
+    },
+    {
+      "id": "FR-03",
+      "status": "partial",
+      "title": {
+        "zh-CN": "论文发现与推荐",
+        "en": "Discovery and recommendation"
+      },
+      "scope": {
+        "zh-CN": "现有列表仅做主题筛选、精选顺序和时间排序；个性化推荐系统待开发。",
+        "en": "The feed supports topic filters, curated order and date order; personalized recommendation remains unimplemented."
+      }
+    },
+    {
+      "id": "FR-04",
+      "status": "todo",
+      "title": {
+        "zh-CN": "阅读历史与推荐去重",
+        "en": "Reading history and recommendation deduplication"
+      },
+      "scope": {
+        "zh-CN": "稳定论文ID用于入库去重；用户已读/已展示记录及减少重复推荐待开发。",
+        "en": "Stable paper IDs deduplicate imports; per-user read/seen history and repeat suppression remain pending."
+      }
+    },
+    {
+      "id": "FR-05",
+      "status": "todo",
+      "title": {
+        "zh-CN": "推荐反馈",
+        "en": "Recommendation feedback"
+      },
+      "scope": {
+        "zh-CN": "相关、无关、稍后等可撤销反馈及其排序影响待开发。",
+        "en": "Reversible relevance/later feedback and its ranking effects remain pending."
+      }
+    },
+    {
+      "id": "FR-06",
+      "status": "done",
+      "title": {
+        "zh-CN": "基础搜索",
+        "en": "Basic search"
+      },
+      "scope": {
+        "zh-CN": "现有本地集合支持题名、作者、arXiv ID、摘要/标签关键词与主题筛选；DOI和复杂组合筛选后续增加。",
+        "en": "The local collection supports title, author, arXiv ID, abstract/tag keywords and topic filters; DOI and advanced filters are later extensions."
+      }
+    },
+    {
+      "id": "FR-07",
+      "status": "done",
+      "title": {
+        "zh-CN": "书目、摘要与来源卡",
+        "en": "Metadata, abstract and source cards"
+      },
+      "scope": {
+        "zh-CN": "展示已取得书目、原摘要和来源入口；缺失字段和节略作者列表有标记。",
+        "en": "Available metadata, original abstracts and source links are shown; missing fields and incomplete author lists are marked."
+      }
+    },
+    {
+      "id": "FR-08",
+      "status": "todo",
+      "title": {
+        "zh-CN": "论文原图",
+        "en": "Source figures"
+      },
+      "scope": {
+        "zh-CN": "当前封面为自绘示意；原图提取、图题与来源页对应待开发。",
+        "en": "Current covers are application illustrations; figure extraction, captions and page mapping remain pending."
+      }
+    },
+    {
+      "id": "FR-09",
+      "status": "todo",
+      "title": {
+        "zh-CN": "机构与引用补全",
+        "en": "Affiliation and citation enrichment"
+      },
+      "scope": {
+        "zh-CN": "机构、引用数及出处/冲突处理待开发。",
+        "en": "Affiliations, citation counts and field provenance/conflict handling remain pending."
+      }
+    },
+    {
+      "id": "FR-10",
+      "status": "partial",
+      "title": {
+        "zh-CN": "四问阅读卡",
+        "en": "Four-question reading cards"
+      },
+      "scope": {
+        "zh-CN": "阅读界面和人工示例已具备；自动LLM抽取与分析流水线待开发。",
+        "en": "The reading UI and editorial examples exist; automatic LLM extraction and analysis remain pending."
+      }
+    },
+    {
+      "id": "FR-11",
+      "status": "partial",
+      "title": {
+        "zh-CN": "实验条件卡",
+        "en": "Experiment conditions"
+      },
+      "scope": {
+        "zh-CN": "选定PagedAttention节选卡提供条件和原文定位；通用提取待开发。",
+        "en": "A selected PagedAttention excerpt card includes conditions and source locators; general extraction remains pending."
+      }
+    },
+    {
+      "id": "FR-12",
+      "status": "partial",
+      "title": {
+        "zh-CN": "原文证据定位",
+        "en": "Evidence locators"
+      },
+      "scope": {
+        "zh-CN": "支持来源链接及选定卡片的v1 PDF页定位；通用段落/图表锚点待开发。",
+        "en": "Source links and selected v1 PDF page locators work; general paragraph/figure anchors remain pending."
+      }
+    },
+    {
+      "id": "FR-13",
+      "status": "todo",
+      "title": {
+        "zh-CN": "全文阅读与进度",
+        "en": "Full-paper reader and progress"
+      },
+      "scope": {
+        "zh-CN": "当前通过外部原文链接阅读；内置全文阅读器、返回位置与标注待开发。",
+        "en": "Full text opens externally; an integrated reader, return position and annotations remain pending."
+      }
+    },
+    {
+      "id": "FR-14",
+      "status": "todo",
+      "title": {
+        "zh-CN": "按段翻译与术语",
+        "en": "Paragraph translation and terminology"
+      },
+      "scope": {
+        "zh-CN": "界面双语与人工示例已具备；自动论文翻译与术语表待开发。",
+        "en": "Bilingual UI and editorial examples exist; automatic paper translation and glossaries remain pending."
+      }
+    },
+    {
+      "id": "FR-15",
+      "status": "todo",
+      "title": {
+        "zh-CN": "论文范围问答",
+        "en": "Paper-grounded Q&A"
+      },
+      "scope": {
+        "zh-CN": "带材料范围和证据的论文问答待开发。",
+        "en": "Paper Q&A with material scope and evidence remains pending."
+      }
+    },
+    {
+      "id": "FR-16",
+      "status": "partial",
+      "title": {
+        "zh-CN": "后台任务",
+        "en": "Background jobs"
+      },
+      "scope": {
+        "zh-CN": "来源任务已有ID、状态、复用及重启中断标记；生成任务、取消和用量对账待开发。",
+        "en": "Source jobs have IDs, status, reuse and restart interruption handling; generation jobs, cancellation and usage accounting remain pending."
+      }
+    },
+    {
+      "id": "FR-17",
+      "status": "partial",
+      "title": {
+        "zh-CN": "版本与发表关联",
+        "en": "Versions and publication links"
+      },
+      "scope": {
+        "zh-CN": "保留来源版本、阻止低版本覆盖、核对阅读卡版本；历史归档和正式出版关联待开发。",
+        "en": "Source versions, downgrade protection and card-version checks exist; version archives and publication linking remain pending."
+      }
+    },
+    {
+      "id": "FR-18",
+      "status": "partial",
+      "title": {
+        "zh-CN": "收藏、笔记与状态",
+        "en": "Saved papers, notes and reading state"
+      },
+      "scope": {
+        "zh-CN": "收藏、私有笔记及重启恢复可用；阅读进度、标签和清单待开发。",
+        "en": "Saved papers, private notes and restart persistence work; reading progress, tags and lists remain pending."
+      }
+    },
+    {
+      "id": "FR-19",
+      "status": "partial",
+      "title": {
+        "zh-CN": "引用与资料导出",
+        "en": "Citation and data export"
+      },
+      "scope": {
+        "zh-CN": "BibTeX/RIS可用；Markdown/CSV/JSON导出待开发。",
+        "en": "BibTeX/RIS export works; Markdown/CSV/JSON export remains pending."
+      }
+    },
+    {
+      "id": "FR-20",
+      "status": "partial",
+      "title": {
+        "zh-CN": "固定链接与分享",
+        "en": "Stable links and sharing"
+      },
+      "scope": {
+        "zh-CN": "稳定ID详情链接可用；专用分享操作、版本分享和预览待开发。",
+        "en": "Stable-ID detail links work; sharing controls, version links and previews remain pending."
+      }
+    },
+    {
+      "id": "FR-21",
+      "status": "todo",
+      "title": {
+        "zh-CN": "CCF目录",
+        "en": "CCF catalog"
+      },
+      "scope": {
+        "zh-CN": "带官方来源、版本与领域的目录待开发。",
+        "en": "A versioned catalog with official sources and fields remains pending."
+      }
+    },
+    {
+      "id": "FR-22",
+      "status": "todo",
+      "title": {
+        "zh-CN": "发表类型核验",
+        "en": "Publication type verification"
+      },
+      "scope": {
+        "zh-CN": "部分样例有场所标签；通用主会/Workshop/长短文核验待开发。",
+        "en": "Some examples have venue labels; systematic main-track/workshop/paper-type verification remains pending."
+      }
+    },
+    {
+      "id": "FR-23",
+      "status": "done",
+      "title": {
+        "zh-CN": "选定会期与事件",
+        "en": "Selected conference dates and events"
+      },
+      "scope": {
+        "zh-CN": "8个目录入口中6项含21个官方日期事件；未知日期明确标记，仍为人工维护快照。",
+        "en": "Eight directory entries include six venues with 21 sourced date events; unknown dates are marked and the snapshot is maintained manually."
+      }
+    },
+    {
+      "id": "FR-24",
+      "status": "partial",
+      "title": {
+        "zh-CN": "时区与过期状态",
+        "en": "Time zones and expiry"
+      },
+      "scope": {
+        "zh-CN": "原时区、UTC、AoE与日期精度已处理；用户时区切换、延期/取消历史待开发。",
+        "en": "Original zones, UTC, AoE and date precision are handled; user-zone switching and change history remain pending."
+      }
+    },
+    {
+      "id": "FR-25",
+      "status": "todo",
+      "title": {
+        "zh-CN": "会期关注与ICS",
+        "en": "Conference following and ICS"
+      },
+      "scope": {
+        "zh-CN": "关注、日历下载/订阅及事件更新待开发。",
+        "en": "Following, calendar download/subscription and event updates remain pending."
+      }
+    },
+    {
+      "id": "FR-26",
+      "status": "partial",
+      "title": {
+        "zh-CN": "笔记与待验证问题",
+        "en": "Notes and research questions"
+      },
+      "scope": {
+        "zh-CN": "自由笔记可用；结构化问题、实验计划和每日目标待开发。",
+        "en": "Free-form notes work; structured questions, experiment plans and daily goals remain pending."
+      }
+    },
+    {
+      "id": "FR-27",
+      "status": "partial",
+      "title": {
+        "zh-CN": "Zotero手工连接",
+        "en": "Manual Zotero connection"
+      },
+      "scope": {
+        "zh-CN": "可下载BibTeX/RIS；Zotero真实导入兼容性样例仍待验证。",
+        "en": "BibTeX/RIS downloads are available; actual Zotero import compatibility still needs a verified example."
+      }
+    },
+    {
+      "id": "FR-28",
+      "status": "todo",
+      "title": {
+        "zh-CN": "Zotero授权同步",
+        "en": "Authorized Zotero sync"
+      },
+      "scope": {
+        "zh-CN": "指定集合的授权、增量、冲突与撤销待开发。",
+        "en": "Collection authorization, incremental sync, conflict handling and revocation remain pending."
+      }
+    },
+    {
+      "id": "FR-29",
+      "status": "todo",
+      "title": {
+        "zh-CN": "Zotero阅读插件",
+        "en": "Zotero reading plugin"
+      },
+      "scope": {
+        "zh-CN": "选文处理、翻译和证据卡写入待开发。",
+        "en": "Selected-text processing, translation and evidence-note insertion remain pending."
+      }
+    },
+    {
+      "id": "FR-30",
+      "status": "todo",
+      "title": {
+        "zh-CN": "跨论文对比",
+        "en": "Cross-paper comparison"
+      },
+      "scope": {
+        "zh-CN": "带独立来源的条件/方法对比待开发。",
+        "en": "Condition/method comparison with per-cell provenance remains pending."
+      }
+    },
+    {
+      "id": "FR-31",
+      "status": "partial",
+      "title": {
+        "zh-CN": "来源、模型与预算配置",
+        "en": "Source, model and budget settings"
+      },
+      "scope": {
+        "zh-CN": "环境配置和固定来源可用；模型供应商、策略版本、预算与管理UI待开发。",
+        "en": "Environment settings and fixed sources exist; model providers, strategy versions, budgets and management UI remain pending."
+      }
+    },
+    {
+      "id": "FR-32",
+      "status": "partial",
+      "title": {
+        "zh-CN": "健康与任务状态",
+        "en": "Health and job status"
+      },
+      "scope": {
+        "zh-CN": "健康、来源结果、任务状态和错误提示可用；生成费用和完整监控待开发。",
+        "en": "Health, source outcomes, job status and errors are available; generation cost and full monitoring remain pending."
+      }
+    },
+    {
+      "id": "FR-33",
+      "status": "partial",
+      "title": {
+        "zh-CN": "恢复与存储管理",
+        "en": "Recovery and storage management"
+      },
+      "scope": {
+        "zh-CN": "SQLite持久存储、重启与备份步骤已有；完整恢复演练、删除和限额待验收。",
+        "en": "SQLite persistence, restart and backup steps exist; full restore drills, deletion and limits need acceptance checks."
+      }
+    },
+    {
+      "id": "FR-34",
+      "status": "todo",
+      "title": {
+        "zh-CN": "模型服务连接",
+        "en": "Model service integration"
+      },
+      "scope": {
+        "zh-CN": "尚未接入真实生成API；需实现一种服务与失败回退。",
+        "en": "No live generation API is integrated; implement one provider and a failure fallback."
+      }
+    },
+    {
+      "id": "FR-35",
+      "status": "todo",
+      "title": {
+        "zh-CN": "可选微调",
+        "en": "Optional fine-tuning"
+      },
+      "scope": {
+        "zh-CN": "先积累失败样例与独立测试集，再评估Prompt/基模型/微调对照。",
+        "en": "Collect failure cases and an independent test set before comparing prompts, base models and fine-tuning."
+      }
+    },
+    {
+      "id": "FR-36",
+      "status": "partial",
+      "title": {
+        "zh-CN": "适配器与扩展",
+        "en": "Adapters and extensions"
+      },
+      "scope": {
+        "zh-CN": "已有固定来源与人工卡入口；通用模型/解析/策略契约待开发。",
+        "en": "Fixed-source adapters and curated-card entry points exist; general model/parser/strategy contracts remain pending."
+      }
+    }
+  ],
+  "work_items": [
+    {
+      "id": "DATA-01",
+      "status": "todo",
+      "assignee": null,
+      "fr_ids": [
+        "FR-07",
+        "FR-09",
+        "FR-16",
+        "FR-17",
+        "FR-36"
+      ],
+      "title": {
+        "zh-CN": "持续获取与核验",
+        "en": "Continuous ingestion and verification"
+      },
+      "deliverable": {
+        "zh-CN": "先扩展一个来源的时间窗、分页/断点和增量更新，保留ID/版本/字段出处，建立可回放解析样例与筛选规则。",
+        "en": "Extend one source with date windows, pagination/checkpoints and incremental updates; retain IDs, versions and field provenance, with replayable parser fixtures and filtering rules."
+      },
+      "acceptance": {
+        "zh-CN": "多批次可续跑；重复和旧版本不覆盖新记录；网络失败保留旧数据；给出抓取/入库/过滤计数。",
+        "en": "Multiple batches resume; duplicates/older versions do not overwrite newer data; failures preserve records; report fetched/imported/filtered counts."
+      }
+    },
+    {
+      "id": "REC-01",
+      "status": "todo",
+      "assignee": null,
+      "fr_ids": [
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06"
+      ],
+      "title": {
+        "zh-CN": "推荐基线与评测",
+        "en": "Recommendation baseline and evaluation"
+      },
+      "deliverable": {
+        "zh-CN": "建立方向—论文独立样例，先实现可解释的关键词/主题/时间/去重基线，再比较Embedding与Reranker。",
+        "en": "Create independent interest–paper examples; first build an explainable keyword/topic/time/dedup baseline, then compare embeddings and rerankers."
+      },
+      "acceptance": {
+        "zh-CN": "同一候选集可复跑，记录Recall@K/nDCG@K、时延和成本；前端理由与实际排序因素对应。",
+        "en": "Runs reproduce on the same candidates; report Recall@K/nDCG@K, latency and cost; UI reasons match actual ranking factors."
+      }
+    },
+    {
+      "id": "ANA-01",
+      "status": "todo",
+      "assignee": null,
+      "fr_ids": [
+        "FR-10",
+        "FR-11",
+        "FR-12",
+        "FR-16",
+        "FR-31",
+        "FR-34"
+      ],
+      "title": {
+        "zh-CN": "带证据的论文分析",
+        "en": "Evidence-grounded paper analysis"
+      },
+      "deliverable": {
+        "zh-CN": "接一种模型API；输入材料和版本明确，输出四问/条件与来源定位，校验结构并缓存任务结果。",
+        "en": "Integrate one model API with explicit material scope/version; return four-question/condition fields with locators, validate structure and cache job results."
+      },
+      "acceptance": {
+        "zh-CN": "一组人工核对样例验证数字与证据；摘要未报告的信息不补猜；超时、配额和供应商失败不影响原摘要阅读。",
+        "en": "Human-reviewed examples check numbers and evidence; absent abstract details stay unknown; timeout/quota/provider failures preserve original reading."
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "demo-foundation",
+      "date": "2026-12-02",
+      "status": "completed",
+      "source_ref": "6804c77",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "首个可运行Demo",
+        "en": "First runnable demo"
+      },
+      "changes": {
+        "zh-CN": [
+          "前后端功能目录、管理员会话、发现/搜索/详情、收藏笔记与引用导出。",
+          "提供基础部署文件和使用文档。"
+        ],
+        "en": [
+          "Feature modules, administrator sessions, discovery/search/detail, saved notes and citation export.",
+          "Added deployment files and usage documentation."
+        ]
+      }
+    },
+    {
+      "id": "imported-title-label",
+      "date": "2026-12-02",
+      "status": "completed",
+      "source_ref": "d203ac3",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "导入论文标题标签修正",
+        "en": "Imported title-label correction"
+      },
+      "changes": {
+        "zh-CN": [
+          "无中文题名时，封面可访问名称使用原题。"
+        ],
+        "en": [
+          "Cover accessible names fall back to the original title when no localized title is available."
+        ]
+      }
+    },
+    {
+      "id": "ui-docker-docs",
+      "date": "2026-12-02",
+      "status": "completed",
+      "source_ref": "a5b8c2c",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "界面、共享规范与Docker开发",
+        "en": "UI, shared conventions and Docker development"
+      },
+      "changes": {
+        "zh-CN": [
+          "改进蓝紫主题、手机滚动导航和排序入口；保留基础阅读行为。",
+          "共享24份AGENTS、需求/架构/路线/设计文档和真实截图。",
+          "增加开发容器和生产镜像流程；完成容器21测试、代理/重载、Demo镜像save/load检查。"
+        ],
+        "en": [
+          "Refined the blue/violet theme, mobile scroll dock and sorting control while retaining reading behavior.",
+          "Shared 24 AGENTS files, product/architecture/roadmap/design docs and real screenshots.",
+          "Added development containers and production-image workflow; checked 21 container tests, proxy/reload and demo-image save/load."
+        ]
+      }
+    },
+    {
+      "id": "handoff-2026-12-02",
+      "date": "2026-12-03",
+      "status": "completed",
+      "source_ref": "main",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "双语交接与技术任务拆分",
+        "en": "Bilingual handoff and technical work breakdown"
+      },
+      "changes": {
+        "zh-CN": [
+          "按中文和英文目录整理使用、开发、部署和新成员交接指南；团队默认主机编辑、Docker Compose运行，后续功能使用分支和PR。",
+          "以本文件维护36项需求状态、DATA-01/REC-01/ANA-01任务与版本记录；两版进度自动生成。",
+          "补充有来源的推荐与论文分析技术计划；持续获取、个性化推荐和自动分析仍待开发。",
+          "为29个后端Python文件补充中文职责与约束注释，去除docstring后AST一致；21项后端测试通过。",
+          "Logo更新为完整纸页与神经网络AI标识；前端构建、非root容器健康和桌面/手机页面核验通过。",
+          "50份公开Markdown/AGENTS的相对文件链接无断链，进度同步检查通过；实际服务器操作手册保存在被忽略的本地目录。"
+        ],
+        "en": [
+          "Organized paired usage, development, deployment and newcomer guides; host editing with Docker Compose is the team default, with branches and PRs for future features.",
+          "Centralized 36 requirement states, DATA-01/REC-01/ANA-01 work items and milestones here; both progress views are generated.",
+          "Added a source-backed recommendation and paper-analysis plan; continuous acquisition, personalized ranking and automatic analysis remain pending.",
+          "Added Chinese responsibility/constraint comments to 29 backend Python files with identical ASTs after docstring removal; 21 backend tests passed.",
+          "Updated the logo to a complete paper silhouette with a neural AI mark; frontend build, non-root container health and desktop/mobile checks passed.",
+          "Relative file links across 50 public Markdown/AGENTS documents and progress synchronization passed; the actual server handbook remains in ignored local storage."
+        ]
+      }
+    }
+  ]
+}

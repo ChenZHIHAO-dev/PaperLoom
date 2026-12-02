@@ -1,9 +1,7 @@
-"""Small curated demo catalogue, verified at the linked arXiv pages.
+"""供首次启动与页面验证使用的人工整理样例。
 
-Metadata/abstract excerpts: arXiv descriptive metadata (CC0).
-Chinese titles and bilingual reading notes: Paperloom editorial demo material.
-No full-text extraction, original paper images, live recommendations or generated
-experimental measurements are implied by this fixture.
+元数据及摘要节选对应所链接的 arXiv 条目；中文题名和双语速览标为
+editorial_demo。按原文核对的节选卡由 repository 按版本另外叠加。
 """
 
 LABELS = {
@@ -18,6 +16,7 @@ LABELS = {
 
 def paper(arxiv_id, title, title_zh, authors, date, topic, style, tags, abstract,
           summary_zh, summary_en, questions_zh, questions_en, venue="arXiv", complete=True, source_version=None):
+    """将一条人工整理的样例转换为目录 DTO，并保留材料范围和作者完整性。"""
     reading = {}
     for name, zh, en in zip(("problem", "evidence", "method", "validation"), questions_zh, questions_en):
         reading[f"{name}_zh"] = zh

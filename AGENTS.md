@@ -4,9 +4,9 @@ These version-controlled instructions are shared by human contributors and codin
 
 ## Product and scope
 
-- Start with [the documentation index](docs/README.md), [requirements](docs/requirements.md), [architecture](docs/architecture.md), and [roadmap](docs/roadmap.md). Keep implemented behavior separate from planned work.
+- Start with [the language index](docs/README.md), [handoff](docs/en/handoff.md), the single progress source `docs/progress.json`, and the target module. Read [requirements](docs/en/requirements.md), [architecture](docs/en/architecture.md), [technical plan](docs/en/technical-plan.md) and [roadmap](docs/en/roadmap.md) for scope. Keep implemented behavior separate from planned work.
 - PaperLoom is a bilingual desktop/mobile web application for discovering and reading research papers. The current feed combines curated records with bounded official-source imports and topic/time ordering.
-- Registration is closed. Administrator credentials come from environment configuration. Model ranking, automatic full-paper analysis and training remain separate work until implemented and verified.
+- Registration is closed. Administrator credentials come from environment configuration. Continuous/wide-coverage ingestion, screening, personalized ranking, automatic analysis and training remain separate work until implemented and verified. Current official-source imports are bounded examples.
 
 ## Functional boundaries
 
@@ -16,9 +16,17 @@ These version-controlled instructions are shared by human contributors and codin
 - Cross-feature calls use explicit public service/API contracts. Keep the application entry focused on composition.
 - Maintain a shared `AGENTS.md` in each functional module when its responsibilities change.
 
+## Collaboration and progress
+
+- This handoff may be completed on main. Subsequent features use `feat/...` branches and checked PRs; coordinate file ownership before parallel work.
+- Edit code in the host Git worktree. Docker Compose is the default team runtime with mounted-source reload; native development is optional. Do not hand-edit container files.
+- `docs/progress.json` is the single maintained source of capability status, unassigned/claimed work items and milestone history. Edit it, then run `python tools/render_progress.py` and `python tools/render_progress.py --check`. Do not hand-edit the generated progress views.
+- Only the current milestone may refer to main. Pin it to the published commit before creating the next milestone. Record actual outcomes/checks; never mark the whole backlog complete or claim every task.
+- Keep `docs/zh-CN/` and `docs/en/` paired; AGENTS files stay English. Shared-server details are handed over in a private local guide.
+
 ## Skills and development cycle
 
-- Use the module-to-skill map in [development guidance](docs/development.md#skills-by-task). Resolve a skill through the installed skill catalog and read its `SKILL.md` and required references before applying it. Use names and portable instructions in shared docs.
+- Use the module-to-skill map in [development guidance](docs/en/development.md#skills-and-work-cycle). Resolve a skill through the installed skill catalog and read its `SKILL.md` and required references before applying it. Use names and portable instructions in shared docs.
 - Skills support development and research workflows; website runtime capabilities require their own implementation. Record which source material and checks were actually used.
 - Delegate independent tasks with explicit file ownership, interfaces and acceptance checks. One integration owner reconciles contracts and release artifacts.
 - Work in bounded cycles: read requirements and relevant skill -> implement -> run focused checks -> inspect real data/UI -> fix observed issues -> rerun affected checks.
@@ -26,7 +34,7 @@ These version-controlled instructions are shared by human contributors and codin
 
 ## UI and reading content
 
-- Follow `docs/design.md`: airy white surfaces, subtle cool borders and restrained blue/violet accents, with layered dark surfaces. Keep language and appearance settings inside My. Use paper-specific vocabulary, including 发现、收藏、会期、我的.
+- Follow `docs/en/design.md`: airy white surfaces, subtle cool borders and restrained blue/violet accents, with layered dark surfaces. Keep language and appearance settings inside My. Use paper-specific vocabulary, including 发现、收藏、会期、我的.
 - Preserve Chinese/English, keyboard focus, touch targets, readable contrast, deep links and responsive layouts.
 - Distinguish metadata-only records, abstract excerpts, editorial examples and reviewed full-text material. Motivation, problem evidence, method and evaluation need source locators when asserted.
 - Preserve paper versions, original titles, author completeness, actual acquisition channels and date semantics. A card illustration is not an extracted paper figure.
