@@ -138,7 +138,9 @@ export function DiscoverPage({
               <button
                 className="cover-button"
                 onClick={() => openPaper(paper)}
-                aria-label={locale === "zh" ? paper.title_zh : paper.title}
+                aria-label={
+                  locale === "zh" ? paper.title_zh || paper.title : paper.title
+                }
               >
                 <PaperCover
                   style={paper.cover_style}
