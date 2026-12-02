@@ -336,3 +336,7 @@
     overflow-wrap: anywhere;
   }
 }
+
+.detail-footer a {
+  min-height: 44px;
+}

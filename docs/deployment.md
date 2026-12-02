@@ -2,7 +2,7 @@
 
 PaperLoom serves a built React frontend and a FastAPI API from one application process. SQLite holds the demo account, sessions and saved reading state. A reverse proxy terminates HTTPS. The application can run on a small CPU server; no GPU or model weights are required for this demo.
 
-Two supported layouts are described below. Use the one that matches your host. Both keep the application on `127.0.0.1:8091` and reuse public HTTPS port 443.
+Two layouts are described below. Both keep the application on a loopback port and reuse public HTTPS port 443. The current demonstration service uses **Option A**: a locally built frontend plus source transfer, a server-side Python virtual environment, systemd/Uvicorn, and Caddy. It was not deployed from a locally built Docker image. The team container workflow uses **Option B** for image validation and subsequent image-based releases.
 
 ## Runtime configuration
 
@@ -61,19 +61,49 @@ A separate public application port is unnecessary. Test existing sites after the
 
 ## Option B: Docker Compose
 
-The repository Dockerfile builds the frontend and serves it with the API. Use a production `.env.local` with your domain and secure cookies. Compose overrides `DB_PATH` to its persistent `/data` volume.
+The multi-stage Dockerfile builds the frontend in Node 22 and copies only its production output into the Python 3.12 application image. The final `app` target runs as an unprivileged user with an application health check. Development targets are selected by `compose.dev.yaml`; production uses `compose.yaml` with no source bind mounts.
+
+Use a production `.env.local` with your domain and secure cookies. Compose overrides `DB_PATH` to `/data/paperloom.sqlite3` in the persistent `paperloom-data` volume. The development project has a separate data volume. Build and verify an image before deployment:
 
 ```sh
-docker compose up -d --build
+docker compose config --quiet
+docker compose build app
+docker compose up -d --no-build --wait
 docker compose ps
 curl --fail http://127.0.0.1:8091/api/v1/health
 ```
 
-Point Caddy at `127.0.0.1:8091` as above. `APP_PORT` in the shell may change the published loopback port; update the proxy if you do so. Do not install Docker solely to match this example when an existing host can run Option A cleanly.
+The default image tag is `paperloom:local`. Set `APP_VERSION` in the shell to a release name or commit ID; set `PAPERLOOM_IMAGE` when using a registry/repository name. For example, a shell value `APP_VERSION=course-demo` produces `paperloom:course-demo`. In PowerShell, set it with `$env:APP_VERSION='course-demo'`; in a POSIX shell, use `export APP_VERSION=course-demo`.
+
+Point Caddy at the application's loopback port as above. `APP_PORT` changes the host port; the container continues listening on 8091. Changing an image does not require exposing a new public port or replacing other proxy sites.
+
+### Image delivery and reuse
+
+Build for the target machine's platform. The following example creates a Linux amd64 image; use the architecture required by the receiving server. Create the ignored `.local/delivery/` directory first:
+
+```sh
+docker build --platform linux/amd64 --target app -t paperloom:course-demo .
+docker image save --output .local/delivery/paperloom-course-demo.tar paperloom:course-demo
+```
+
+On the receiving machine, prepare its own `.env.local`, load the archive, set `APP_VERSION=course-demo` in that shell, and start the exact image without building again:
+
+```sh
+docker image load --input paperloom-course-demo.tar
+docker compose up -d --no-build --wait
+```
+
+Deliver the image archive, `compose.yaml`, `.env.example` and this usage guide. Record the source commit, image tag, image ID, platform and checks run. The image archive contains application layers; the database volume and real credentials are managed separately. Use `docker image save/load` to transfer the image; retain the tested tag rather than rebuilding a different artifact on the server.
+
+### Switching an existing systemd deployment
+
+First run the container on an unused loopback port, such as shell value `APP_PORT=18091`, and check its health and main user flow. Keep the current service running during this test. Use a consistent SQLite backup and a separate test data volume when checking existing data; do not run two applications against the same live database.
+
+For the cutover, stop PaperLoom writes, take a final SQLite backup, restore it into the container's data volume with ownership suitable for UID 10001, and verify it. Change only the PaperLoom reverse-proxy upstream to the container port, validate and reload the proxy, then repeat public checks. Keep the stopped systemd service and recoverable database backup for rollback. Other sites and the proxy's TLS setup remain in place.
 
 ## Verify and operate
 
-Check public browsing, login, closed registration, search, a saved paper, a note, export and logout. Check a mobile viewport, English/Chinese and all appearance modes. Refresh a paper detail URL to verify SPA routing. Search results and reading explanations in this version come from the bundled demo collection; no paid model API runs implicitly.
+Check public browsing, login, closed registration, search, a saved paper, a note, export and logout. Check a mobile viewport, English/Chinese and all appearance modes. Refresh a paper detail URL to verify SPA routing. Search covers bundled records and bounded official-source imports. Check reading scope and source links separately: imported metadata, editorial examples and source-grounded excerpts have different coverage. No paid model API runs implicitly. Trigger one administrator source refresh and verify its final status and actual channel, including fallback or failure details.
 
 For systemd:
 
@@ -89,3 +119,5 @@ Back up the database consistently using SQLite's online backup API; a running WA
 To roll back a failed proxy change, restore the previous PaperLoom block/configuration, validate, then reload. To disable PaperLoom, stop its service and remove only its site block. Other projects continue using the shared proxy.
 
 Configuration references: [Caddy reverse proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), [automatic HTTPS requirements](https://caddyserver.com/docs/automatic-https), and [systemd execution environment](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html).
+
+Container references: [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [Compose file workflows](https://docs.docker.com/compose/how-tos/multiple-compose-files/), [image save](https://docs.docker.com/reference/cli/docker/image/save/), and [image load](https://docs.docker.com/reference/cli/docker/image/load/).

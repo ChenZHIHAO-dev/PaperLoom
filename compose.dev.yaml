@@ -1,0 +1,42 @@
+name: paperloom-dev
+
+services:
+  backend:
+    build:
+      context: .
+      target: api-dev
+    env_file: .env.local
+    environment:
+      DB_PATH: /data/paperloom.sqlite3
+      COOKIE_SECURE: "false"
+      ALLOWED_ORIGINS: http://127.0.0.1:${DEV_WEB_PORT:-5173},http://localhost:${DEV_WEB_PORT:-5173}
+    ports:
+      - "127.0.0.1:${DEV_API_PORT:-8091}:8091"
+    volumes:
+      - ./backend/app:/app/backend/app:ro
+      - ./backend/tests:/app/backend/tests:ro
+      - dev-data:/data
+    init: true
+
+  frontend:
+    build:
+      context: .
+      target: web-dev
+    environment:
+      API_PROXY_TARGET: http://backend:8091
+      DEV_USE_POLLING: "true"
+    ports:
+      - "127.0.0.1:${DEV_WEB_PORT:-5173}:5173"
+    volumes:
+      - ./frontend/src:/build/frontend/src:ro
+      - ./frontend/public:/build/frontend/public:ro
+      - ./frontend/index.html:/build/frontend/index.html:ro
+      - ./frontend/tsconfig.json:/build/frontend/tsconfig.json:ro
+      - ./frontend/vite.config.ts:/build/frontend/vite.config.ts:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    init: true
+
+volumes:
+  dev-data:

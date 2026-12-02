@@ -59,7 +59,7 @@
   top: 14%;
   height: 10%;
   border-radius: 3px;
-  background: #dedede;
+  background: #dce3f5;
 }
 .theme-preview i {
   position: absolute;
@@ -68,41 +68,41 @@
   bottom: 13%;
   width: 16%;
   border-radius: 4px;
-  background: #d5d5d5;
+  background: #cbd7f1;
 }
 .theme-preview i:nth-child(2) {
   left: 53%;
-  background: #dfdfdf;
+  background: #dcd2f1;
 }
 .theme-preview i:nth-child(3) {
   left: 75%;
-  background: #d9d9d9;
+  background: #cedfe9;
 }
 .preview-dark {
-  background: #202020;
+  background: #151b26;
   border-color: #3b3b3b;
 }
 .preview-dark:before {
-  background: #2a2a2a;
+  background: #1d2533;
   border-color: #3b3b3b;
 }
 .preview-dark:after {
   background: #484848;
 }
 .preview-dark i {
-  background: #545454;
+  background: #3d5073;
 }
 .preview-dark i:nth-child(2) {
-  background: #575757;
+  background: #514265;
 }
 .preview-dark i:nth-child(3) {
-  background: #4a4a4a;
+  background: #345768;
 }
 .preview-system {
-  background: linear-gradient(90deg, #f1f1f1 50%, #202020 50%);
+  background: linear-gradient(90deg, #f5f7fb 50%, #151b26 50%);
 }
 .preview-system i:nth-child(3) {
-  background: #4a4a4a;
+  background: #345768;
 }
 .theme-option > span:last-child {
   display: flex;
@@ -256,4 +256,12 @@
 .profile-settings-heading {
   font-size: 1.2rem;
   margin-bottom: 25px;
+}
+
+.language-options button,
+.interest-options button {
+  min-height: 44px;
+}
+.theme-option:hover {
+  box-shadow: 0 3px 12px var(--focus-wash);
 }

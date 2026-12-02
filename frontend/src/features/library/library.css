@@ -119,3 +119,19 @@
     font-size: 0.8125rem;
   }
 }
+
+.book-spine {
+  background: var(--art-blue-bg);
+  color: var(--art-blue-ink);
+  box-shadow: inset 5px 0 #5264ce12;
+}
+.spine-serving,
+.spine-speculative {
+  background: var(--art-cyan-bg);
+  color: var(--art-cyan-ink);
+}
+.spine-quantization,
+.spine-moe {
+  background: var(--art-purple-bg);
+  color: var(--art-purple-ink);
+}

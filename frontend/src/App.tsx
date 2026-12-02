@@ -8,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "./shared/Logo";
+import { useAutoHideNavigation } from "./shared/useAutoHideNavigation";
 import { usePreferences } from "./features/settings/preferences";
 import { useAuth } from "./features/auth/AuthProvider";
 import type { Paper, View } from "./shared/types";
@@ -33,6 +34,9 @@ export function App() {
   const { tr } = usePreferences();
   const { user, openLogin } = useAuth();
   const [route, setRoute] = useState(locationState);
+  const { hidden: navHidden, navRef } = useAutoHideNavigation(
+    `${route.view}|${route.query}|${route.paper || ""}`,
+  );
   const [query, setQuery] = useState(route.query);
   const [revision, setRevision] = useState(0);
   const [toast, setToast] = useState("");
@@ -252,7 +256,10 @@ export function App() {
         </footer>
       </div>
       <nav
-        className="mobile-nav"
+        className={`mobile-nav ${navHidden ? "is-hidden" : ""}`}
+        ref={navRef}
+        aria-hidden={navHidden}
+        inert={navHidden}
         aria-label={tr("移动导航", "Mobile navigation")}
       >
         {nav.map(({ id, Icon, label }) => (

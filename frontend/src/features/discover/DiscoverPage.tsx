@@ -52,6 +52,11 @@ export function DiscoverPage({
     onlyInterests && interests.length
       ? papers.filter((p) => interests.includes(p.topic))
       : papers;
+  const sortLabel =
+    sort === "latest"
+      ? tr("最新发布", "Latest first")
+      : tr("精选排序", "Curated order");
+  const sortTitle = `${tr("排序", "Sort")}: ${sortLabel}`;
   return (
     <>
       <header className="page-heading">
@@ -87,19 +92,20 @@ export function DiscoverPage({
             </button>
           ))}
         </div>
-        <div className="sort-control">
-          <SlidersHorizontal size={15} />
+        <div className="sort-control" title={sortTitle}>
+          <SlidersHorizontal size={15} aria-hidden="true" />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label={tr("排序", "Sort")}
+            title={sortTitle}
           >
             <option value="recommended">
               {tr("精选排序", "Curated order")}
             </option>
             <option value="latest">{tr("最新发布", "Latest first")}</option>
           </select>
-          <ChevronDown size={14} />
+          <ChevronDown size={14} aria-hidden="true" />
         </div>
       </div>
       {interests.length > 0 && (

@@ -79,3 +79,7 @@
     font-size: 0.75rem;
   }
 }
+
+.result-title {
+  min-height: 44px;
+}

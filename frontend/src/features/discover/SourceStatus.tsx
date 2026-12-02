@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Database, RefreshCw, ChevronDown } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { usePreferences } from "../settings/preferences";
@@ -15,6 +15,8 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const previousActive = useRef(false);
+  const [expanded, setExpanded] = useState(false);
+  const detailId = useId();
   const read = useCallback(async () => {
     try {
       const next = await loadSourceStatus();
@@ -89,6 +91,14 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
         <span>{tr("读取来源状态…", "Loading source status…")}</span>
       </div>
     );
+  const successes = data.sources
+    .map((source) => source.last_sync)
+    .filter((value): value is string => !!value)
+    .map((value) => new Date(value).valueOf())
+    .filter(Number.isFinite);
+  const latest = successes.length
+    ? stamp(new Date(Math.max(...successes)).toISOString())
+    : tr("尚未同步", "Not synced");
   return (
     <section
       className="source-status-panel"
@@ -96,20 +106,24 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
     >
       <div className="source-status">
         <Database size={15} />
-        <div className="source-summary">
-          <strong>
-            {tr(
-              `已入库 ${data.total_records} 篇`,
-              ` ${data.total_records} papers indexed`,
-            )}
-          </strong>
-          <span>
-            {tr(
-              `来源接入 ${data.live_records} · 初始样例 ${data.seed_records}`,
-              `${data.live_records} imported · ${data.seed_records} initial samples`,
-            )}
-          </span>
-        </div>
+        <strong>
+          {tr(
+            `已入库 ${data.total_records} 篇`,
+            `${data.total_records} papers`,
+          )}
+        </strong>
+        <span className="source-latest">{latest}</span>
+      </div>
+      <div className="source-status-actions">
+        <button
+          className="source-disclosure"
+          aria-expanded={expanded}
+          aria-controls={detailId}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {tr("来源与更新", "Sources")}
+          <ChevronDown size={14} />
+        </button>
         {user?.role === "admin" && (
           <button
             className="source-refresh"
@@ -122,18 +136,22 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
             }
           >
             <RefreshCw size={14} className={polling ? "spin" : ""} />
-            {pending || polling
-              ? tr("更新中…", "Updating…")
-              : tr("更新来源", "Refresh sources")}
+            <span>
+              {pending || polling
+                ? tr("更新中…", "Updating…")
+                : tr("更新来源", "Refresh")}
+            </span>
           </button>
         )}
       </div>
-      <details className="source-details">
-        <summary>
-          {tr("来源与最近更新", "Sources and last update")}
-          <ChevronDown size={13} />
-        </summary>
-        <div>
+      {expanded && (
+        <div id={detailId} className="source-expanded">
+          <p>
+            {tr(
+              `来源接入 ${data.live_records} 篇，初始样例 ${data.seed_records} 篇。`,
+              `${data.live_records} imported papers and ${data.seed_records} initial sample records.`,
+            )}
+          </p>
           {data.sources.map((source) => (
             <a
               className="source-row"
@@ -162,7 +180,7 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
             </a>
           ))}
         </div>
-      </details>
+      )}
       {error && (
         <p className="source-message" role="alert">
           {error}

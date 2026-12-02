@@ -178,3 +178,16 @@
   line-height: 1.8;
   margin: 8px 0 11px;
 }
+
+.conference-monogram {
+  background: var(--art-blue-bg);
+  color: var(--art-blue-ink);
+}
+.conference-card:nth-child(3n + 2) .conference-monogram {
+  background: var(--art-purple-bg);
+  color: var(--art-purple-ink);
+}
+.conference-card:nth-child(3n) .conference-monogram {
+  background: var(--art-cyan-bg);
+  color: var(--art-cyan-ink);
+}

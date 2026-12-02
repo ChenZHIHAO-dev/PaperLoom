@@ -1,7 +1,11 @@
+name: paperloom
+
 services:
   app:
-    build: .
-    image: paperloom:local
+    build:
+      context: .
+      target: app
+    image: ${PAPERLOOM_IMAGE:-paperloom}:${APP_VERSION:-local}
     restart: unless-stopped
     env_file: .env.local
     environment:

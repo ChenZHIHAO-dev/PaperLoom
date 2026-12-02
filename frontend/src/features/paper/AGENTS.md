@@ -1,0 +1,7 @@
+# Paper reading UI
+
+- Own detail requests, technical reading, source/abstract tabs and notes. Preserve original source links and paper-version locators.
+- Display metadata-only, editorial example and source-grounded reading states accurately. Show experimental conditions only when available.
+- Clear private data after logout/account changes; save failures must preserve a note draft.
+- Use `nature-paper-card` for problem/evidence/method/evaluation content, `nature-paper-xray` for requested deep explanation and `nature-reader` for bilingual source mapping. Content needs the corresponding source material.
+- Use `ui-ux-pro-max` and `playwright` for reading layout, navigation, focus and note persistence.
