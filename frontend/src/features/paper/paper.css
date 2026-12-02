@@ -1,0 +1,338 @@
+.paper-dialog {
+  width: min(930px, 100%);
+}
+.detail-heading {
+  padding: 44px 48px 29px;
+}
+.detail-source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding-right: 30px;
+}
+.detail-year {
+  margin-left: auto;
+}
+.detail-heading h1 {
+  font-size: 1.85rem;
+  line-height: 1.5;
+  margin-top: 20px;
+  letter-spacing: -0.035em;
+  max-width: 760px;
+}
+.original-title {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.detail-authors {
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: var(--muted);
+  margin-top: 15px;
+  max-width: 700px;
+}
+.detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 25px;
+}
+.detail-tabs {
+  display: flex;
+  gap: 26px;
+  padding: 0 48px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 2;
+}
+.detail-tabs button {
+  min-height: 53px;
+  padding: 0 0 13px;
+  font-size: 0.875rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 550;
+}
+.detail-tabs button.selected {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.detail-body {
+  padding: 27px 48px 30px;
+  min-height: 300px;
+}
+.scope-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  color: var(--muted);
+  margin-bottom: 25px;
+}
+.scope-note svg {
+  margin-top: 2px;
+}
+.reading-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px 34px;
+}
+.reading-section {
+  position: relative;
+  padding-top: 2px;
+}
+.reading-number {
+  font-size: 0.7rem;
+  color: var(--accent);
+  font-weight: 650;
+  display: block;
+  margin-bottom: 8px;
+}
+.reading-section h2 {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.reading-section p {
+  font-size: 1rem;
+  line-height: 1.95;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.source-link {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  min-height: 44px;
+  padding: 0;
+  margin-top: 8px;
+}
+.source-link:hover {
+  text-decoration: underline;
+}
+.detail-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+.detail-tags > span {
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 0.8125rem;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.abstract-panel .section-label {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.abstract-panel > p {
+  margin: 16px 0 20px;
+  font-size: 1rem;
+  line-height: 2;
+  max-width: 720px;
+}
+.abstract-panel .text-link {
+  line-height: 1.8;
+}
+.notes-heading {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.notes-heading svg {
+  color: var(--accent);
+}
+.notes-panel > p {
+  font-size: 1rem;
+  color: var(--muted);
+  margin-top: 12px;
+  line-height: 1.8;
+}
+.notes-panel textarea {
+  resize: vertical;
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 18px;
+  font-size: 1rem;
+  line-height: 1.9;
+  margin: 20px 0 15px;
+}
+.notes-panel textarea::placeholder {
+  color: var(--muted);
+}
+.note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.note-actions > span {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 48px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.detail-footer a {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .detail-heading {
+    padding: 30px 24px 23px;
+  }
+  .detail-source {
+    font-size: 0.8125rem;
+    max-width: calc(100% - 24px);
+    padding-right: 0;
+  }
+  .detail-year {
+    display: none;
+  }
+  .detail-heading h1 {
+    font-size: 1.4rem;
+    line-height: 1.6;
+    margin-top: 22px;
+  }
+  .original-title {
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  .detail-authors {
+    font-size: 0.875rem;
+  }
+  .detail-actions {
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .detail-actions .button {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 0.875rem;
+  }
+  .detail-tabs {
+    padding: 0 24px;
+    gap: 21px;
+  }
+  .detail-tabs button {
+    font-size: 0.875rem;
+  }
+  .detail-body {
+    padding: 23px 24px;
+  }
+  .scope-note {
+    font-size: 0.8125rem;
+  }
+  .reading-grid {
+    grid-template-columns: 1fr;
+    gap: 27px;
+  }
+  .reading-section h2 {
+    font-size: 1rem;
+  }
+  .reading-section p {
+    font-size: 1rem;
+  }
+  .detail-footer {
+    padding: 14px 24px;
+    font-size: 0.8125rem;
+  }
+  .abstract-panel > p {
+    font-size: 1rem;
+    line-height: 1.95;
+  }
+  .notes-heading h2 {
+    font-size: 1.05rem;
+  }
+}
+
+.reading-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.reading-pending {
+  padding: 35px 20px;
+  text-align: center;
+  background: var(--surface-alt);
+  border-radius: 12px;
+}
+.reading-pending > svg {
+  color: var(--muted);
+  margin-bottom: 15px;
+}
+.reading-pending h2 {
+  font-size: 1rem;
+}
+.reading-pending p {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 580px;
+  margin: 12px auto 20px;
+}
+.experiment-conditions {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  margin-top: 28px;
+}
+.experiment-conditions h2 {
+  font-size: 1rem;
+  margin-bottom: 15px;
+}
+.experiment-conditions dl {
+  margin: 0;
+}
+.experiment-conditions dl > div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 15px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 0.875rem;
+  line-height: 1.9;
+}
+.experiment-conditions dt {
+  color: var(--muted);
+}
+.experiment-conditions dd {
+  margin: 0;
+}
+.experiment-conditions .text-link {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+}
+@media (max-width: 760px) {
+  .experiment-conditions dl > div {
+    grid-template-columns: 75px 1fr;
+    gap: 10px;
+  }
+  .experiment-conditions dd {
+    overflow-wrap: anywhere;
+  }
+}

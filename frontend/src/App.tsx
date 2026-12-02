@@ -1,0 +1,285 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  Search,
+  Compass,
+  Bookmark,
+  CalendarDays,
+  UserRound,
+  X,
+} from "lucide-react";
+import { Logo } from "./shared/Logo";
+import { usePreferences } from "./features/settings/preferences";
+import { useAuth } from "./features/auth/AuthProvider";
+import type { Paper, View } from "./shared/types";
+import { setPaperSaved } from "./features/library/api";
+import { DiscoverPage } from "./features/discover/DiscoverPage";
+import { SearchPage } from "./features/search/SearchPage";
+import { LibraryPage } from "./features/library/LibraryPage";
+import { PaperDetail } from "./features/paper/PaperDetail";
+import { ConferencesPage } from "./features/deadlines/ConferencesPage";
+import { SettingsPage } from "./features/settings/SettingsPage";
+const views: View[] = ["discover", "search", "library", "deadlines", "profile"];
+function locationState() {
+  const q = new URLSearchParams(location.search);
+  const raw = q.get("view");
+  const view = raw === "settings" ? "profile" : (raw as View);
+  return {
+    view: views.includes(view) ? view : ("discover" as View),
+    query: q.get("q") || "",
+    paper: q.get("paper"),
+  };
+}
+export function App() {
+  const { tr } = usePreferences();
+  const { user, openLogin } = useAuth();
+  const [route, setRoute] = useState(locationState);
+  const [query, setQuery] = useState(route.query);
+  const [revision, setRevision] = useState(0);
+  const [toast, setToast] = useState("");
+  const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const handle = () => {
+      const next = locationState();
+      setRoute(next);
+      setQuery(next.query);
+    };
+    window.addEventListener("popstate", handle);
+    return () => window.removeEventListener("popstate", handle);
+  }, []);
+  useEffect(() => setRevision((v) => v + 1), [user]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 2800);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  function navigate(view: View, q = "") {
+    const params = new URLSearchParams();
+    if (view !== "discover") params.set("view", view);
+    if (q) params.set("q", q);
+    history.pushState({}, "", `/${params.toString() ? "?" + params : ""}`);
+    setRoute({ view, query: q, paper: null });
+    setQuery(q);
+    window.scrollTo(0, 0);
+  }
+  const closePaper = useCallback(() => {
+    const params = new URLSearchParams(location.search);
+    params.delete("paper");
+    history.replaceState({}, "", `/${params.toString() ? "?" + params : ""}`);
+    setRoute((v) => ({ ...v, paper: null }));
+  }, []);
+  function openPaper(p: Paper) {
+    const params = new URLSearchParams(location.search);
+    params.set("paper", p.id);
+    history.pushState({}, "", `/?${params}`);
+    setRoute((v) => ({ ...v, paper: p.id }));
+  }
+  async function toggleSaved(p: Paper): Promise<boolean | null> {
+    if (!user) {
+      openLogin();
+      return null;
+    }
+    if (savingIds.has(p.id)) return null;
+    setSavingIds((v) => new Set(v).add(p.id));
+    try {
+      const result = await setPaperSaved(p.id, !p.saved);
+      setRevision((v) => v + 1);
+      setToast(
+        result.saved
+          ? tr("已加入收藏", "Saved to your collection")
+          : tr("已取消收藏", "Removed from your collection"),
+      );
+      return result.saved;
+    } catch {
+      setToast(
+        tr("操作未完成，请重试。", "Could not save this change. Please retry."),
+      );
+      return null;
+    } finally {
+      setSavingIds((v) => {
+        const next = new Set(v);
+        next.delete(p.id);
+        return next;
+      });
+    }
+  }
+  const nav = [
+    { id: "discover" as View, Icon: Compass, label: tr("发现", "Discover") },
+    { id: "library" as View, Icon: Bookmark, label: tr("收藏", "Saved") },
+    {
+      id: "deadlines" as View,
+      Icon: CalendarDays,
+      label: tr("会期", "Conferences"),
+    },
+    { id: "profile" as View, Icon: UserRound, label: tr("我的", "My") },
+  ];
+  return (
+    <>
+      <a href="#main" className="skip-link">
+        {tr("跳到内容", "Skip to content")}
+      </a>
+      <aside className="sidebar">
+        <button
+          className="brand-button"
+          aria-label="PaperLoom home"
+          onClick={() => navigate("discover")}
+        >
+          <Logo />
+        </button>
+        <nav aria-label={tr("主导航", "Main navigation")}>
+          {nav
+            .filter((v) => v.id !== "profile")
+            .map(({ id, Icon, label }) => (
+              <button
+                className={`nav-item ${route.view === id ? "active" : ""}`}
+                key={id}
+                onClick={() => navigate(id)}
+                aria-current={route.view === id ? "page" : undefined}
+              >
+                <Icon size={21} />
+                <span>{label}</span>
+                {route.view === id && <span className="nav-indicator" />}
+              </button>
+            ))}
+        </nav>
+        <div className="profile-entry">
+          <button
+            className={route.view === "profile" ? "active" : ""}
+            onClick={() => navigate("profile")}
+            aria-current={route.view === "profile" ? "page" : undefined}
+          >
+            <span className="avatar">
+              <UserRound size={21} />
+            </span>
+            <span>
+              <strong>{tr("我的", "My")}</strong>
+              <small>
+                {user ? user.username : tr("账户与设置", "Account & settings")}
+              </small>
+            </span>
+          </button>
+        </div>
+      </aside>
+      <div className="app-shell">
+        <header className="topbar">
+          <button
+            className="mobile-brand brand-button"
+            onClick={() => navigate("discover")}
+            aria-label="PaperLoom home"
+          >
+            <Logo small />
+          </button>
+          <form
+            className="global-search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate("search", query.trim());
+            }}
+          >
+            <Search size={20} />
+            <input
+              aria-label={tr(
+                "搜索论文、作者或关键词",
+                "Search papers, authors, or topics",
+              )}
+              placeholder={tr(
+                "搜索论文、作者或关键词",
+                "Search papers, authors, or topics",
+              )}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query ? (
+              <button
+                className="search-clear"
+                type="button"
+                aria-label={tr("清空搜索", "Clear search")}
+                onClick={() => setQuery("")}
+              >
+                <X size={16} />
+              </button>
+            ) : (
+              <kbd>⌕</kbd>
+            )}
+          </form>
+          <div className="topbar-actions">
+            <button
+              className="login-button"
+              onClick={user ? () => navigate("profile") : openLogin}
+              aria-label={
+                user ? tr("我的账户", "My account") : tr("登录", "Sign in")
+              }
+            >
+              {user ? (
+                <span className="avatar tiny">
+                  <UserRound size={17} />
+                </span>
+              ) : (
+                tr("登录", "Sign in")
+              )}
+            </button>
+          </div>
+        </header>
+        <main id="main" className="main-content">
+          {route.view === "discover" ? (
+            <DiscoverPage
+              openPaper={openPaper}
+              toggleSaved={toggleSaved}
+              revision={revision}
+            />
+          ) : route.view === "search" ? (
+            <SearchPage
+              query={route.query}
+              openPaper={openPaper}
+              toggleSaved={toggleSaved}
+              revision={revision}
+            />
+          ) : route.view === "library" ? (
+            <LibraryPage
+              openPaper={openPaper}
+              toggleSaved={toggleSaved}
+              revision={revision}
+            />
+          ) : route.view === "deadlines" ? (
+            <ConferencesPage />
+          ) : (
+            <SettingsPage />
+          )}
+        </main>
+        <footer className="site-footer">
+          <span>PaperLoom</span>
+          <span>{tr("论文发现与阅读", "Paper discovery and reading")}</span>
+        </footer>
+      </div>
+      <nav
+        className="mobile-nav"
+        aria-label={tr("移动导航", "Mobile navigation")}
+      >
+        {nav.map(({ id, Icon, label }) => (
+          <button
+            className={route.view === id ? "active" : ""}
+            key={id}
+            onClick={() => navigate(id)}
+            aria-current={route.view === id ? "page" : undefined}
+          >
+            <Icon size={21} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      {route.paper && (
+        <PaperDetail
+          id={route.paper}
+          onClose={closePaper}
+          toggleSaved={toggleSaved}
+          onNoteSaved={() => setRevision((v) => v + 1)}
+        />
+      )}{" "}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </>
+  );
+}

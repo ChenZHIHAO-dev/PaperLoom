@@ -1,0 +1,15 @@
+.git
+.local
+.env*
+**/AGENTS.md
+**/agents.md
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/*.db*
+**/*.sqlite*
+data
+output
+*.log

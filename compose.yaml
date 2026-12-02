@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    image: paperloom:local
+    restart: unless-stopped
+    env_file: .env.local
+    environment:
+      DB_PATH: /data/paperloom.sqlite3
+    ports:
+      - "127.0.0.1:${APP_PORT:-8091}:8091"
+    volumes:
+      - paperloom-data:/data
+    init: true
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+volumes:
+  paperloom-data:

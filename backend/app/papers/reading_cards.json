@@ -1,0 +1,33 @@
+{
+  "2309.06180": {
+    "expected_source_version": "2309.06180v1",
+    "reading_scope": "source_grounded_excerpt",
+    "reading": {
+      "problem_zh": "KV Cache 随输出增长，连续预留空间挤占可并发请求。",
+      "problem_en": "Growing KV Cache and contiguous reservations limit concurrent requests.",
+      "evidence_zh": "Fig. 2 区分有效 token、预留及碎片，支撑显存管理瓶颈判断。",
+      "evidence_en": "Figure 2 separates useful token states, reservations and fragmentation.",
+      "method_zh": "固定大小 KV blocks，逻辑—物理映射按需分配；共享块使用写时复制。",
+      "method_en": "Fixed KV blocks use logical-to-physical mapping, demand allocation and copy-on-write sharing.",
+      "validation_zh": "以 ShareGPT/Alpaca 长度合成泊松请求，比较 FasterTransformer 与作者复现的 Orca。",
+      "validation_en": "Poisson workloads use ShareGPT/Alpaca lengths; baselines include FasterTransformer and reimplemented Orca."
+    },
+    "reading_sources": [
+      {"field":"problem","label":"§3.1 · Fig. 2","url":"https://arxiv.org/pdf/2309.06180v1#page=2","pdf_page":2,"section":"Introduction; §3.1"},
+      {"field":"evidence","label":"Fig. 2 · Memory profile","url":"https://arxiv.org/pdf/2309.06180v1#page=2","pdf_page":2,"section":"Figure 2"},
+      {"field":"method","label":"§4.1–4.4 · Fig. 5","url":"https://arxiv.org/pdf/2309.06180v1#page=5","pdf_page":5,"section":"Method"},
+      {"field":"validation","label":"§6.1 · Fig. 12–13","url":"https://arxiv.org/pdf/2309.06180v1#page=10","pdf_page":10,"section":"Evaluation"}
+    ],
+    "conditions": {
+      "models":"OPT-13B / 66B / 175B; LLaMA-13B",
+      "hardware":"A100; 1 / 4 / 8 GPUs (model-dependent)",
+      "workloads":"ShareGPT / Alpaca length distributions; Poisson arrivals",
+      "metrics":"Normalized end-to-end latency vs. request rate",
+      "source_url":"https://arxiv.org/pdf/2309.06180v1#page=9",
+      "source_label":"Table 1; §6.1"
+    },
+    "reviewed_at":"2026-12-02",
+    "review_scope_zh":"已核对问题、方法与实验设置的选定章节；范围为节选阅读。",
+    "review_scope_en":"Source-grounded reading of selected problem, method and evaluation sections."
+  }
+}

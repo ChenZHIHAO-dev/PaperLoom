@@ -1,0 +1,259 @@
+.settings-layout {
+  max-width: 900px;
+}
+.settings-section {
+  padding: 27px 0 30px;
+  border-bottom: 1px solid var(--line);
+}
+.settings-section:first-child {
+  padding-top: 7px;
+}
+.settings-title h2 {
+  font-size: 1.05rem;
+}
+.settings-title p {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  margin-top: 8px;
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 17px;
+  margin-top: 22px;
+  max-width: 620px;
+}
+.theme-option {
+  padding: 5px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.theme-option.selected {
+  border: 2px solid var(--accent);
+  padding: 4px;
+}
+.theme-preview {
+  height: 85px;
+  display: block;
+  background: #f1f1f1;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e1e1e1;
+}
+.theme-preview:before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 23%;
+  background: #ffffff;
+  border-right: 1px solid #e4e4e4;
+}
+.theme-preview:after {
+  content: "";
+  position: absolute;
+  left: 31%;
+  right: 8%;
+  top: 14%;
+  height: 10%;
+  border-radius: 3px;
+  background: #dedede;
+}
+.theme-preview i {
+  position: absolute;
+  left: 31%;
+  top: 35%;
+  bottom: 13%;
+  width: 16%;
+  border-radius: 4px;
+  background: #d5d5d5;
+}
+.theme-preview i:nth-child(2) {
+  left: 53%;
+  background: #dfdfdf;
+}
+.theme-preview i:nth-child(3) {
+  left: 75%;
+  background: #d9d9d9;
+}
+.preview-dark {
+  background: #202020;
+  border-color: #3b3b3b;
+}
+.preview-dark:before {
+  background: #2a2a2a;
+  border-color: #3b3b3b;
+}
+.preview-dark:after {
+  background: #484848;
+}
+.preview-dark i {
+  background: #545454;
+}
+.preview-dark i:nth-child(2) {
+  background: #575757;
+}
+.preview-dark i:nth-child(3) {
+  background: #4a4a4a;
+}
+.preview-system {
+  background: linear-gradient(90deg, #f1f1f1 50%, #202020 50%);
+}
+.preview-system i:nth-child(3) {
+  background: #4a4a4a;
+}
+.theme-option > span:last-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.8125rem;
+  padding: 13px 8px 9px;
+}
+.theme-option > span:last-child svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--accent);
+}
+.language-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: var(--muted);
+}
+.language-options > svg {
+  margin-right: 7px;
+}
+.language-options button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 0.8rem;
+}
+.language-options button.selected {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: transparent;
+}
+.interest-options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 19px;
+}
+.interest-options button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 39px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  padding: 8px 15px;
+  font-size: 0.8125rem;
+}
+.interest-options button.selected {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: transparent;
+}
+.account-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.about-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 0 0;
+  color: var(--muted);
+}
+.about-app strong {
+  color: var(--text);
+  font-size: 1.12rem;
+  letter-spacing: -0.045em;
+}
+.about-app > span {
+  font-size: 0.8125rem;
+}
+.about-app small {
+  font-size: 0.68rem;
+  margin-top: 4px;
+  text-align: center;
+  line-height: 1.7;
+}
+@media (max-width: 760px) {
+  .theme-options {
+    gap: 10px;
+  }
+  .theme-preview {
+    height: 70px;
+  }
+  .theme-option > span:last-child {
+    gap: 5px;
+    font-size: 0.7rem;
+    padding: 11px 4px 7px;
+  }
+  .theme-option svg {
+    width: 14px;
+  }
+  .theme-option > span:last-child svg:last-child:not(:first-child) {
+    width: 12px;
+  }
+  .settings-title p {
+    font-size: 0.78rem;
+  }
+  .interest-options {
+    gap: 8px;
+  }
+  .interest-options button {
+    font-size: 0.75rem;
+    padding: 8px 13px;
+  }
+  .account-section {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .account-section .button {
+    white-space: nowrap;
+  }
+  .language-options button {
+    font-size: 0.75rem;
+  }
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 30px;
+  margin-bottom: 28px;
+}
+.profile-summary .button {
+  margin-left: auto;
+}
+.profile-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-alt);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.profile-summary p {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-top: 7px;
+  line-height: 1.6;
+}
+.profile-settings-heading {
+  font-size: 1.2rem;
+  margin-bottom: 25px;
+}
