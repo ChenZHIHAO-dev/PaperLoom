@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-05",
-  "current_milestone": "docker-production-2026-12-05",
+  "current_milestone": "collaboration-guide-2026-12-05",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -761,6 +761,31 @@
           "Production uses UID10001 and limits of 512 MiB/1 CPU/128 PIDs; Caddy/other services remain running, with the old unit stopped/disabled for fallback.",
           "After PR #2 merged, Actions passed 21 backend tests and same-image production checks, then published public GHCR. Credential-free server pull/up, tag/digest, data and public login/export were verified.",
           "Archived 2,278 native deployment entries with a full source comparison, then removed original paths; server root contains only README, docker and root-only legacy."
+        ]
+      }
+    },
+    {
+      "id": "collaboration-guide-2026-12-05",
+      "date": "2026-12-05",
+      "status": "completed",
+      "source_ref": "main",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "协作入口与运行说明整理",
+        "en": "Contributor entry points and runtime guidance"
+      },
+      "changes": {
+        "zh-CN": [
+          "主页补充真实main工作流状态、环境版本、界面预览入口、源码目录和简短协作流程；新增中英文贡献指南。",
+          "开发指南增加双人并行、交叉审阅和同步示例，区分Approve、Merge、镜像发布及网站更新。",
+          "核对服务器实际为1个运行容器、2个镜像和1个生产卷，补充Docker内部存储、sudo权限及数据库备份范围；快照保存为单文件。"
+        ],
+        "en": [
+          "Added live main workflow status, environment versions, preview navigation, source tree and collaboration overview; introduced paired contribution guides.",
+          "Added parallel-work, peer-review and synchronization examples; distinguished Approve, Merge, image publication and website deployment.",
+          "Verified one running server container, two images and one production volume; documented Docker storage, sudo access and database-only backups, and stored snapshots as standalone files."
         ]
       }
     }

@@ -127,6 +127,26 @@ POSIX shell分别使用`export APP_PORT=18091`、`export APP_VERSION=local`。�
 
 二人并行时通常是main加两条工作分支。任务通过PR合入main后，可清理已合并分支；新任务再从最新main创建分支。保留工作分支继续使用时，先同步origin/main，并确认新PR只包含本轮改动。代码合并与生产发布分别执行。
 
+### 双人开发示例
+
+以下以开发者A改进搜索、开发者B接入论文源为例，两项任务并行开发，互相审阅。示例不代表对应功能已经实现。
+
+| 阶段 | 开发者A | 开发者B | GitHub / 服务器 |
+| --- | --- | --- | --- |
+| 准备 | 从最新main创建`feat/paper-search` | 从最新main创建`feat/source-sync` | main保存当前已合并代码 |
+| 开发 | 在本机Docker环境修改搜索、验证接口与页面 | 在本机Docker环境实现来源、验证失败及重复导入 | 各自配置和数据卷留在本机 |
+| 提交 | push搜索分支，创建指向main的PR | 继续来源开发，审阅搜索PR | 相关PR自动构建验证，不发布GHCR |
+| 修订 | 按意见向原分支继续提交 | 核对差异、测试和实际行为，符合约定后Approve | 同一PR随push更新；Approve只记录审阅 |
+| 合并 | PR通过审阅和相关检查后执行Merge | 在来源分支同步最新main，处理冲突并复测 | main相关改动触发生产镜像构建与发布 |
+| 交叉审阅 | 审阅来源PR | 验证来源功能后push并创建PR | 来源PR按同样步骤验证、审阅、合并 |
+| 上线 | 协调本轮发布版本与验证 | 核对已合并功能和接口 | 维护者在Actions成功后选择镜像，备份并pull/up |
+
+`Approve`和`Merge`是两个操作：前者表达审核结果，后者更新main。自动发布由main的相关push事件触发，正常协作通过PR合并产生该事件。关闭未合并的PR不发布生产镜像。PR阶段会构建临时验证镜像，只有main发布阶段上传GHCR；两阶段都不会自动更新网站。
+
+审阅页面使用Files changed查看差异、Checks查看自动结果；Review changes可提交Approve或Request changes。需要本地联调时，在工作区干净后拉取该PR的对应分支，使用独立本地数据验证。工作中的分支在其他PR合入后执行下文的`git fetch origin`和`git merge origin/main`，不以覆盖远端分支处理冲突。
+
+审阅内容包括接口兼容、权限与失败处理、依赖变更、前端行为、数据迁移及文档。约定见[贡献指南](../../CONTRIBUTING.md)。[GitHub审阅说明](https://docs.github.com/en/pull-requests/reference/pull-request-reviews)解释Approve等状态，[工作流触发说明](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)说明事件与路径过滤；本项目的具体触发条件见[ci.yml](../../.github/workflows/ci.yml)。
+
 ### 开始功能开发
 
 先确认工作区状态，再从最新main创建功能分支。以下以论文搜索为例，分支名按实际功能命名：

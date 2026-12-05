@@ -127,6 +127,26 @@ Keep main plus active work branches, without additional permanent develop, stagi
 
 Two concurrent tasks normally require main plus two work branches. After merging a task PR, merged branches may be removed and new tasks start from current main. Reusing a retained work branch requires synchronizing origin/main and checking that the next PR contains only the current change. Code merging and production release are separate operations.
 
+### Two-developer example
+
+This example has developer A improve search while developer B adds a paper source, with peer review in both directions. It does not assert that these example features are implemented.
+
+| Stage | Developer A | Developer B | GitHub / server |
+| --- | --- | --- | --- |
+| Prepare | Create `feat/paper-search` from current main | Create `feat/source-sync` from current main | Main contains integrated work |
+| Develop | Edit search in local Docker; verify API/UI | Implement the source locally; verify failures/duplicates | Configuration and volumes remain local |
+| Submit | Push search and open a PR targeting main | Continue source work; review search PR | Relevant PR checks build/verify without GHCR publication |
+| Revise | Address feedback on the original branch | Check diff/tests/behavior, then approve when ready | Push updates the same PR; approval records review only |
+| Merge | Merge after review and relevant checks | Merge current main into source branch; resolve/retest | Relevant main changes trigger production publication |
+| Reverse review | Review the source PR | Verify source work, push and open PR | The same check/review/merge cycle applies |
+| Deploy | Coordinate the chosen release and verification | Check integrated behavior/contracts | After Actions succeeds, an operator backs up and pulls/updates the chosen image |
+
+Approve and Merge are separate actions: one records review acceptance; the other updates main. Publication is triggered by a relevant main push, normally produced by merging a PR. Closing an unmerged PR does not publish production. PR checks build a temporary image; only main publication uploads to GHCR. Neither stage automatically deploys the website.
+
+Use Files changed to inspect diffs, Checks for automation and Review changes to approve or request changes. For local integration checks, fetch the PR branch into a clean worktree and verify with separate local data. After another PR merges, synchronize the current work branch using the fetch/merge commands below rather than overwriting remote history.
+
+Review contracts, permissions/failures, dependencies, UI behavior, schema changes and docs. See [contributing](../../CONTRIBUTING.en.md), [GitHub review semantics](https://docs.github.com/en/pull-requests/reference/pull-request-reviews), [workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) and the actual [ci.yml](../../.github/workflows/ci.yml) path/event rules.
+
 ### Start a feature
 
 Check the worktree, update main and create a feature branch. Paper search is an example; name branches for the actual change:

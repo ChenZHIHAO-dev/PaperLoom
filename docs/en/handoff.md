@@ -19,6 +19,7 @@ Collection size changes with refreshes. Accept working UI separately from comple
 ## First handoff steps
 
 1. Clone with SHA-256-compatible Git and read the root `AGENTS.md`.
+   Read [contributing](../../CONTRIBUTING.en.md) for review conventions and the [two-developer example](development.md#two-developer-example) for parallel work.
 2. Read [progress](progress.md), [requirements](requirements.md) and [architecture](architecture.md). FR IDs describe requirements; DATA-01/REC-01/ANA-01 describe near-term shared work.
 3. Create a private `.env.local` from `.env.example` and set local administrator credentials.
 4. Edit on the host and start dependencies with `docker compose -f compose.dev.yaml up --build -d --wait`. The web is `127.0.0.1:5173`; OpenAPI is `127.0.0.1:8091/docs`.

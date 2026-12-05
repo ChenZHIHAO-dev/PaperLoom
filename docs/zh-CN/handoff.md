@@ -19,6 +19,7 @@
 ## 第一次接手的步骤
 
 1. 克隆仓库，确认支持SHA-256的Git，先读根目录`AGENTS.md`。
+   协作和审阅约定见[贡献指南](../../CONTRIBUTING.md)，双人并行示例见[开发指南](development.md#双人开发示例)。
 2. 读 [进度](progress.md)、[需求](requirements.md) 与 [架构](architecture.md)。FR编号描述需求，DATA-01/REC-01/ANA-01描述近期协作任务。
 3. 从`.env.example`创建本地`.env.local`，设置本机管理员账户/密码。
 4. 在主机编辑代码，用`docker compose -f compose.dev.yaml up --build -d --wait`启动依赖；网页为`127.0.0.1:5173`，OpenAPI为`127.0.0.1:8091/docs`。

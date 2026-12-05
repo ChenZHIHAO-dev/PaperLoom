@@ -50,6 +50,32 @@ SQLite位于独立命名卷，真实配置在镜像外。迁移中核对了38篇
 
 日常功能开发在本机Git工作区完成。服务器只管理`docker/`下的发布配置、生产卷和备份；不在运行容器或`/opt/containerd/`中开发。`/opt/containerd/`属于容器运行时，其他应用目录由各自项目管理。旧文件已在完整归档比对后从原路径移除；归档含旧私有配置，目录权限700、归档权限600，不上传GitHub或镜像仓库。
 
+### Docker本身、镜像与容器的位置
+
+Docker Engine作为主机系统服务安装，由`docker.service`运行。`/opt/paperloom/docker/`是项目配置目录。拉取的镜像和容器状态由引擎管理，不能通过在项目目录查找一个同名文件夹来判断是否运行。
+
+| 位置 / 对象 | 用途 |
+| --- | --- |
+| `/opt/paperloom/docker/` | Compose及应用运行配置 |
+| `/var/lib/docker/` | 当前Docker数据根目录，包含容器元数据、日志和命名卷 |
+| `/var/lib/containerd/` | 当前containerd存储方式使用的镜像层和快照 |
+| `paperloom-app-1` | 生产运行实例，同时提供前端静态文件和API |
+| `paperloom_paperloom-data` | 独立生产数据卷，挂载到容器`/data/` |
+
+2026-12-05核验时，服务器有1个运行容器、2个镜像（当前版本与上一工作版本）、1个数据卷。开发电脑的配置使用Vite/API两个容器；服务器生产配置使用单个app。镜像是启动材料，容器是运行实例，数量无需相同。
+
+服务器维护命令使用`sudo`。普通账号未加入Docker组，直接访问Docker socket可能出现permission denied；若使用sudo后仍提示cannot connect，再检查系统服务。目录中的配置文件存在不代表引擎已启动。
+
+```sh
+sudo docker ps
+sudo docker images
+sudo docker system df
+sudo docker info --format '{{.DockerRootDir}}'
+sudo systemctl status docker --no-pager
+```
+
+镜像层、容器和卷通过Docker命令管理，不直接移动或删除内部存储目录。依据：[Docker存储说明](https://docs.docker.com/engine/daemon/)、[Linux运行权限](https://docs.docker.com/engine/install/linux-postinstall/)。
+
 ## 为什么采用GHCR
 
 Docker Hub和GHCR都能保存镜像，运行Docker不要求使用Docker Hub。GHCR与现有GitHub源码仓库和Actions集成，可用工作流的短期令牌发布，公开包可由服务器匿名拉取。这样减少独立账号和生产机凭据管理，并把源码提交、镜像tag和digest对应起来。
@@ -111,13 +137,18 @@ db_dir=$(sudo docker volume inspect paperloom_paperloom-data --format '{{.Mountp
 sudo install -d -m 700 /var/backups/paperloom
 sudo python3 - "$db_dir/paperloom.sqlite3" /var/backups/paperloom/paperloom.sqlite3.pre-release <<'PY'
 import os, pathlib, sqlite3, sys
+from contextlib import closing
 source, target = map(pathlib.Path, sys.argv[1:])
 temporary = target.with_suffix('.tmp')
 try:
-    with sqlite3.connect(source.as_uri() + '?mode=ro', uri=True) as src:
-        with sqlite3.connect(temporary) as dst:
+    with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as src:
+        with closing(sqlite3.connect(temporary)) as dst:
             src.backup(dst)
             assert dst.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+            assert dst.execute('PRAGMA journal_mode=DELETE').fetchone()[0] == 'delete'
+    if target.exists():
+        with closing(sqlite3.connect(target)) as previous:
+            assert previous.execute('PRAGMA journal_mode=DELETE').fetchone()[0] == 'delete'
     temporary.chmod(0o600)
     os.replace(temporary, target)
 finally:
@@ -126,6 +157,10 @@ PY
 ```
 
 备份保存的是执行时的数据快照。若回退需要恢复数据库，维护窗口中先停止写入，再执行经核对的恢复步骤；恢复快照会丢弃快照后的新增记录。只有镜像回退且数据库兼容时继续使用现有生产卷。
+
+备份对象是SQLite业务数据：账号、会话、收藏、笔记、论文及来源记录。`.before`保留首次迁移快照，`.pre-release`保存最近一次发布前快照并覆盖更新；`.env.previous`只保存上一版本的非秘密参数。此步骤不备份整个Docker引擎、镜像或代码，也不按发布次数累计一套环境。
+
+2026-12-05核验时，两份数据库快照各约536 KiB；旧原生部署归档约11 MiB，单独保留在`legacy/`。这些是当前数据量下的快照大小，后续随业务数据增长。备份代码关闭连接并将快照保存为单文件，活动数据库仍由生产卷管理。
 
 ### 2. 更新版本配置
 
@@ -191,6 +226,8 @@ curl --fail http://127.0.0.1:8091/api/v1/health
 
 保留上一个工作镜像版本与当前发布前的一致数据备份。回退时恢复`.env.previous`到`.env`，再执行`sudo docker compose up -d --no-build --pull never --wait app`；若数据库结构不兼容，先停写并恢复匹配备份。换回镜像不会自动还原数据库。日常回退使用容器镜像；旧原生归档只用于另行安排的恢复，需要恢复原路径并核对当前生产数据，不能直接启动已归档的systemd单元。
 
-Docker Engine与Compose升级安排独立维护窗口，和应用镜像更新分别记录。资源限制通过生产`.env`调整并重新up；修改前核对共享服务器资源。实际账号、地址与备份命令仅保存在本地私有操作说明。
+Docker Engine与Compose升级安排独立维护窗口，和应用镜像更新分别记录。资源限制通过生产`.env`调整并重新up；修改前核对共享服务器资源。实际账号、地址与服务器专用配置保存在本地私有操作说明。
+
+空间维护保留当前及上一工作镜像、首次迁移和最近发布前的数据快照。旧镜像不会因pull自动删除；核对运行实例、回退版本和其他项目后再定向清理不再使用的镜像。`sudo docker system df`用于查看占用，不执行全局数据卷清理。
 
 依据：[Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/)、[Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)、[GHCR认证](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[包可见性](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)。

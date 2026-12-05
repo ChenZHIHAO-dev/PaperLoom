@@ -8,4 +8,4 @@
 - Use portable examples. Personal configuration, credentials, actual server addresses, SSH aliases and run logs stay outside public documentation.
 - Update both language versions in the same change. Avoid timestamped copies, repeated final reports and duplicate flat document bodies. Check relative links after moves.
 
-- Keep the root README for local setup, usage and a documentation index. Do not put assignments, backlog details or production procedures there. Do not create a separate work-allocation document; keep status in the progress source.
+- Keep the root README for previews, local setup, usage, the source tree, a short collaboration overview and documentation links. Keep CONTRIBUTING entry points concise, with detailed commands in the development guide. Do not put assignments, backlog details or production procedures in README. Do not create a separate work-allocation document; keep status in the progress source.

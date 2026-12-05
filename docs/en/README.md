@@ -7,6 +7,7 @@ New contributors should read [handoff](handoff.md) and [progress](progress.md), 
 | Document | Content |
 | --- | --- |
 | [User guide](usage.md) | Browsing, search, reading, saving, source refresh and common situations |
+| [Contributing](../../CONTRIBUTING.en.md) | Feature branches, PR review, development rules and documentation maintenance |
 | [New contributor handoff](handoff.md) | Reading order, startup and code map |
 | [Progress and milestone history](progress.md) | Current scope, checkboxes, task claims and milestone changes |
 | [Requirements](requirements.md) | FR-01 through FR-36 targets and acceptance |

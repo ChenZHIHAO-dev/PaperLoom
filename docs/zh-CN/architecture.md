@@ -82,6 +82,8 @@ flowchart TD
 
 当前线上由 Docker Compose 运行生产 app 容器，Caddy 转发到主机回环 8091。镜像包含后端运行环境、源码和前端 dist，SQLite 保存在独立生产数据卷；旧原生部署和服务单元已集中归档，散落路径已清理。开发时 Vite/API 分服务并挂载本机源码，开发数据卷与生产分开。操作见 [开发指南](development.md) 和 [部署指南](deployment.md)。
 
+服务器的项目入口为`/opt/paperloom/README.md`，当前配置在`docker/`、旧部署归档在`legacy/`。Docker引擎属于系统服务，镜像/容器由`/var/lib/docker/`和当前containerd存储`/var/lib/containerd/`管理；生产卷挂载到容器`/data/`。当前生产运行1个app容器，开发配置运行Vite/API两个容器。完整路径与检查命令见[部署目录说明](deployment.md#架构与目录)。
+
 网页入口、数据库和可选计算服务按部署条件配置。初始部署可使用一台小型服务器提供页面、API 与数据库；后续模型服务可以通过 API 部署在其他机器。扩展前先测数据规模、并发写入、任务等待时间与模型费用，再决定数据库或任务系统的替换。
 
 凭据由运行环境注入。个人运行记录、数据库、缓存和截图保存在被 Git 忽略的目录；共享的 `AGENTS.md`、源码和公开设计文档进入版本控制。
