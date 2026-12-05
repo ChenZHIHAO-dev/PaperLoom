@@ -50,10 +50,10 @@ docker compose -f compose.dev.yaml ps
 
 团队日常可以统一使用完整版`up --build -d --wait`。只有已挂载源码变化时，省略`--build`是可选的启动优化；依赖变化或不确定时继续用完整版。运行期间保存已挂载源码，无需为每次编辑重新执行up。
 
-## 朋友如何获得相同的开发配置
+## 环境构建与版本一致性
 
 1. 拉取同一分支/提交，保留仓库中的Dockerfile、`compose.dev.yaml`、`frontend/package-lock.json`及后端requirements文件；按任务约定同步版本。
-2. 在自己电脑启动Linux容器引擎，设置自己的`.env.local`，执行上述完整版命令。Dockerfile负责Node 22、Python 3.12与依赖安装，Compose负责两个服务、端口、挂载和数据库卷。
+2. 在本机启动Linux容器引擎，设置本地`.env.local`，执行上述完整版命令。Dockerfile负责Node 22、Python 3.12与依赖安装，Compose负责两个服务、端口、挂载和数据库卷。
 3. 检查`ps`、健康接口与实际页面；改功能后运行对应测试。不同开发者的账号、数据与机器端口可分别配置。
 
 当前npm依赖通过lockfile和`npm ci`安装，后端直接依赖固定版本。基础镜像仍使用`node:22-alpine`、`python:3.12-slim`标签，Python传递依赖未完整锁定，因此同一构建规则尚不保证每次构建产物逐字节一致。后续需要严格一致时，固定基础镜像digest及完整依赖锁，或分发同平台、同digest的已验证镜像。当前GitHub提供构建规则，未发布PaperLoom开发镜像到镜像仓库。

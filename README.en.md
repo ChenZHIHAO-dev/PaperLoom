@@ -41,7 +41,7 @@ In a POSIX shell:
 cp .env.example .env.local
 ```
 
-PowerShell uses `Copy-Item .env.example .env.local`. Copy only when configuration is missing; retain an existing `.env.local`. Set your administrator username/password, then validate and start in the background:
+PowerShell uses `Copy-Item .env.example .env.local`. Copy only when configuration is missing; retain an existing `.env.local`. Set administrator credentials, then validate and start in the background:
 
 ```sh
 docker compose -f compose.dev.yaml config --quiet
@@ -58,7 +58,7 @@ docker compose -f compose.dev.yaml ps
 
 Use the full command above as the everyday default. Saving mounted `frontend/src/` or `backend/app/` source triggers reload; after changing only these files, a later start may omit `--build`: `docker compose -f compose.dev.yaml up -d --wait`. Retain `--build` for dependency files, lockfiles, Dockerfile or unmounted image files. `down` does not build images, commit Git changes or deploy the server.
 
-A teammate checks out the same source revision, including the Dockerfile, dependency files and Compose configuration, then runs the full command to install the specified runtime in containers. Configuration and data are private to each developer. See development guidance for mounts and version consistency; no directly pullable PaperLoom prebuilt image is published yet.
+For the first start, check out the required branch/revision, including the Dockerfile, dependency files and Compose configuration, then run the full command to build the specified runtime. Runtime configuration and development data are stored separately on each host. See development guidance for mounts and version consistency; no directly pullable PaperLoom prebuilt image is published yet.
 
 See [development](docs/en/development.md) for ports, checks and optional native debugging.
 

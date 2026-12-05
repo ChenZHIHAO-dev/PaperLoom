@@ -58,7 +58,7 @@ docker compose -f compose.dev.yaml ps
 
 日常统一使用上面的完整版命令即可。已挂载的`frontend/src/`、`backend/app/`修改后，保存文件便可热更新；若只改这些源码，下次启动也可省略`--build`：`docker compose -f compose.dev.yaml up -d --wait`。依赖清单、lockfile、Dockerfile或镜像内未挂载文件有变化时保留`--build`。`down`不会构建镜像、提交Git或发布服务器。
 
-朋友从同一源码版本取得Dockerfile、依赖文件和Compose配置后，在自己电脑执行完整版命令，Docker会安装项目指定的运行环境。每人保留自己的配置和数据。构建规则、源码挂载及环境版本的说明见开发指南；当前未发布可直接pull的PaperLoom预构建镜像。
+首次启动时，从所需分支或提交获取Dockerfile、依赖文件和Compose配置，执行完整版命令即可构建项目指定的运行环境。运行配置和开发数据库按本机独立保存。构建规则、源码挂载及环境版本的说明见开发指南；当前未发布可直接pull的PaperLoom预构建镜像。
 
 详细命令、端口、测试和可选原生调试见 [开发指南](docs/zh-CN/development.md)。
 

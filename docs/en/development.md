@@ -36,7 +36,7 @@ Copy configuration in PowerShell:
 Copy-Item .env.example .env.local
 ```
 
-Use `cp .env.example .env.local` in a POSIX shell. Copy only when configuration is missing; retain existing files. Set your own administrator username/password in `.env.local`, then start:
+Use `cp .env.example .env.local` in a POSIX shell. Copy only when configuration is missing; retain existing files. Set local administrator credentials in `.env.local`, then start:
 
 ```sh
 docker compose -f compose.dev.yaml config --quiet
@@ -50,10 +50,10 @@ Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/d
 
 Use the complete `up --build -d --wait` command as the everyday team default. Omitting `--build` after changes only to mounted source is an optional startup optimization. Retain it for dependency changes or when unsure. While running, save mounted source without invoking up for every edit.
 
-## How a teammate obtains the development setup
+## Environment construction and version consistency
 
 1. Check out the agreed branch/revision, including the Dockerfile, `compose.dev.yaml`, `frontend/package-lock.json` and backend requirements. Coordinate the version used for integration.
-2. Start a Linux-container engine, create private `.env.local` configuration and run the complete command above. The Dockerfile installs Node 22, Python 3.12 and dependencies; Compose specifies services, ports, mounts and the database volume.
+2. Start a Linux-container engine on the host, create local `.env.local` configuration and run the complete command above. The Dockerfile installs Node 22, Python 3.12 and dependencies; Compose specifies services, ports, mounts and the database volume.
 3. Check `ps`, health and the actual page, then run relevant tests. Accounts, data and host ports can differ between developers.
 
 npm uses the lockfile with `npm ci`; direct backend dependencies have fixed versions. Base images still use mutable `node:22-alpine` and `python:3.12-slim` tags, and Python transitive dependencies are not fully locked, so the same recipe does not yet guarantee byte-identical outputs. Strict consistency requires base digests and a complete dependency lock, or distribution of a verified image with the same platform/digest. GitHub currently distributes recipes; no PaperLoom development image is published to a registry.
