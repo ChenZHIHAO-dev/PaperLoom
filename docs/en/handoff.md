@@ -71,4 +71,4 @@ and report only checks that actually ran.
 
 In the same progress source, record the milestone, contributors, task state, changes and verification. Leave clear inputs/outputs and next steps for unfinished work. Update both language documents in the same commit; avoid parallel final-version copies.
 
-Production runs the app image through Docker Compose behind Caddy. Image archives are used for releases; the old systemd service is retained for rollback. The maintainer shares actual server addresses, SSH access, unrelated-project boundaries and release operations in a separate private local guide; the public repository does not contain that configuration.
+Production runs the app image through Docker Compose behind Caddy. Public GHCR is the normal release channel: Actions verifies/uploads images and the server anonymously pulls/upgrades; archives remain for offline delivery/recovery; the retired native deployment is archived and original paths are removed. The maintainer shares actual server addresses, SSH access, unrelated-project boundaries and release operations in a separate private local guide; the public repository does not contain that configuration.

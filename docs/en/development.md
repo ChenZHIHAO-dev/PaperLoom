@@ -10,7 +10,7 @@ Start with [handoff](handoff.md), [progress](progress.md) and the nearest `AGENT
 
 The Dockerfile records Node/Python and dependency installation, then copies application files to build images. A container is a running instance created from an image. Development also mounts host source into containers: processes read the mounted files, and Vite/Uvicorn reload after edits.
 
-Development and production share this Dockerfile and dependency files but select different targets. Development uses `web-dev`/`api-dev` for reload/testing tools; production uses `app` for the backend runtime and compiled frontend. Production now obtains its application environment from the image. Archive delivery is active; registry publication remains pending. See progress for actual state.
+Development and production share this Dockerfile and dependency files but select different targets. Development uses `web-dev`/`api-dev` for reload/testing tools; production uses `app` for the backend runtime and compiled frontend. Production now obtains its application environment from the image. GitHub Actions builds/verifies production images and publishes to public GHCR; the server updates through anonymous pull/up. See progress for actual state.
 
 | Content | Current location | How changes apply |
 | --- | --- | --- |
@@ -189,9 +189,9 @@ Commit code, dependencies, paired docs and generated progress together. Pin the 
 
 ## From development to a production release
 
-After merge to main, separately build and verify the `app` image, tag it with the source commit, then deliver it through a registry or archive. Development selects `web-dev`/`api-dev`; production selects `app`. Both use the same Dockerfile and dependency files, with mounts and startup behavior selected for the runtime context.
+After relevant source merges to main, GitHub Actions builds/tests the `app` image and uploads it to public GHCR using the full commit tag. Wait for publish to succeed, then select that server version and pull/up as described in deployment. Development selects `web-dev`/`api-dev`; production selects `app`. Both use the same Dockerfile and dependency files, with mounts and startup behavior selected for the runtime context.
 
-Routine server releases replace the application image, rather than reinstalling Docker Engine or editing files inside running containers. See [deployment and releases](deployment.md) for first setup, versions, pull/load, replacement and rollback.
+Routine server releases replace the application image, rather than reinstalling Docker Engine or editing files inside running containers. See [deployment and releases](deployment.md) for first setup, GHCR publication, versions, pull/up and rollback.
 
 ## Multiple environments and Git
 

@@ -106,7 +106,7 @@ docker compose -f compose.dev.yaml down
 | --- | --- |
 | [使用指南](docs/zh-CN/usage.md) | 页面操作、登录、阅读、收藏、笔记和导出 |
 | [开发与协作](docs/zh-CN/development.md) | Docker 开发、热更新、多人 Git 协作、测试和提交 |
-| [部署与发布](docs/zh-CN/deployment.md) | 首次服务器配置、镜像传输、版本更新、备份与回退 |
+| [部署与发布](docs/zh-CN/deployment.md) | GHCR发布、服务器目录、版本更新、备份与回退 |
 | [开发进度](docs/zh-CN/progress.md) | 已完成范围、待办与版本记录 |
 | [系统架构](docs/zh-CN/architecture.md) | 服务、模块、数据和接口边界 |
 | [界面设计](docs/zh-CN/design.md) | 视觉规范、布局、主题和交互 |

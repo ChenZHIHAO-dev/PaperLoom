@@ -106,7 +106,7 @@ The current version contains bounded source imports and curated reading examples
 | --- | --- |
 | [User guide](docs/en/usage.md) | Reading, login, saved papers, notes and export |
 | [Development](docs/en/development.md) | Docker development, reload, shared Git workflow, tests and commits |
-| [Deployment and releases](docs/en/deployment.md) | First server setup, image transfer, updates, backups and rollback |
+| [Deployment and releases](docs/en/deployment.md) | GHCR releases, server layout, updates, backups and rollback |
 | [Progress](docs/en/progress.md) | Implemented scope, pending work and milestone history |
 | [Architecture](docs/en/architecture.md) | Services, modules, data and contracts |
 | [Design](docs/en/design.md) | Visual rules, layout, themes and interaction |
