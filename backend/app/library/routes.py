@@ -2,6 +2,7 @@
 
 以用户和论文的复合键更新记录，论文来源更新不会重建这些用户记录。
 """
+# 本模块提供收藏与笔记相关的 API。
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -16,6 +17,7 @@ router = APIRouter(prefix="/library", tags=["library"])
 # 客户端只提交收藏状态，不能指定记录所有者。
 class SaveInput(BaseModel):
     saved: bool
+
 
 
 # 控制笔记字符数，避免单次写入无界增长。
