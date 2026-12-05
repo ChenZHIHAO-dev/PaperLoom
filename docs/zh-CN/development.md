@@ -10,7 +10,7 @@
 
 Dockerfile记录如何安装Node、Python及项目依赖，并复制应用文件来构建镜像。容器是从镜像启动的运行实例。开发配置还把本机源码目录挂载到容器内：程序读取挂载后的本机文件，保存修改后由Vite/Uvicorn重载。
 
-开发与生产共用这份Dockerfile和依赖文件，选择不同target：开发选择`web-dev`/`api-dev`，提供热更新及测试工具；生产选择`app`，包含后端运行环境和编译好的前端。服务器已采用生产镜像运行，应用环境由镜像提供；当前通过归档传输版本，镜像仓库发布仍待配置。实际状态见进度。
+开发与生产共用这份Dockerfile和依赖文件，选择不同target：开发选择`web-dev`/`api-dev`，提供热更新及测试工具；生产选择`app`，包含后端运行环境和编译好的前端。服务器已采用生产镜像运行，应用环境由镜像提供；GitHub Actions已构建并验证生产镜像，发布到公开GHCR；服务器通过匿名pull/up更新。实际状态见进度。
 
 | 内容 | 当前保存位置 | 修改后怎样生效 |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ docker compose -f compose.dev.yaml ps
 
 前端数据请求位于`frontend/src/features/*/api.ts`；接口契约在后端route/Pydantic类型与`frontend/src/shared/types.ts`之间同步。先约定字段、空值、权限和失败结果，再分头实现。
 
-Git共享源码、构建规则和文档。当前线上通过Compose运行生产镜像；本地提交与服务器发布是独立步骤，归档发布操作见[部署说明](deployment.md)。开发容器挂载主机源码，生产`app`镜像则复制确定版本的后端和前端`dist/`，生产配置不挂载开发源码。
+Git共享源码、构建规则和文档。当前线上通过Compose运行生产镜像；本地提交与服务器发布是独立步骤，GHCR发布和服务器更新见[部署说明](deployment.md)。开发容器挂载主机源码，生产`app`镜像则复制确定版本的后端和前端`dist/`，生产配置不挂载开发源码。
 
 依据：[Compose up参数](https://docs.docker.com/reference/cli/docker/compose/up/)、[源码挂载](https://docs.docker.com/engine/storage/bind-mounts/)、[构建缓存与版本固定](https://docs.docker.com/build/building/best-practices/)。
 
@@ -189,9 +189,9 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace py
 
 ## 生产发布与开发的衔接
 
-合并到main后，另行构建并验证`app`生产镜像，使用提交ID作为发布版本，再通过镜像仓库或归档传输到服务器。开发用`web-dev`/`api-dev`，生产用`app`；两者共用Dockerfile和依赖文件，源码挂载与启动命令按运行场景区分。
+相关源码合并到main后，GitHub Actions自动构建、测试并上传`app`生产镜像到公开GHCR，完整提交ID作为tag。等待publish成功，再按部署说明在服务器选定版本并pull/up。开发用`web-dev`/`api-dev`，生产用`app`；两者共用Dockerfile和依赖文件，源码挂载与启动命令按运行场景区分。
 
-服务器日常发布更新应用镜像，不重新安装Docker引擎，也不在运行中的容器里手改代码。首次安装、版本配置、pull/load、容器替换与回退统一见[部署与发布](deployment.md)。
+服务器日常发布更新应用镜像，不重新安装Docker引擎，也不在运行中的容器里手改代码。首次安装、GHCR发布、版本配置、pull/up与回退统一见[部署与发布](deployment.md)。
 
 ## 多人本机环境与Git
 

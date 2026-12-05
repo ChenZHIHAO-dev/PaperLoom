@@ -15,7 +15,7 @@ The entries below are handoff milestones, not claims that matching Git tags exis
 - [ ] **Paper-source integration** — Partial. Only two official adapters, up to 12 records each per refresh; continuous ingestion, wider coverage, linking and quality filtering remain core work.
 - [ ] **Personalized recommendation system** — Pending. The feed uses basic topic/time ordering; feedback, retrieval/reranking models and recommendation evaluation are not implemented.
 - [ ] **Paper analysis** — Partial. The four-question UI and curated examples exist; parsing, evidence extraction, model calls and quality evaluation remain pending.
-- [x] **Development and image foundation** — Implemented. Development containers, production images, server Compose, volume migration and restart persistence are verified; archive releases are available and GHCR setup remains pending.
+- [x] **Development and image foundation** — Implemented. Development containers, production Compose and data migration are verified; Actions publishes public GHCR with a short-lived token, with anonymous server pull/up and public flows checked.
 
 ## Next shared work items
 
@@ -51,10 +51,10 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ### OPS-02 · Image registry and release automation
 
-- [ ] In progress · maintainer
+- [x] Implemented · maintainer
 - FR: FR-33, FR-36
-- Deliverable: Configure GHCR publication, versioned images and server access; optionally add CI while retaining archives.
-- Acceptance: Verify permissions, image digest and server pull/up without source credentials; save/load remains current.
+- Deliverable: Read-only PR verification; main builds/verifies the same image before public GHCR publication; anonymous server pull/up with full commit tags/digests and offline archive fallback.
+- Acceptance: PR/main Actions succeeded; public package and credential-free pull verified; running digest matches publication, with public login/export and production data preservation checked.
 
 ## Requirement status
 
@@ -103,13 +103,14 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ### docker-production-2026-12-05 · Unified Docker development and production workflow
 
-2026-12-05 · In progress · Contributors: maintainer · Source ref: `feat/docker-production-workflow`
+2026-12-05 · Completed · Contributors: maintainer · Source ref: `c623a98b1f2d7c9cda7561751470b4eae2c77b80691584d76de543af5a2757a6`
 
 - Kept README for local usage/index; paired docs own development/releases, with no allocation document.
 - Installed server Docker 29.1.3 and Compose 2.40.3; loaded the verified archive, validated on 18091 and cut over to original 8091.
 - Migrated 38 papers, 24 source records and existing accounts/sessions to the production volume; table checks, restart persistence, public login/export and browser search passed.
 - Production uses UID10001 and limits of 512 MiB/1 CPU/128 PIDs; Caddy/other services remain running, with the old unit stopped/disabled for fallback.
-- Bootstrap used a verified archive; public GHCR and Actions are being enabled as the explicitly selected normal channel, with first publication/anonymous pull verification in progress.
+- After PR #2 merged, Actions passed 21 backend tests and same-image production checks, then published public GHCR. Credential-free server pull/up, tag/digest, data and public login/export were verified.
+- Archived 2,278 native deployment entries with a full source comparison, then removed original paths; server root contains only README, docker and root-only legacy.
 
 ### handoff-2026-12-02 · Bilingual handoff and technical work breakdown
 

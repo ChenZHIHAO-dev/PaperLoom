@@ -14,7 +14,7 @@
 | [技术计划](technical-plan.md) | 数据获取，以及推荐/论文分析两大难点的拆解与参考 |
 | [开发与协作](development.md) | 默认Docker开发、分支、测试、Skills与进度更新 |
 | [界面设计](design.md) | Logo、颜色、字体、动效与手机导航 |
-| [部署与镜像交付](deployment.md) | 首次迁移、GHCR发布、pull/load、版本更新与回退 |
+| [部署与镜像交付](deployment.md) | 服务器目录、Actions/GHCR操作、pull/up、备份与回退 |
 | [开发路线](roadmap.md) | DATA-01→REC-01/ANA-01及后续验收 |
 
 ## 维护方式

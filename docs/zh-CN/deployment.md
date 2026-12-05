@@ -6,11 +6,20 @@
 
 ## 当前部署
 
-2026-12-05已完成Docker迁移。服务器使用Docker Engine 29.1.3、Compose 2.40.3运行一个`app`生产容器，Caddy沿用`127.0.0.1:8091`提供HTTPS。生产镜像包含Python、依赖、后端源码和编译后的前端`dist/`，运行用户为UID10001，默认限制512 MiB内存、1 CPU和128进程。旧systemd服务已停止并取消开机启动，保留作迁移回退。
+2026-12-05已完成Docker迁移。服务器使用Docker Engine 29.1.3、Compose 2.40.3运行一个`app`生产容器，Caddy沿用`127.0.0.1:8091`提供HTTPS。生产镜像包含Python、依赖、后端源码和编译后的前端`dist/`，运行用户为UID10001，默认限制512 MiB内存、1 CPU和128进程。旧原生服务已停用；源码、虚拟环境、配置、旧数据库和服务单元已归档，散落的旧路径已清理。
 
 SQLite位于独立命名卷，真实配置在镜像外。迁移中核对了38篇论文、24条来源记录及原账号/会话，完成公网登录、导出和容器重启持久化验证；Caddy与其他项目的配置和进程保持不变。
 
-首次迁移使用了本地已验证镜像的save/load归档，便于先验证容器与数据，避免同时引入仓库认证和分发链路。正常发布通道确定为**公开GHCR镜像和GitHub Actions**；首次发布及公开访问的完成状态以[进度](progress.md)为准，不能把配置文件存在视为已经发布成功。
+正常发布采用**GitHub Actions构建与验证 → 公开GHCR保存镜像 → 服务器匿名pull并更新容器**。该流程已完成首次端到端验证。首次Docker迁移使用save/load归档；归档现在用于离线交付和恢复，日常更新使用GHCR。
+
+| 已验证发布 | 值 |
+| --- | --- |
+| 镜像仓库 | `ghcr.io/chenzhihao-dev/paperloom` |
+| 运行版本tag | `c623a98b1f2d7c9cda7561751470b4eae2c77b80691584d76de543af5a2757a6` |
+| 镜像digest | `sha256:3fbac17d703f641f32b44cd119368e743a2ff1351ed1a8d4b1357bdbeaced918` |
+| 发布证据 | [Actions成功记录](https://github.com/ChenZHIHAO-dev/PaperLoom/actions/runs/47519305701) · [公开镜像页面](https://github.com/ChenZHIHAO-dev/PaperLoom/pkgs/container/paperloom) |
+
+这是2026-12-05核验的发布快照；后续以成功Actions摘要和服务器`release.json`为准。只有文档发生变化时，main提交可以比运行镜像更新。
 
 ## 架构与目录
 
@@ -18,18 +27,28 @@ SQLite位于独立命名卷，真实配置在镜像外。迁移中核对了38篇
 源码PR合入main → Actions构建与验证镜像 → GHCR保存版本
 服务器pull镜像 → Compose更新app → Caddy转发域名请求
 
-/opt/paperloom/docker/
-  compose.yaml       生产服务、端口、资源限制及数据卷
-  .env               镜像名、发布版本、主机端口和资源参数
-  .env.local         管理员、Cookie、允许来源及可信代理配置
-  release.json       当前版本与部署记录
+/opt/paperloom/
+  README.md          服务器运行入口及目录说明
+  docker/            当前生产运行目录
+    compose.yaml     生产服务、端口、资源限制及数据卷
+    .env             镜像名、发布版本、主机端口和资源参数
+    .env.local       管理员、Cookie、允许来源及可信代理配置
+    .env.previous    上一次工作版本的非秘密发布参数
+    release.json     当前版本与部署记录
+  legacy/            root专用归档，不参与运行
+    native-deployment.tar.gz  旧源码、环境、配置、数据库及服务单元
 
 命名卷：paperloom_paperloom-data
 容器内数据库：/data/paperloom.sqlite3
 一致备份：/var/backups/paperloom/paperloom.sqlite3.before
+更新前备份：/var/backups/paperloom/paperloom.sqlite3.pre-release
 ```
 
 `.env`用于Compose插值，`.env.local`由`env_file`注入容器。后者保留服务器凭据，不从开发电脑覆盖。Caddy经bridge网络访问容器，`FORWARDED_ALLOW_IPS`设置为实际核验的主机代理gateway。生产端口只绑定回环地址。
+
+镜像层由Docker管理，不以源码目录的形式解压到`/opt/paperloom/backend/`。容器内后端是`/app/backend/`，前端是`/app/frontend/dist/`；只挂载数据卷到`/data/`。主机卷位置可用`sudo docker volume inspect paperloom_paperloom-data`核对，不直接编辑Docker内部目录。
+
+日常功能开发在本机Git工作区完成。服务器只管理`docker/`下的发布配置、生产卷和备份；不在运行容器或`/opt/containerd/`中开发。`/opt/containerd/`属于容器运行时，其他应用目录由各自项目管理。旧文件已在完整归档比对后从原路径移除；归档含旧私有配置，目录权限700、归档权限600，不上传GitHub或镜像仓库。
 
 ## 为什么采用GHCR
 
@@ -47,7 +66,11 @@ Docker Hub和GHCR都能保存镜像，运行Docker不要求使用Docker Hub。GH
 | 首次将包设为Public | 具有包管理权限的GitHub登录；公开仓库不自动意味着包公开 |
 | 手动在本机push GHCR | 属于可选路径，需单独配置包写入认证；不作为当前标准流程 |
 
+当前流程不需要手动创建PAT、不需要添加名为`GITHUB_TOKEN`的仓库Secret，也不需要在服务器执行`docker login`。Actions在每次job运行时自动提供短期令牌，发布job通过`packages: write`获得上传权限；它不是开发机上Git登录凭据的复制。GitHub文档中的`CR_PAT`示例适用于手动命令行认证，不必照搬到本项目。
+
 工作流使用固定版本的checkout v7以支持本仓库SHA-256格式。PR job仅有源码读取权限；只有main发布job拥有包写入权限。镜像不包含`.env.local`、数据库、日志或Git凭据。
+
+首次设置只做一次：确认仓库Actions可运行；发布成功后，在仓库右侧Packages进入`paperloom`，检查包页面显示Public。新建包若仍为Private，由包管理员进入Package settings → Change visibility → Public完成设置，再验证匿名pull。本项目已显示Public且匿名pull通过，后续普通版本沿用该包。
 
 ## 本地开发完成后
 
@@ -60,6 +83,17 @@ Docker Hub和GHCR都能保存镜像，运行Docker不要求使用Docker Hub。GH
 
 **push源码、发布镜像、更新服务器是三个独立动作。** 当前工作流只发布镜像，不自动SSH修改生产机。
 
+### 在GitHub界面完成发布
+
+1. push工作分支后，在仓库Pull requests中创建指向main的PR；检查代码和PR自动验证，通过后合并。分支操作见[开发与协作](development.md#多人开发与代码同步)。
+2. 打开仓库 **Actions → Verify and publish**，选择对应main提交的运行。等待`publish`成功；PR运行中的`publish`显示skipped是正常的。
+3. 打开成功运行的 **Summary**，复制`Published PaperLoom image`下的完整Tag和Digest。tag是该次main提交的完整ID，不使用PR分支提交ID或随意填写`latest`。
+4. 在仓库Packages → paperloom可查看已发布版本；服务器按下一节选定版本更新。Actions失败时先修复失败步骤，服务器继续使用原版本。
+
+仅文档改动需要额外构建时，在Actions → Verify and publish → **Run workflow**中选择main并运行。重新运行已经发布的同一提交时，工作流保留已有tag；不能用重跑覆盖其产物。
+
+通常无需在本机手动`docker push`：合入main后的Actions已经负责构建、测试和上传。开发电脑执行`up --build`生成的是本机镜像；该操作既不上传GHCR，也不更新服务器。
+
 ## 服务器日常更新
 
 以下步骤要求镜像发布成功且包已经公开。在服务器生产运行目录操作；实际SSH命令见私有说明。
@@ -68,9 +102,34 @@ Docker Hub和GHCR都能保存镜像，运行Docker不要求使用Docker Hub。GH
 
 从Actions摘要取得镜像tag及digest，记录当前版本。确认数据库结构兼容，在维护窗口通过SQLite backup API取得一致备份；生产卷中的数据库不能只复制WAL主文件。数据库结构变更需单独验证迁移和回退。
 
+现有服务器可执行以下命令；使用主机Python 3自带的SQLite模块，不向应用环境安装依赖：
+
+```sh
+cd /opt/paperloom/docker
+sudo cp .env .env.previous
+db_dir=$(sudo docker volume inspect paperloom_paperloom-data --format '{{.Mountpoint}}')
+sudo install -d -m 700 /var/backups/paperloom
+sudo python3 - "$db_dir/paperloom.sqlite3" /var/backups/paperloom/paperloom.sqlite3.pre-release <<'PY'
+import os, pathlib, sqlite3, sys
+source, target = map(pathlib.Path, sys.argv[1:])
+temporary = target.with_suffix('.tmp')
+try:
+    with sqlite3.connect(source.as_uri() + '?mode=ro', uri=True) as src:
+        with sqlite3.connect(temporary) as dst:
+            src.backup(dst)
+            assert dst.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+    temporary.chmod(0o600)
+    os.replace(temporary, target)
+finally:
+    temporary.unlink(missing_ok=True)
+PY
+```
+
+备份保存的是执行时的数据快照。若回退需要恢复数据库，维护窗口中先停止写入，再执行经核对的恢复步骤；恢复快照会丢弃快照后的新增记录。只有镜像回退且数据库兼容时继续使用现有生产卷。
+
 ### 2. 更新版本配置
 
-首次从归档模式切换GHCR时，设置`.env`的镜像名；之后通常只修改`APP_VERSION`：
+在`/opt/paperloom/docker/`执行`sudoedit .env`，将`APP_VERSION`替换为Actions摘要中的完整tag。当前镜像名已经设置为GHCR，后续通常只改版本：
 
 ```dotenv
 PAPERLOOM_IMAGE=ghcr.io/chenzhihao-dev/paperloom
@@ -88,20 +147,41 @@ APP_CPUS=1.0
 cd /opt/paperloom/docker
 sudo docker compose config --quiet
 sudo docker compose pull app
-sudo docker compose up -d --no-build --wait app
+sudo docker compose up -d --no-build --pull never --wait --wait-timeout 90 app
 sudo docker compose ps
 sudo docker compose logs --tail=80 app
 ```
 
-`pull`下载镜像，`up`应用新镜像和配置并保留挂载卷；只pull不会改变正在运行的网站。`restart`仅重启已有容器，不用于切换镜像。日常发布不在服务器重新编译前端、安装项目依赖或重装Docker，也不需要先down整个项目。
+`pull`下载镜像，`up`应用新镜像和配置并保留挂载卷；只pull不会改变正在运行的网站。`--no-build`禁止服务器构建，`--pull never`保证启动刚才明确拉取的本机产物；`--wait`等待健康，90秒超时报错后需检查日志并决定回退。`restart`仅重启已有容器，不用于切换镜像。日常发布不在服务器重新编译前端、安装项目依赖或重装Docker，也不需要先down整个项目。
 
 ### 4. 验证与记录
 
 检查公网首页、健康接口、登录、搜索、收藏/笔记和引用导出；核对实际镜像tag、digest和运行状态，再更新进度记录。生产Compose有变动时另外同步`compose.yaml`；只有代理upstream变化时才校验并reload Caddy。
 
+```sh
+cid=$(sudo docker compose ps -q app)
+sudo docker inspect "$cid" --format '{{.Config.Image}} {{.State.Health.Status}}'
+image=$(sudo docker inspect "$cid" --format '{{.Config.Image}}')
+sudo docker image inspect "$image" --format '{{json .RepoDigests}}'
+curl --fail http://127.0.0.1:8091/api/v1/health
+```
+
+把`RepoDigests`与Actions摘要的Digest对照，再记录源码提交、镜像tag/digest、检查时间和回退版本。`release.json`是人工/维护工具更新的记录，Compose不会自动写它；不能只改记录而不检查实际容器。
+
+### 哪些内容需要同步
+
+| 本次改动 | GitHub | 服务器 |
+| --- | --- | --- |
+| 前端、后端或应用依赖 | 提交源码和依赖文件；Actions发布app镜像 | 更新版本，pull/up；无需另传dist |
+| Dockerfile或构建规则 | 提交构建文件，验证后发布镜像 | pull/up新版本 |
+| 生产Compose运行规则 | 提交compose.yaml并检查 | 审查后同步到docker/，保留私有配置和卷，再up |
+| 真实账号、模型API key、允许来源等 | 不提交真实值 | 在docker/.env.local维护；`up -d --no-build --force-recreate --wait app`重新注入 |
+| 用户数据 | 不进入Git或镜像 | 保留生产卷并做一致备份 |
+| 使用文档 | 提交docs | 通常不需要更新网站镜像 |
+
 ## 首次配置与迁移记录
 
-首次安装和数据迁移已完成，不属于每次发布步骤。实际过程是安装Docker/Compose，在18091验证数据库副本，再停止旧PaperLoom、恢复最终一致数据到生产卷并切回8091。Caddy入口保持不变。旧单元、源码、虚拟环境和原数据库暂留用于经确认的回退；当前运行实例使用生产卷，而非旧数据库路径。
+首次安装和数据迁移已完成，不属于每次发布步骤。实际过程是安装Docker/Compose，在18091验证数据库副本，再停止旧PaperLoom、恢复最终一致数据到生产卷并切回8091。Caddy入口保持不变。GHCR更新核验后，旧单元、源码、虚拟环境和原数据库统一归档到`legacy/native-deployment.tar.gz`，随后移除原路径及停用服务单元。当前运行实例只使用生产卷。
 
 ## 归档作为应急交付
 
@@ -109,7 +189,7 @@ sudo docker compose logs --tail=80 app
 
 ## 回退与维护
 
-保留上一个工作镜像版本与当前发布前的一致数据备份。回退时恢复上一个版本配置并up；若数据库结构不兼容，先停写并恢复匹配备份。换回镜像不会自动还原数据库。旧systemd服务仅作迁移回退，启用前须停止占用8091的容器，并确认数据来源。
+保留上一个工作镜像版本与当前发布前的一致数据备份。回退时恢复`.env.previous`到`.env`，再执行`sudo docker compose up -d --no-build --pull never --wait app`；若数据库结构不兼容，先停写并恢复匹配备份。换回镜像不会自动还原数据库。日常回退使用容器镜像；旧原生归档只用于另行安排的恢复，需要恢复原路径并核对当前生产数据，不能直接启动已归档的systemd单元。
 
 Docker Engine与Compose升级安排独立维护窗口，和应用镜像更新分别记录。资源限制通过生产`.env`调整并重新up；修改前核对共享服务器资源。实际账号、地址与备份命令仅保存在本地私有操作说明。
 

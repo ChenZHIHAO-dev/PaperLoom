@@ -14,7 +14,7 @@ New contributors should read [handoff](handoff.md) and [progress](progress.md), 
 | [Technical plan](technical-plan.md) | Acquisition plus recommendation/analysis subproblems and references |
 | [Development](development.md) | Default Docker workflow, branches, checks, skills and progress updates |
 | [Design](design.md) | Logo, colors, type, motion and mobile navigation |
-| [Deployment and image delivery](deployment.md) | First cutover, GHCR releases, pull/load, updates and rollback |
+| [Deployment and image delivery](deployment.md) | Server layout, Actions/GHCR steps, pull/up, backup and rollback |
 | [Roadmap](roadmap.md) | DATA-01 → REC-01/ANA-01 and later acceptance |
 
 ## Maintenance
