@@ -28,7 +28,7 @@ See [progress](docs/en/progress.md) for scope, claims and milestone changes. `do
 
 **Team default: edit code on the host with VS Code/Codex; run dependencies and reload through Docker Compose.** Source stays in the Git worktree, not hand-edited inside containers. Every developer has private configuration and local data.
 
-Requires Git, a Linux-container Docker engine and Docker Compose:
+Requires Git, a running Linux-container Docker engine and Docker Compose. On Windows, open Docker Desktop and check that `docker version` shows both Client and Server before continuing:
 
 ```sh
 git clone https://github.com/ChenZHIHAO-dev/PaperLoom.git
@@ -41,16 +41,24 @@ In a POSIX shell:
 cp .env.example .env.local
 ```
 
-PowerShell uses `Copy-Item .env.example .env.local`. Set your administrator username/password, then start:
+PowerShell uses `Copy-Item .env.example .env.local`. Copy only when configuration is missing; retain an existing `.env.local`. Set your administrator username/password, then validate and start in the background:
 
 ```sh
-docker compose -f compose.dev.yaml up --build
+docker compose -f compose.dev.yaml config --quiet
+docker compose -f compose.dev.yaml up --build -d --wait
+docker compose -f compose.dev.yaml ps
 ```
+
+`config --quiet` only validates configuration and is silent on success. `--build` builds images from the Dockerfile using available cache; `-d` runs services in the background; `--wait` waits for running services or configured health checks. This project checks backend health and frontend running state. The first build downloads base images and dependencies.
 
 - Web: **http://127.0.0.1:5173**
 - Backend/OpenAPI: **http://127.0.0.1:8091/docs**
 - Frontend/backend source updates reload; rebuild after dependency or Dockerfile changes.
 - `docker compose -f compose.dev.yaml down` stops services while retaining the development volume.
+
+Use the full command above as the everyday default. Saving mounted `frontend/src/` or `backend/app/` source triggers reload; after changing only these files, a later start may omit `--build`: `docker compose -f compose.dev.yaml up -d --wait`. Retain `--build` for dependency files, lockfiles, Dockerfile or unmounted image files. `down` does not build images, commit Git changes or deploy the server.
+
+A teammate checks out the same source revision, including the Dockerfile, dependency files and Compose configuration, then runs the full command to install the specified runtime in containers. Configuration and data are private to each developer. See development guidance for mounts and version consistency; no directly pullable PaperLoom prebuilt image is published yet.
 
 See [development](docs/en/development.md) for ports, checks and optional native debugging.
 
@@ -91,7 +99,9 @@ docker compose up -d --no-build --wait
 
 Production defaults to 8091, which conflicts with the development API; set another `APP_PORT` for side-by-side checks. Record source commit, image tag/ID and checks. Use `save/load` for the tested course-delivery image; see [deployment/delivery](docs/en/deployment.md).
 
-**The live service still runs through venv/systemd/Uvicorn/Caddy.** Docker is the default team-development and image-delivery path; production cutover has separate acceptance. The maintainer shares actual server operations privately.
+**The agreed target is Docker development and Docker production releases; the live service still uses venv/systemd/Uvicorn/Caddy, and OPS-01 migration is unfinished.** The production image is locally verified; server installation and initial cutover await explicit authorization, retaining the original service for rollback. The maintainer shares actual server operations privately.
+
+The current server application directory directly holds backend source, the Python virtual environment and frontend `dist/`. After a Docker cutover, a production image provides those application files, with runtime configuration and a production data volume supplied separately. Caddy forwards to the application in both cases. GitHub pushes and local `up/down` do not automatically deploy production.
 
 ## Structure and docs
 

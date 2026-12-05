@@ -8,6 +8,23 @@ Two layouts are described below. Both keep the application on a loopback port an
 
 For local team work use the default Docker development workflow in [development](development.md). This page covers production and image delivery. Actual shared-server addresses and project boundaries are provided separately in a private local operator guide.
 
+The agreed production target is **Option B: a Docker production image**. Option A remains the current baseline and first-cutover fallback. Mark OPS-01 complete only after installation, data cutover and public verification; preparation is complete and server operations await authorization.
+
+## Current server versus Docker deployment
+
+| Part | Current option A: direct deployment | Future option B: production container |
+| --- | --- | --- |
+| Backend | Python source in the host application directory | Python source inside the image |
+| Python/dependencies | Host application `.venv` | Python and dependencies installed in the image |
+| Frontend | Host application `frontend/dist/` | Image `/app/frontend/dist/` |
+| Process startup | systemd starts host Uvicorn | Compose starts a container whose command starts Uvicorn |
+| Data/private configuration | Host database directory and private environment file | Production volume and separately injected settings |
+| Public entry | Caddy forwards to host loopback 8091 | Caddy forwards to the container's published loopback port |
+
+Both options contain backend source and compiled frontend files; one supplies them from host directories, the other from the image. The production build uses Node to compile the frontend, while the final runtime image uses Python to serve `dist/`; it does not start the port-5173 development server.
+
+Docker is not installed on the current server. Local images and GitHub source do not automatically change production files. Option A transfers tested source/assets. Option B transfers a verified image via a registry or save/load, prepares Docker and configuration/data volumes on the server, then performs the cutover described below. That first migration is separate work and was not performed by this documentation update.
+
 ## Runtime configuration
 
 Copy `.env.example` to `.env.local` and set values for your deployment. `.env.local` is ignored by Git and excluded from the container image.
@@ -80,6 +97,19 @@ curl --fail http://127.0.0.1:8091/api/v1/health
 The default image tag is `paperloom:local`. Set `APP_VERSION` in the shell to a release name or commit ID; set `PAPERLOOM_IMAGE` when using a registry/repository name. For example, a shell value `APP_VERSION=course-demo` produces `paperloom:course-demo`. In PowerShell, set it with `$env:APP_VERSION='course-demo'`; in a POSIX shell, use `export APP_VERSION=course-demo`.
 
 Point Caddy at the application's loopback port as above. `APP_PORT` changes the host port; the container continues listening on 8091. Changing an image does not require exposing a new public port or replacing other proxy sites.
+
+### Host Caddy and container proxy headers
+
+The production command enables Uvicorn `--proxy-headers`. Host Caddy usually reaches a bridge-network container from its network gateway. Uvicorn defaults to trusting loopback, so configure the actual trusted proxy address.
+
+After preparing the production image/version, create services without starting them and inspect the default production project's gateway:
+
+```sh
+docker compose create --no-build app
+docker network inspect paperloom_default --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
+```
+
+Set `FORWARDED_ALLOW_IPS` to the verified proxy address in the server's private `.env.local`, then apply it with `up -d --no-build --wait`. Use the corresponding network name for custom projects. Keep the application published only on loopback, trust actual proxy addresses, and check HTTPS-origin login/client address forwarding. `env_file` injects this setting at runtime; it stays outside the image.
 
 ### Image delivery and reuse
 

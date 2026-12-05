@@ -28,7 +28,7 @@ PaperLoom面向计算机领域的论文发现与阅读，支持手机浏览与�
 
 **团队默认：在主机VS Code/Codex编辑代码，Docker Compose运行环境并热更新。** 源码属于Git工作区，不进入容器手改。每人使用自己的配置和本机数据。
 
-需要Git、Linux容器Docker引擎与Docker Compose：
+需要Git、运行中的Linux容器Docker引擎与Docker Compose。Windows先打开Docker Desktop，确认`docker version`同时显示Client和Server，再执行：
 
 ```sh
 git clone https://github.com/ChenZHIHAO-dev/PaperLoom.git
@@ -41,16 +41,24 @@ PowerShell：
 Copy-Item .env.example .env.local
 ```
 
-POSIX shell用`cp .env.example .env.local`。先编辑管理员账户/密码，再启动：
+POSIX shell用`cp .env.example .env.local`。只在首次缺少配置时复制，已有`.env.local`继续沿用。先编辑管理员账户/密码，再检查配置并在后台启动：
 
 ```sh
-docker compose -f compose.dev.yaml up --build
+docker compose -f compose.dev.yaml config --quiet
+docker compose -f compose.dev.yaml up --build -d --wait
+docker compose -f compose.dev.yaml ps
 ```
+
+`config --quiet`只检查配置，成功时无输出；`--build`按Dockerfile构建镜像并利用缓存；`-d`让服务在后台运行；`--wait`等待服务运行或通过已配置的健康检查。本项目后端有健康检查，前端检查运行状态。首次构建需要下载基础镜像和依赖。
 
 - 网页：**http://127.0.0.1:5173**
 - 后端/OpenAPI：**http://127.0.0.1:8091/docs**
 - 前端与后端代码改动自动更新；改依赖或Dockerfile后重新构建。
 - `docker compose -f compose.dev.yaml down`停止环境，开发数据卷保留。
+
+日常统一使用上面的完整版命令即可。已挂载的`frontend/src/`、`backend/app/`修改后，保存文件便可热更新；若只改这些源码，下次启动也可省略`--build`：`docker compose -f compose.dev.yaml up -d --wait`。依赖清单、lockfile、Dockerfile或镜像内未挂载文件有变化时保留`--build`。`down`不会构建镜像、提交Git或发布服务器。
+
+朋友从同一源码版本取得Dockerfile、依赖文件和Compose配置后，在自己电脑执行完整版命令，Docker会安装项目指定的运行环境。每人保留自己的配置和数据。构建规则、源码挂载及环境版本的说明见开发指南；当前未发布可直接pull的PaperLoom预构建镜像。
 
 详细命令、端口、测试和可选原生调试见 [开发指南](docs/zh-CN/development.md)。
 
@@ -91,7 +99,9 @@ docker compose up -d --no-build --wait
 
 生产默认端口8091与开发API冲突，同时验证时另设`APP_PORT`。源码提交、镜像tag/ID和已运行检查一并记录。课程交付使用测试过的镜像`save/load`，详见 [部署与交付](docs/zh-CN/deployment.md)。
 
-**当前线上仍使用venv/systemd/Uvicorn/Caddy**。Docker是团队默认开发与镜像交付路径，线上切换另行验收。真实服务器使用说明由维护者本地私发。
+**团队目标流程统一为Docker开发和Docker生产发布；当前线上仍使用venv/systemd/Uvicorn/Caddy，OPS-01迁移尚未完成。** 生产镜像已在本地验证，服务器安装与首次切换待明确授权，旧服务作为迁移回退保留。真实服务器使用说明由维护者本地私发。
+
+当前服务器的应用目录直接保存后端源码、Python虚拟环境和前端`dist/`。未来切换Docker后，这些应用文件由生产镜像提供，服务器运行容器，另行注入配置并挂载生产数据卷。两种方式都由Caddy转发到应用；GitHub推送与本地`up/down`不会自动触发线上发布。
 
 ## 目录与文档
 

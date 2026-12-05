@@ -29,4 +29,4 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8091", "--reload
 FROM api-base AS app
 COPY --from=web /build/frontend/dist /app/frontend/dist
 USER paperloom
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8091"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8091", "--proxy-headers"]

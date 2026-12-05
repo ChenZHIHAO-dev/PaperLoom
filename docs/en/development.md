@@ -6,9 +6,24 @@ The team default is **edit the Git worktree on the host with VS Code/Codex, run 
 
 Start with [handoff](handoff.md), [progress](progress.md) and the nearest `AGENTS.md`. See [architecture](architecture.md) for boundaries and the [technical plan](technical-plan.md) for core work.
 
+## Source, images and containers
+
+The Dockerfile records Node/Python and dependency installation, then copies application files to build images. A container is a running instance created from an image. Development also mounts host source into containers: processes read the mounted files, and Vite/Uvicorn reload after edits.
+
+Development and production share this Dockerfile and dependency files but select different targets. Development uses `web-dev`/`api-dev` for reload/testing tools; production uses `app` for the backend runtime and compiled frontend. Image-based server deployment also obtains its application environment from the image. This workflow is prepared; server installation and the first cutover remain pending as recorded in progress.
+
+| Content | Current location | How changes apply |
+| --- | --- | --- |
+| UI and backend source | Host Git worktree mounted into development containers | Save mounted source to trigger reload |
+| Node, Python and installed dependencies | Development images | Rebuild after dependency-file or Dockerfile changes |
+| Account, port and other runtime settings | Local `.env.local` and Compose environment | Run Compose up again to apply changed configuration |
+| Development database | Docker `dev-data` named volume | Writes persist; ordinary `down` retains it |
+
+Editing one backend function updates mounted `backend/app/` directly. Adding a Python dependency requires updating `backend/requirements.txt`, then building the image to install it. The host Python version does not select the container Python version. `down` stops/removes containers and the project network; it does not save source, update images, commit Git changes or deploy production.
+
 ## First start
 
-Install Git, a running Linux-container Docker engine and Docker Compose. From the repository root:
+Install Git, a running Linux-container Docker engine and Docker Compose. On Windows, open Docker Desktop and confirm that `docker version` shows both Client and Server; complete engine startup if only Client appears. Run these commands in a host terminal from the repository directory:
 
 ```sh
 git clone https://github.com/ChenZHIHAO-dev/PaperLoom.git
@@ -21,21 +36,34 @@ Copy configuration in PowerShell:
 Copy-Item .env.example .env.local
 ```
 
-Use `cp .env.example .env.local` in a POSIX shell. Set your own administrator username/password in `.env.local`, then start:
+Use `cp .env.example .env.local` in a POSIX shell. Copy only when configuration is missing; retain existing files. Set your own administrator username/password in `.env.local`, then start:
 
 ```sh
 docker compose -f compose.dev.yaml config --quiet
-docker compose -f compose.dev.yaml up --build
+docker compose -f compose.dev.yaml up --build -d --wait
+docker compose -f compose.dev.yaml ps
 ```
 
 Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Registration is closed; sign in with your configured administrator. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
+
+`config --quiet` only parses/validates configuration, is silent on success, and may succeed while the engine is stopped. `--build` builds images before startup using available cache; `-d` leaves containers running in the background; `--wait` waits for backend health and frontend running state, rather than full functional acceptance. Without `-d`, `up --build` streams logs in the foreground and Ctrl+C stops services.
+
+Use the complete `up --build -d --wait` command as the everyday team default. Omitting `--build` after changes only to mounted source is an optional startup optimization. Retain it for dependency changes or when unsure. While running, save mounted source without invoking up for every edit.
+
+## How a teammate obtains the development setup
+
+1. Check out the agreed branch/revision, including the Dockerfile, `compose.dev.yaml`, `frontend/package-lock.json` and backend requirements. Coordinate the version used for integration.
+2. Start a Linux-container engine, create private `.env.local` configuration and run the complete command above. The Dockerfile installs Node 22, Python 3.12 and dependencies; Compose specifies services, ports, mounts and the database volume.
+3. Check `ps`, health and the actual page, then run relevant tests. Accounts, data and host ports can differ between developers.
+
+npm uses the lockfile with `npm ci`; direct backend dependencies have fixed versions. Base images still use mutable `node:22-alpine` and `python:3.12-slim` tags, and Python transitive dependencies are not fully locked, so the same recipe does not yet guarantee byte-identical outputs. Strict consistency requires base digests and a complete dependency lock, or distribution of a verified image with the same platform/digest. GitHub currently distributes recipes; no PaperLoom development image is published to a registry.
 
 ## Editing, reload and dependencies
 
 | Action | Procedure |
 | --- | --- |
 | Change UI, styles or backend behavior | Edit the host Git worktree; Vite/Uvicorn reload mounted source |
-| Change Python/npm dependencies, lockfiles or Dockerfile | Update the dependency files and run `up --build` again |
+| Change Python/npm dependencies, lockfiles, Dockerfile or unmounted image files | Update files and run `docker compose -f compose.dev.yaml up --build -d --wait` |
 | Inspect services | `docker compose -f compose.dev.yaml ps` |
 | Read logs | `docker compose -f compose.dev.yaml logs --tail=60 backend frontend` |
 | Stop development | `docker compose -f compose.dev.yaml down`; the data volume remains |
@@ -43,6 +71,10 @@ Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/d
 Development has two services: Node 22 Vite and Python 3.12 API. Vite reaches `http://backend:8091`. Source is mounted read-only inside containers while remaining editable on the host; host `node_modules`/`.venv` cannot replace container dependencies. `API_PROXY_TARGET` configures only the Vite server.
 
 Frontend requests live in `frontend/src/features/*/api.ts`. Keep route/Pydantic contracts aligned with `frontend/src/shared/types.ts`. Agree on fields, nulls, access and failure behavior before separate implementations.
+
+Git shares source, build recipes and documents. The live server still runs backend source, a virtual environment and compiled frontend files directly; image-based deployment needs a separate cutover described in [deployment](deployment.md). Development mounts host source; the production `app` image copies versioned backend files and frontend `dist/`, with no development-source mount in production Compose.
+
+References: [Compose up options](https://docs.docker.com/reference/cli/docker/compose/up/), [bind mounts](https://docs.docker.com/engine/storage/bind-mounts/), [build cache and version pinning](https://docs.docker.com/build/building/best-practices/).
 
 ## Module boundaries
 

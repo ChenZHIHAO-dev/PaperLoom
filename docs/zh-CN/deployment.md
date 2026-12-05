@@ -6,7 +6,24 @@ PaperLoom将编译后的React页面和FastAPI由同一应用提供，SQLite保�
 
 当前线上演示使用**方案A：本地编译前端并上传源码/产物，服务器venv+systemd/Uvicorn，入口为Caddy**。现有线上并非由Docker镜像运行。团队默认使用 [Docker开发环境](development.md)，方案B用于生产镜像验证及后续镜像式发布。
 
+团队确定的目标发布流程为**方案B：Docker生产镜像**。方案A保留作当前基线及首次迁移回退。安装、数据切换和公网验证完成后，才能把进度中的OPS-01标为完成；目前处于准备完成、服务器操作待授权阶段。
+
 本页提供通用步骤；实际共享服务器的地址、SSH方式和其他项目边界由维护者私发本地操作说明。
+
+## 当前服务器与Docker部署的区别
+
+| 部分 | 当前方案A：直接部署 | 后续方案B：生产容器 |
+| --- | --- | --- |
+| 后端文件 | 主机应用目录中的Python源码 | 镜像内的Python源码 |
+| Python与依赖 | 主机应用目录中的`.venv` | 镜像内已安装的Python与依赖 |
+| 前端页面 | 主机应用目录中的`frontend/dist/` | 镜像内的`/app/frontend/dist/` |
+| 启动者 | systemd启动主机Uvicorn | Compose启动容器，容器启动Uvicorn |
+| 数据与真实配置 | 主机数据库目录和私有环境文件 | 生产数据卷和单独注入的环境配置 |
+| 对外入口 | Caddy转发到主机回环8091 | Caddy转发到容器映射的主机回环端口 |
+
+两种方案的应用内容都包含后端源码和前端编译产物，区别在于文件由主机目录提供还是封装在镜像内。生产镜像构建阶段用Node编译前端，最终运行镜像使用Python并提供`dist/`，不启动5173的开发服务。
+
+当前服务器尚未安装Docker。本地开发镜像、生产镜像及GitHub源码都不会自动改变线上文件。采用方案A时继续上传经过验证的源码/编译产物；采用方案B时，传递已验证镜像（registry或save/load），准备服务器Docker运行环境及配置/数据卷，再按本页迁移步骤切换。首次迁移是一次独立部署，本轮文档更新未执行迁移。
 
 ## 运行配置
 
@@ -80,6 +97,19 @@ curl --fail http://127.0.0.1:8091/api/v1/health
 默认镜像为`paperloom:local`。在当前shell设置`APP_VERSION`为版本名或提交ID；`PAPERLOOM_IMAGE`可指定registry/repository。例如PowerShell执行`$env:APP_VERSION='course-demo'`，POSIX执行`export APP_VERSION=course-demo`，得到`paperloom:course-demo`。
 
 Caddy指向应用的回环地址。`APP_PORT`改变主机端口，容器内部仍是8091。镜像更新沿用原HTTPS入口，不替换其他项目站点。
+
+### 主机Caddy与容器的代理头
+
+生产命令启用Uvicorn的`--proxy-headers`。主机Caddy经Docker bridge连接容器时，来源通常是该网络的gateway；Uvicorn默认只信任回环地址，需要按实际网络设置可信代理。
+
+准备好生产镜像和版本后，可以先创建服务而不启动，读取默认生产项目的网络gateway：
+
+```sh
+docker compose create --no-build app
+docker network inspect paperloom_default --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
+```
+
+把核对后的代理地址写入服务器私有`.env.local`的`FORWARDED_ALLOW_IPS`，再执行`up -d --no-build --wait`应用设置。自定义项目名时使用对应网络名。保持应用端口只发布到回环，并仅信任实际代理地址；检查HTTPS来源登录与客户端地址传递。该变量由`env_file`注入容器，不需要写入镜像。
 
 ### 提交和复用镜像
 
