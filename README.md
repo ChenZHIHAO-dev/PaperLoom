@@ -146,7 +146,7 @@ PaperLoom/
     tests/              后端测试
     requirements*.txt   运行与开发依赖
   .github/workflows/    PR 验证与 GHCR 发布
-  deploy/              镜像检查脚本与部署示例
+  deploy/              镜像验证、保留工具与部署示例
   docs/
     zh-CN/              中文使用、设计、开发和发布说明
     en/                 对应英文说明

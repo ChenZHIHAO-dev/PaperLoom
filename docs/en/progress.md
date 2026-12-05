@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-05. Current milestone: `collaboration-guide-2026-12-05`; runtime version: `0.1.0`.
+Updated: 2026-12-05. Current milestone: `image-retention-2026-12-05`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -101,9 +101,17 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
-### collaboration-guide-2026-12-05 · Contributor entry points and runtime guidance
+### image-retention-2026-12-05 · Production image retention
 
 2026-12-05 · Completed · Contributors: maintainer · Source ref: `main`
+
+- Added preview-first retention with running/current/rollback/release consistency checks, retaining current and previous stable images without force/global prune.
+- Passed 11 maintenance tests covering V3/V2 retention, V1 removal decisions, other-container/tag protection, state-change rejection and idempotence; added read-only Maintenance checks workflow.
+- Server preview/application recorded the existing two versions with no deletion candidates; metadata stays in release.json, with containers and volumes unchanged.
+
+### collaboration-guide-2026-12-05 · Contributor entry points and runtime guidance
+
+2026-12-05 · Completed · Contributors: maintainer · Source ref: `ae6eb0d72fc5d7e9c2c28a5cb988b26258adfb72c70a54c1e84b1d7ae79550c4`
 
 - Added live main workflow status, environment versions, preview navigation, source tree and collaboration overview; introduced paired contribution guides.
 - Added parallel-work, peer-review and synchronization examples; distinguished Approve, Merge, image publication and website deployment.

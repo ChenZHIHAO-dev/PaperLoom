@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-05",
-  "current_milestone": "collaboration-guide-2026-12-05",
+  "current_milestone": "image-retention-2026-12-05",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -768,7 +768,7 @@
       "id": "collaboration-guide-2026-12-05",
       "date": "2026-12-05",
       "status": "completed",
-      "source_ref": "main",
+      "source_ref": "ae6eb0d72fc5d7e9c2c28a5cb988b26258adfb72c70a54c1e84b1d7ae79550c4",
       "contributors": [
         "maintainer"
       ],
@@ -786,6 +786,31 @@
           "Added live main workflow status, environment versions, preview navigation, source tree and collaboration overview; introduced paired contribution guides.",
           "Added parallel-work, peer-review and synchronization examples; distinguished Approve, Merge, image publication and website deployment.",
           "Verified one running server container, two images and one production volume; documented Docker storage, sudo access and database-only backups, and stored snapshots as standalone files."
+        ]
+      }
+    },
+    {
+      "id": "image-retention-2026-12-05",
+      "date": "2026-12-05",
+      "status": "completed",
+      "source_ref": "main",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "生产镜像保留与维护",
+        "en": "Production image retention"
+      },
+      "changes": {
+        "zh-CN": [
+          "新增默认预览的镜像保留工具：核对运行容器、当前/回退配置和发布记录，保留当前及上一稳定版本；不使用force或全局prune。",
+          "11项维护测试通过，覆盖V3/V2保留、V1清理决策、其他容器/标签保护、状态变更拒绝及幂等；新增只读Maintenance checks工作流。",
+          "服务器完成预览和登记，当前正好两版，无候选镜像删除；元数据保存在已有release.json，容器和数据卷保持不变。"
+        ],
+        "en": [
+          "Added preview-first retention with running/current/rollback/release consistency checks, retaining current and previous stable images without force/global prune.",
+          "Passed 11 maintenance tests covering V3/V2 retention, V1 removal decisions, other-container/tag protection, state-change rejection and idempotence; added read-only Maintenance checks workflow.",
+          "Server preview/application recorded the existing two versions with no deletion candidates; metadata stays in release.json, with containers and volumes unchanged."
         ]
       }
     }
