@@ -82,6 +82,8 @@ Guests can browse papers, search and conference dates. Saving, notes and exports
 
 Production now runs an app container through Docker Compose, with Caddy forwarding to host loopback 8091. The image contains backend runtime/source and frontend dist; SQLite uses a separate production volume. The retired native deployment and unit are consolidated in a root-only archive; original paths have been removed. Development uses separate Vite/API services with mounted host source and an independent volume. See [development](development.md) and [deployment](deployment.md).
 
+The server entry point is `/opt/paperloom/README.md`, with active configuration under `docker/` and the native archive under `legacy/`. Docker is system software; the engine and current containerd store manage image/container data under `/var/lib/docker/` and `/var/lib/containerd/`. The production volume mounts at `/data/`. Production runs one app container; local development uses Vite/API containers. See [deployment directories](deployment.md#architecture-and-directories) for paths and inspection commands.
+
 A small CPU host can provide the web/API/database entry. Future model services can run elsewhere through explicit interfaces. Measure data size, concurrent writes, job waiting time and model cost before replacing the database or execution model.
 
 Runtime credentials are injected by the operator. Databases, local logs, caches and personal configuration stay outside Git; shared `AGENTS.md`, code and public design documentation are version-controlled.

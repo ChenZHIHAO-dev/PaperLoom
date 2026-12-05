@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-05. Current milestone: `docker-production-2026-12-05`; runtime version: `0.1.0`.
+Updated: 2026-12-05. Current milestone: `collaboration-guide-2026-12-05`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -100,6 +100,14 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-36 | ☐ | Adapters and extensions | **Partial**: Fixed-source adapters and curated-card entry points exist; general model/parser/strategy contracts remain pending. |
 
 ## Milestone and handoff history
+
+### collaboration-guide-2026-12-05 · Contributor entry points and runtime guidance
+
+2026-12-05 · Completed · Contributors: maintainer · Source ref: `main`
+
+- Added live main workflow status, environment versions, preview navigation, source tree and collaboration overview; introduced paired contribution guides.
+- Added parallel-work, peer-review and synchronization examples; distinguished Approve, Merge, image publication and website deployment.
+- Verified one running server container, two images and one production volume; documented Docker storage, sudo access and database-only backups, and stored snapshots as standalone files.
 
 ### docker-production-2026-12-05 · Unified Docker development and production workflow
 

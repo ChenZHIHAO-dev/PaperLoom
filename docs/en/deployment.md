@@ -50,6 +50,32 @@ Docker manages image layers; pulling does not unpack source into host `/opt/pape
 
 Develop in a local Git worktree. Server operations manage runtime configuration under `docker/`, the production volume and backups. Do not develop in running containers or runtime-owned `/opt/containerd/`. Other application directories belong to their projects. Native files were removed only after a complete archive comparison. The archive contains private old configuration: directory mode700, archive mode600; exclude it from GitHub and registries.
 
+### Where Docker, images and containers reside
+
+Docker Engine is host system software running as `docker.service`. `/opt/paperloom/docker/` contains project configuration. The engine manages downloaded images and container state; a matching folder under the project is not how running instances are identified.
+
+| Location / object | Purpose |
+| --- | --- |
+| `/opt/paperloom/docker/` | Compose and application runtime configuration |
+| `/var/lib/docker/` | Current Docker data root: container metadata, logs and named volumes |
+| `/var/lib/containerd/` | Image layers/snapshots used by the current containerd-backed store |
+| `paperloom-app-1` | Production instance serving frontend assets and API |
+| `paperloom_paperloom-data` | Independent volume mounted at container `/data/` |
+
+The 2026-12-05 check found one running container, two images (current/previous working versions) and one volume. Local development runs separate Vite/API containers; production runs one app. Images are startup artifacts, whereas containers are runtime instances; their counts need not match.
+
+Server maintenance uses sudo. The regular account is not in the Docker group, so direct socket access may report permission denied. If a sudo command still cannot connect, check the service. Existing project configuration does not imply that the engine is started.
+
+```sh
+sudo docker ps
+sudo docker images
+sudo docker system df
+sudo docker info --format '{{.DockerRootDir}}'
+sudo systemctl status docker --no-pager
+```
+
+Manage images, containers and volumes through Docker, rather than moving/deleting internal storage. References: [daemon storage](https://docs.docker.com/engine/daemon/) and [Linux access](https://docs.docker.com/engine/install/linux-postinstall/).
+
 ## Why GHCR
 
 Docker Hub and GHCR both store images; running Docker does not require Docker Hub. GHCR integrates with the existing repository and Actions, supports short-lived workflow authentication and allows anonymous public pulls. This reduces separate account/server credential management and links commits, tags and digests.
@@ -111,13 +137,18 @@ db_dir=$(sudo docker volume inspect paperloom_paperloom-data --format '{{.Mountp
 sudo install -d -m 700 /var/backups/paperloom
 sudo python3 - "$db_dir/paperloom.sqlite3" /var/backups/paperloom/paperloom.sqlite3.pre-release <<'PY'
 import os, pathlib, sqlite3, sys
+from contextlib import closing
 source, target = map(pathlib.Path, sys.argv[1:])
 temporary = target.with_suffix('.tmp')
 try:
-    with sqlite3.connect(source.as_uri() + '?mode=ro', uri=True) as src:
-        with sqlite3.connect(temporary) as dst:
+    with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as src:
+        with closing(sqlite3.connect(temporary)) as dst:
             src.backup(dst)
             assert dst.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+            assert dst.execute('PRAGMA journal_mode=DELETE').fetchone()[0] == 'delete'
+    if target.exists():
+        with closing(sqlite3.connect(target)) as previous:
+            assert previous.execute('PRAGMA journal_mode=DELETE').fetchone()[0] == 'delete'
     temporary.chmod(0o600)
     os.replace(temporary, target)
 finally:
@@ -126,6 +157,10 @@ PY
 ```
 
 This is a point-in-time snapshot. If database restoration is necessary, stop writes in a maintenance window and verify the restore procedure; restoration discards records added after the snapshot. Image-only rollback with a compatible database retains the current production volume.
+
+The snapshot contains SQLite business data: accounts, sessions, saved papers, notes, paper records and source state. `.before` retains the first migration snapshot; `.pre-release` is overwritten with the latest pre-release snapshot. `.env.previous` contains only prior non-secret release parameters. This does not copy the Docker engine, images or source, or accumulate another environment per release.
+
+On 2026-12-05, each database snapshot was approximately 536 KiB. The separate native archive under `legacy/` was approximately 11 MiB. These sizes reflect current data and grow with the database. The backup command closes connections and stores a standalone snapshot; the live database remains in the production volume.
 
 ### 2. Set the release
 
@@ -191,6 +226,8 @@ When registry/network access is unavailable, save the same verified image, trans
 
 Retain the previous working image and one consistent pre-release data backup. Restore `.env.previous` to `.env`, then run `sudo docker compose up -d --no-build --pull never --wait app`. Incompatible schema changes require stopping writes and restoring compatible data. Replacing an image does not restore the database. Routine rollback uses container images. Restoring the native archive is a separately planned recovery that restores original paths and reconciles current data; its archived systemd unit cannot be started directly.
 
-Schedule Docker Engine/Compose upgrades independently from app releases. Adjust resource limits through production `.env` and up after checking shared-host capacity. Actual accounts, addresses and backup commands remain in the private local operator guide.
+Schedule Docker Engine/Compose upgrades independently from app releases. Adjust resource limits through production `.env` and up after checking shared-host capacity. Actual accounts, addresses and server-specific configuration remain in the private local operator guide.
+
+Space maintenance retains the current/previous working images, the initial migration snapshot and the latest pre-release snapshot. Pull does not delete old images. Check running instances, rollback needs and other projects before removing specific unused images. Use `sudo docker system df` to inspect usage; do not perform global volume cleanup.
 
 References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/), [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/), [GHCR authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), [package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
