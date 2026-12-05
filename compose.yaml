@@ -7,6 +7,9 @@ services:
       target: app
     image: ${PAPERLOOM_IMAGE:-paperloom}:${APP_VERSION:-local}
     restart: unless-stopped
+    mem_limit: ${APP_MEMORY_LIMIT:-512m}
+    cpus: ${APP_CPUS:-1.0}
+    pids_limit: 128
     env_file: .env.local
     environment:
       DB_PATH: /data/paperloom.sqlite3

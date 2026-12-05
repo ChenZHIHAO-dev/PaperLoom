@@ -15,7 +15,7 @@ The entries below are handoff milestones, not claims that matching Git tags exis
 - [ ] **Paper-source integration** — Partial. Only two official adapters, up to 12 records each per refresh; continuous ingestion, wider coverage, linking and quality filtering remain core work.
 - [ ] **Personalized recommendation system** — Pending. The feed uses basic topic/time ordering; feedback, retrieval/reranking models and recommendation evaluation are not implemented.
 - [ ] **Paper analysis** — Partial. The four-question UI and curated examples exist; parsing, evidence extraction, model calls and quality evaluation remain pending.
-- [x] **Development and image foundation** — Implemented. Development/production Docker configurations, builds, reload, 21 backend tests and demo-image save/load have been checked; the live service still uses systemd.
+- [x] **Development and image foundation** — Implemented. Development containers, production images, server Compose, volume migration and restart persistence are verified; archive releases are available and GHCR setup remains pending.
 
 ## Next shared work items
 
@@ -44,10 +44,17 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ### OPS-01 · Production-server container migration
 
+- [x] Implemented · maintainer
+- FR: FR-33, FR-36
+- Deliverable: Server Docker/Compose installed; production app runs with a dedicated volume/private configuration, native fallback and public/data verification.
+- Acceptance: Validate a backup on a separate port before stopping writes; retain the original service for rollback and check HTTPS, accounts, saved notes, source records and existing projects.
+
+### OPS-02 · Image registry and release automation
+
 - [ ] In progress · maintainer
 - FR: FR-33, FR-36
-- Deliverable: Verified production image, server Docker/Compose, data-volume migration, private configuration and rollback guide; installation/cutover await authorization.
-- Acceptance: Validate a backup on a separate port before stopping writes; retain the original service for rollback and check HTTPS, accounts, saved notes, source records and existing projects.
+- Deliverable: Configure GHCR publication, versioned images and server access; optionally add CI while retaining archives.
+- Acceptance: Verify permissions, image digest and server pull/up without source credentials; save/load remains current.
 
 ## Requirement status
 
@@ -98,11 +105,11 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 2026-12-05 · In progress · Contributors: maintainer · Source ref: `feat/docker-production-workflow`
 
-- Focused README on local setup, usage and the documentation index; development, design, release and progress remain in docs, without a separate allocation document.
-- Enabled explicit production proxy headers and documented trusted proxies; local image, HTTPS-origin login, saved notes, export and 21 backend tests passed.
-- Confirmed systemd remains live; Ubuntu installation simulation adds only four container packages without upgrades/removals.
-- Server installation and initial cutover await explicit authorization; production data/services and other projects are unchanged.
-- Documented a small active-branch/PR workflow, separate code/image synchronization, first cutover and routine pull/up releases; GHCR setup remains pending, with archive load as an interim path.
+- Kept README for local usage/index; paired docs own development/releases, with no allocation document.
+- Installed server Docker 29.1.3 and Compose 2.40.3; loaded the verified archive, validated on 18091 and cut over to original 8091.
+- Migrated 38 papers, 24 source records and existing accounts/sessions to the production volume; table checks, restart persistence, public login/export and browser search passed.
+- Production uses UID10001 and limits of 512 MiB/1 CPU/128 PIDs; Caddy/other services remain running, with the old unit stopped/disabled for fallback.
+- Bootstrap used a verified archive; public GHCR and Actions are being enabled as the explicitly selected normal channel, with first publication/anonymous pull verification in progress.
 
 ### handoff-2026-12-02 · Bilingual handoff and technical work breakdown
 
