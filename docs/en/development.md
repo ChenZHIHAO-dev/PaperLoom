@@ -44,7 +44,7 @@ docker compose -f compose.dev.yaml up --build -d --wait
 docker compose -f compose.dev.yaml ps
 ```
 
-Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Registration is closed; sign in with your configured administrator. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
+Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Registration is closed; sign in with the configured administrator. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
 
 `config --quiet` only parses/validates configuration, is silent on success, and may succeed while the engine is stopped. `--build` builds images before startup using available cache; `-d` leaves containers running in the background; `--wait` waits for backend health and frontend running state, rather than full functional acceptance. Without `-d`, `up --build` streams logs in the foreground and Ctrl+C stops services.
 
@@ -109,38 +109,89 @@ docker compose up -d --no-build --wait
 
 In POSIX shells use `export APP_PORT=18091` and `export APP_VERSION=local`. Check health and the main flow, then run `docker compose down`. Start `compose.dev.yaml` for development and `compose.yaml` for production separately.
 
-## Branches and progress
+## Shared development and code synchronization
 
-This handoff may be completed directly on `main`. Subsequent features use independent branches. Coordinate file ownership before work:
+Git distributes source and build configuration; each host constructs its own development environment. Keep `.env.local` and development data volumes separate for each workspace. Databases and running containers are not Git artifacts.
+
+| Object | Storage or synchronization |
+| --- | --- |
+| Source, dependency files, Dockerfile, Compose and shared docs | Git commits and PRs |
+| Built production image | Registry push/pull or archive save/load |
+| Development containers | Started locally from development configuration |
+| Production containers | Started and updated on the server |
+| Credentials, databases and logs | Managed separately in each runtime environment |
+
+### Branch count and PRs
+
+Keep main plus active work branches, without additional permanent develop, staging or release branches. Use one branch per parallel task. Continue committing the same task to its existing branch; pushes update its existing PR rather than requiring a new branch for every commit.
+
+Two concurrent tasks normally require main plus two work branches. After merging a task PR, merged branches may be removed and new tasks start from current main. Reusing a retained work branch requires synchronizing origin/main and checking that the next PR contains only the current change. Code merging and production release are separate operations.
+
+### Start a feature
+
+Check the worktree, update main and create a feature branch. Paper search is an example; name branches for the actual change:
 
 ```sh
+git status
 git switch main
 git pull --ff-only
-git switch -c feat/data-01-incremental-ingestion
+git switch -c feat/paper-search
+docker compose -f compose.dev.yaml up --build -d --wait
 ```
 
-Keep one task/file scope per branch. Before committing, inspect the diff, tests, both language documents and progress. Push the branch and open a PR. The integration owner checks contracts, data migration and the actual flow before merging. Resolve conflicts with the file owner, preserve required behavior from both sides, and rerun affected checks.
+Edit host source and verify the local page. Agree on API fields, types and database compatibility before changing shared contracts. Keep state in `docs/progress.json`, without separate allocation tables or status copies.
 
-Update status, task ownership and milestones only in `docs/progress.json`, then run:
+### Commit and merge
+
+Run this guide's tests/build checks. Stage the files actually changed; a typical feature example is:
+
+```sh
+git diff
+git add frontend backend docs
+git diff --cached
+git commit -m "Improve paper search"
+git push -u origin feat/paper-search
+```
+
+Stage Dockerfile, Compose, README, `.env.example` or tool changes when relevant. Ignored dependencies, private configuration, databases and logs stay local. Open a PR, review contracts/checks/data changes, then merge main.
+
+To incorporate changes already merged into main:
+
+```sh
+git fetch origin
+git merge origin/main
+```
+
+Resolve conflicts in the editor, retain required behavior and rerun affected checks. After merge, other workspaces pull main and run the complete startup command to apply changed dependencies/configuration. Git updates source and `up --build` applies runtime recipes; neither automatically deploys production.
+
+### Progress records
+
+Update actual status, outcomes and checks in `docs/progress.json`, then render both views:
 
 ```sh
 python tools/render_progress.py
 python tools/render_progress.py --check
 ```
 
-If host Python is unavailable, use a one-shot tool container. PowerShell:
+A PowerShell tool container can replace host Python:
 
 ```powershell
 docker run --rm --mount "type=bind,source=$PWD,target=/workspace" -w /workspace python:3.12-slim python tools/render_progress.py
 ```
 
-On Linux/macOS, pass the host UID to avoid root-owned generated files:
+On Linux/macOS, preserve the host UID/GID:
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace python:3.12-slim python tools/render_progress.py
 ```
 
-Record actual scope, checks and contributors. Leave unfinished items unchecked. Add a milestone for each handoff instead of timestamped document copies. Commit both generated `progress.md` views with the source data.
+Commit code, dependencies, paired docs and generated progress together. Pin the previous milestone's mutable branch reference to its published commit before adding another milestone. Check only implemented and verified scope.
+
+## From development to a production release
+
+After merge to main, separately build and verify the `app` image, tag it with the source commit, then deliver it through a registry or archive. Development selects `web-dev`/`api-dev`; production selects `app`. Both use the same Dockerfile and dependency files, with mounts and startup behavior selected for the runtime context.
+
+Routine server releases replace the application image, rather than reinstalling Docker Engine or editing files inside running containers. See [deployment and releases](deployment.md) for first setup, versions, pull/load, replacement and rollback.
 
 ## Multiple environments and Git
 

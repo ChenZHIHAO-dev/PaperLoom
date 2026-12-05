@@ -98,10 +98,11 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 2026-12-05 · In progress · Contributors: maintainer · Source ref: `feat/docker-production-workflow`
 
-- Made up --build -d --wait the README default; explained mounts, dependency builds, team setup and image releases.
+- Focused README on local setup, usage and the documentation index; development, design, release and progress remain in docs, without a separate allocation document.
 - Enabled explicit production proxy headers and documented trusted proxies; local image, HTTPS-origin login, saved notes, export and 21 backend tests passed.
 - Confirmed systemd remains live; Ubuntu installation simulation adds only four container packages without upgrades/removals.
 - Server installation and initial cutover await explicit authorization; production data/services and other projects are unchanged.
+- Documented a small active-branch/PR workflow, separate code/image synchronization, first cutover and routine pull/up releases; GHCR setup remains pending, with archive load as an interim path.
 
 ### handoff-2026-12-02 · Bilingual handoff and technical work breakdown
 

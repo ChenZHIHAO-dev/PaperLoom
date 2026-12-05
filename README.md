@@ -2,33 +2,36 @@
 <h1 align="center">PaperLoom</h1>
 <p align="center">论文发现 · 原文核对 · 研究笔记</p>
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
-<p align="center"><a href="#快速开始">快速开始</a> · <a href="docs/zh-CN/usage.md">使用指南</a> · <a href="docs/zh-CN/development.md">开发指南</a> · <a href="docs/zh-CN/handoff.md">新成员交接</a> · <a href="docs/zh-CN/progress.md">开发进度</a> · <a href="docs/README.md">文档</a></p>
+<p align="center"><a href="#本地运行">本地运行</a> · <a href="#使用方式">使用方式</a> · <a href="#文档索引">文档索引</a></p>
 <p align="center">
-  <img alt="React" src="https://img.shields.io/badge/React-19-5364ce?style=flat-square" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-5364ce?style=flat-square" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-5364ce?style=flat-square" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Python-6d5dc5?style=flat-square" />
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-6d5dc5?style=flat-square" /></a>
 </p>
 
----
+PaperLoom 是面向计算机领域的论文发现与阅读 Web 应用，支持桌面和手机浏览、中英文界面及浅色/深色主题。
 
-PaperLoom面向计算机领域的论文发现与阅读，支持手机浏览与桌面核对。当前已完成应用基础、账号/收藏/笔记/引用导出，以及两个官方来源的小范围接入。**持续获取与筛选、个性化推荐、自动论文分析是接下来的主要工作。**
-
-当前范围、认领和每个版本的改动统一见 [开发进度](docs/zh-CN/progress.md)。进度的唯一维护源是`docs/progress.json`，两语言视图由脚本生成。
-
-## 界面预览
-
-<p align="center"><img src="docs/assets/preview-desktop.png" width="100%" alt="PaperLoom桌面页面" /></p>
+<p align="center"><img src="docs/assets/preview-desktop.png" width="100%" alt="PaperLoom 桌面页面" /></p>
 <details>
 <summary>手机端预览</summary>
-<p align="center"><img src="docs/assets/preview-mobile.png" width="320" alt="PaperLoom手机页面" /></p>
+<p align="center"><img src="docs/assets/preview-mobile.png" width="320" alt="PaperLoom 手机页面" /></p>
 </details>
 
-## 快速开始
+## 本地运行
 
-**团队默认：在主机VS Code/Codex编辑代码，Docker Compose运行环境并热更新。** 源码属于Git工作区，不进入容器手改。每人使用自己的配置和本机数据。
+### 1. 准备环境
 
-需要Git、运行中的Linux容器Docker引擎与Docker Compose。Windows先打开Docker Desktop，确认`docker version`同时显示Client和Server，再执行：
+需要支持本仓库 SHA-256 格式的 Git、Docker 和 Docker Compose。Windows 使用 Docker Desktop 的 Linux 容器模式，先启动 Docker Desktop，再检查：
+
+```sh
+docker version
+docker compose version
+```
+
+`docker version` 应同时显示 Client 和 Server。以下命令均在本机终端执行。
+
+### 2. 获取项目并配置账号
 
 ```sh
 git clone https://github.com/ChenZHIHAO-dev/PaperLoom.git
@@ -38,10 +41,22 @@ cd PaperLoom
 PowerShell：
 
 ```powershell
-Copy-Item .env.example .env.local
+if (-not (Test-Path -LiteralPath .env.local)) {
+    Copy-Item .env.example .env.local
+}
 ```
 
-POSIX shell用`cp .env.example .env.local`。只在首次缺少配置时复制，已有`.env.local`继续沿用。先编辑管理员账户/密码，再检查配置并在后台启动：
+Linux/macOS：
+
+```sh
+if [ ! -f .env.local ]; then cp .env.example .env.local; fi
+```
+
+编辑 `.env.local`，设置 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。已有配置继续保留；这些值用于首次初始化管理员，注册暂未开放。
+
+### 3. 构建并启动
+
+在包含 `compose.dev.yaml` 的项目根目录执行：
 
 ```sh
 docker compose -f compose.dev.yaml config --quiet
@@ -49,76 +64,59 @@ docker compose -f compose.dev.yaml up --build -d --wait
 docker compose -f compose.dev.yaml ps
 ```
 
-`config --quiet`只检查配置，成功时无输出；`--build`按Dockerfile构建镜像并利用缓存；`-d`让服务在后台运行；`--wait`等待服务运行或通过已配置的健康检查。本项目后端有健康检查，前端检查运行状态。首次构建需要下载基础镜像和依赖。
+首次启动会下载基础镜像和依赖。`--build` 使用构建缓存准备镜像，`-d` 后台运行，`--wait` 等待后端健康及前端运行。`config --quiet` 成功时无输出。
 
-- 网页：**http://127.0.0.1:5173**
-- 后端/OpenAPI：**http://127.0.0.1:8091/docs**
-- 前端与后端代码改动自动更新；改依赖或Dockerfile后重新构建。
-- `docker compose -f compose.dev.yaml down`停止环境，开发数据卷保留。
-
-日常统一使用上面的完整版命令即可。已挂载的`frontend/src/`、`backend/app/`修改后，保存文件便可热更新；若只改这些源码，下次启动也可省略`--build`：`docker compose -f compose.dev.yaml up -d --wait`。依赖清单、lockfile、Dockerfile或镜像内未挂载文件有变化时保留`--build`。`down`不会构建镜像、提交Git或发布服务器。
-
-首次启动时，从所需分支或提交获取Dockerfile、依赖文件和Compose配置，执行完整版命令即可构建项目指定的运行环境。运行配置和开发数据库按本机独立保存。构建规则、源码挂载及环境版本的说明见开发指南；当前未发布可直接pull的PaperLoom预构建镜像。
-
-详细命令、端口、测试和可选原生调试见 [开发指南](docs/zh-CN/development.md)。
-
-## 目前有什么
-
-| 已有基础 | 当前范围 |
+| 入口 | 地址 |
 | --- | --- |
-| 论文浏览与搜索 | 主题/时间等基础列表，本地集合的题名、作者、ID与关键词检索 |
-| 阅读与来源 | 原题、原摘要、材料范围、人工四问示例和选定v1证据定位 |
-| 个人记录 | 管理员登录、收藏、私有笔记、BibTeX/RIS；注册关闭 |
-| 论文源 | 官方arXiv查询/Atom fallback与OSDI列表，每轮各至多12条 |
-| 会期 | 带来源、track与原时区的选定会议日期快照 |
-| 界面 | 中英文、主题、手机/桌面和全局滚动导航 |
+| 网页 | [http://127.0.0.1:5173](http://127.0.0.1:5173) |
+| API 文档 | [http://127.0.0.1:8091/docs](http://127.0.0.1:8091/docs) |
 
-新导入条目显示实际取得的材料，人工示例与模型输出分开标识；当前没有自动LLM分析服务。卡片封面是应用自绘示意。
+### 4. 查看状态与停止
 
-## 接下来怎么分工
-
-近期任务是 **DATA-01：持续获取与核验**、**REC-01：推荐基线与评测**、**ANA-01：带证据的论文分析**。当前任务未预先认领，子问题和上游参考见 [技术计划](docs/zh-CN/technical-plan.md)，两人接口/文件分工见 [交接说明](docs/zh-CN/handoff.md)。
-
-本次交接允许在`main`整理；之后新功能用`feat/...`分支和PR。先读根目录及目标模块的`AGENTS.md`，确定接口、文件范围和验收。完成后更新进度源并生成视图：
+查看最近日志：
 
 ```sh
-python tools/render_progress.py
-python tools/render_progress.py --check
+docker compose -f compose.dev.yaml logs --tail=80 backend frontend
 ```
 
-无本机Python时的工具容器命令见开发指南。增加下一里程碑时，将上一条`main`固定为其已发布提交。
-
-## Docker镜像与生产
-
-开发配置有Vite/API两个服务；生产配置将编译后的前端和API放入一个镜像，数据与秘密值在镜像外。构建/运行：
+停止本地实例：
 
 ```sh
-docker compose build app
-docker compose up -d --no-build --wait
+docker compose -f compose.dev.yaml down
 ```
 
-生产默认端口8091与开发API冲突，同时验证时另设`APP_PORT`。源码提交、镜像tag/ID和已运行检查一并记录。课程交付使用测试过的镜像`save/load`，详见 [部署与交付](docs/zh-CN/deployment.md)。
+本地数据卷保留。再次运行使用第 3 步的启动命令。
 
-**团队目标流程统一为Docker开发和Docker生产发布；当前线上仍使用venv/systemd/Uvicorn/Caddy，OPS-01迁移尚未完成。** 生产镜像已在本地验证，服务器安装与首次切换待明确授权，旧服务作为迁移回退保留。真实服务器使用说明由维护者本地私发。
+## 使用方式
 
-当前服务器的应用目录直接保存后端源码、Python虚拟环境和前端`dist/`。未来切换Docker后，这些应用文件由生产镜像提供，服务器运行容器，另行注入配置并挂载生产数据卷。两种方式都由Caddy转发到应用；GitHub推送与本地`up/down`不会自动触发线上发布。
+| 页面 | 操作 |
+| --- | --- |
+| 发现 | 浏览论文卡，按研究方向筛选，切换精选或时间排序 |
+| 搜索 | 查询已入库论文的题名、作者、ID 或关键词 |
+| 论文详情 | 查看摘要、来源和已有技术解读，打开原文及可用的证据定位 |
+| 收藏与笔记 | 登录后收藏论文、保存笔记、导出 BibTeX |
+| 会期 | 查看选定会议的已核验日期、track、时区及官方来源 |
+| 我的 | 登录/退出，设置界面语言、主题和兴趣方向 |
 
-## 目录与文档
+当前版本包含有限来源导入与人工阅读示例；封面为应用自绘示意。完整操作与内容范围见 [使用指南](docs/zh-CN/usage.md)。
 
-```text
-frontend/src/features/   前端功能模块
-backend/app/             后端API、来源与数据服务
-docs/zh-CN/              中文文档
-docs/en/                 English documentation
-docs/progress.json       统一进度、任务和里程碑
-tools/                   进度视图生成器
-deploy/                  通用部署示例
-```
+## 文档索引
 
-[需求](docs/zh-CN/requirements.md) · [架构](docs/zh-CN/architecture.md) · [路线](docs/zh-CN/roadmap.md) · [设计](docs/zh-CN/design.md) · [开发](docs/zh-CN/development.md)
+| 文档 | 内容 |
+| --- | --- |
+| [使用指南](docs/zh-CN/usage.md) | 页面操作、登录、阅读、收藏、笔记和导出 |
+| [开发与协作](docs/zh-CN/development.md) | Docker 开发、热更新、多人 Git 协作、测试和提交 |
+| [部署与发布](docs/zh-CN/deployment.md) | 首次服务器配置、镜像传输、版本更新、备份与回退 |
+| [开发进度](docs/zh-CN/progress.md) | 已完成范围、待办与版本记录 |
+| [系统架构](docs/zh-CN/architecture.md) | 服务、模块、数据和接口边界 |
+| [界面设计](docs/zh-CN/design.md) | 视觉规范、布局、主题和交互 |
+| [产品需求](docs/zh-CN/requirements.md) | 功能需求与验收范围 |
+| [技术计划](docs/zh-CN/technical-plan.md) | 数据获取、推荐与论文分析方案 |
+| [开发路线](docs/zh-CN/roadmap.md) | 迭代顺序与阶段验收 |
+| [接手说明](docs/zh-CN/handoff.md) | 项目现状与代码阅读顺序 |
 
-共享代码、两语言文档和英文`AGENTS.md`进入Git；个人配置、数据库、日志及`.local/`保持本地。仓库保留SHA-256，使用兼容的Git或VS Code。
+[全部文档与维护入口](docs/README.md) · [English documentation](docs/en/README.md)
 
 ## License
 
-应用代码和原创界面资产采用 [MIT License](LICENSE)。论文元数据、PDF和原图保留各自来源的授权条件。
+应用代码与原创界面资产采用 [MIT License](LICENSE)。论文元数据、PDF 和原图保留各自来源的授权条件。

@@ -109,38 +109,89 @@ docker compose up -d --no-build --wait
 
 POSIX shell分别使用`export APP_PORT=18091`、`export APP_VERSION=local`。验证健康与主流程后执行`docker compose down`。开发使用`compose.dev.yaml`，生产使用`compose.yaml`，两个文件分别启动。
 
-## 分支与进度
+## 多人开发与代码同步
 
-本次交接整理可以直接在`main`完成。后续新功能使用独立分支；任务开始前确认无人修改同一文件。
+源码通过Git协作，运行环境按仓库配置在本机构建。每个工作区使用独立的`.env.local`和开发数据卷，数据库与运行中的容器不通过Git同步。
+
+| 对象 | 保存或同步方式 |
+| --- | --- |
+| 应用源码、依赖文件、Dockerfile、Compose、共享文档 | Git提交和PR |
+| 已构建的生产镜像 | 镜像仓库push/pull，或save/load传输 |
+| 开发容器 | 本机根据开发配置启动 |
+| 生产容器 | 服务器根据生产配置启动并更新 |
+| 配置、密码、数据库、日志 | 所属运行环境独立管理 |
+
+### 分支数量与PR
+
+保留main及正在开发的工作分支，不额外设置develop、staging或release长期分支。每个并行任务使用一条工作分支；同一任务的多次修改继续提交到原分支，已创建的PR会随push更新，不为每次提交创建新分支。
+
+二人并行时通常是main加两条工作分支。任务通过PR合入main后，可清理已合并分支；新任务再从最新main创建分支。保留工作分支继续使用时，先同步origin/main，并确认新PR只包含本轮改动。代码合并与生产发布分别执行。
+
+### 开始功能开发
+
+先确认工作区状态，再从最新main创建功能分支。以下以论文搜索为例，分支名按实际功能命名：
 
 ```sh
+git status
 git switch main
 git pull --ff-only
-git switch -c feat/data-01-incremental-ingestion
+git switch -c feat/paper-search
+docker compose -f compose.dev.yaml up --build -d --wait
 ```
 
-一个分支对应清楚的任务和文件范围。提交前检查`git diff`、测试、两语言文档与进度；推送分支后发PR，集成负责人复查契约、数据迁移和实际流程后合并。发生冲突先联系文件负责人，保留双方需要的行为，解决后重跑受影响检查。
+编辑主机源码并在本地网页验证。公共API字段、类型或数据库结构变化时，先确认接口和兼容方式，再修改对应前后端模块。进展只维护在`docs/progress.json`，不另外建立分工表或状态副本。
 
-功能状态、任务认领和版本条目只改`docs/progress.json`，再运行：
+### 提交与合并
+
+执行本页的测试和构建检查。按实际修改选择暂存路径；普通功能改动可使用以下示例：
+
+```sh
+git diff
+git add frontend backend docs
+git diff --cached
+git commit -m "Improve paper search"
+git push -u origin feat/paper-search
+```
+
+Dockerfile、Compose、README、`.env.example`或工具脚本有改动时，将对应文件一同暂存。Git忽略的依赖目录、真实配置、数据库和日志继续留在本地。创建PR后检查接口、测试结果和数据变更，再合并main。
+
+功能开发期间同步其他已合并改动：
+
+```sh
+git fetch origin
+git merge origin/main
+```
+
+冲突在编辑器中逐项处理，保留所需行为并重跑受影响检查。合并完成后，其他工作区拉取main，再执行完整启动命令，使新依赖和配置生效。Git更新源码，`up --build`应用更新后的环境规则；这两个动作不自动更新生产网站。
+
+### 进度记录
+
+更新`docs/progress.json`中的实际状态、结果与验证，然后生成双语视图：
 
 ```sh
 python tools/render_progress.py
 python tools/render_progress.py --check
 ```
 
-本机没有Python时可用工具容器生成。PowerShell：
+本机没有Python时，PowerShell可使用工具容器：
 
 ```powershell
 docker run --rm --mount "type=bind,source=$PWD,target=/workspace" -w /workspace python:3.12-slim python tools/render_progress.py
 ```
 
-Linux/macOS可加本机UID避免生成root所有者文件：
+Linux/macOS可保留本机UID/GID：
 
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" -w /workspace python:3.12-slim python tools/render_progress.py
 ```
 
-进度文件记录实际完成范围、验证和贡献者；未完成项保持未勾选。每次交接增加一个里程碑，不创建多份日期备份。生成后的两个`progress.md`与数据源一同提交。
+代码、依赖、两语言说明和生成后的进度视图同一提交更新。新增里程碑前，将上一条可变分支引用固定为对应的已发布提交。只勾选已经实现并验证的范围。
+
+## 生产发布与开发的衔接
+
+合并到main后，另行构建并验证`app`生产镜像，使用提交ID作为发布版本，再通过镜像仓库或归档传输到服务器。开发用`web-dev`/`api-dev`，生产用`app`；两者共用Dockerfile和依赖文件，源码挂载与启动命令按运行场景区分。
+
+服务器日常发布更新应用镜像，不重新安装Docker引擎，也不在运行中的容器里手改代码。首次安装、版本配置、pull/load、容器替换与回退统一见[部署与发布](deployment.md)。
 
 ## 多人本机环境与Git
 

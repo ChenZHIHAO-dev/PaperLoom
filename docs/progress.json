@@ -726,16 +726,18 @@
       },
       "changes": {
         "zh-CN": [
-          "README默认使用up --build -d --wait；补充源码挂载、依赖构建、协作环境及镜像发布说明。",
+          "README聚焦本地运行、页面使用和文档索引；开发、设计、发布与进度保留在docs，未新增分工文档。",
           "生产命令显式启用代理头，增加可信代理配置示例；本地镜像、HTTPS来源登录、收藏笔记、导出及21项后端测试通过。",
           "核对服务器仍为systemd部署；Ubuntu安装预演只新增四个容器软件包，不升级或移除已有软件。",
-          "服务器安装与首次切换待明确授权；数据库、线上服务及其他项目尚未改动。"
+          "服务器安装与首次切换待明确授权；数据库、线上服务及其他项目尚未改动。",
+          "完善少量工作分支与PR合并、代码和镜像分别同步、首次迁移与日常pull/up更新规范；GHCR发布仍为待配置目标，归档load作为过渡。"
         ],
         "en": [
-          "Made up --build -d --wait the README default; explained mounts, dependency builds, team setup and image releases.",
+          "Focused README on local setup, usage and the documentation index; development, design, release and progress remain in docs, without a separate allocation document.",
           "Enabled explicit production proxy headers and documented trusted proxies; local image, HTTPS-origin login, saved notes, export and 21 backend tests passed.",
           "Confirmed systemd remains live; Ubuntu installation simulation adds only four container packages without upgrades/removals.",
-          "Server installation and initial cutover await explicit authorization; production data/services and other projects are unchanged."
+          "Server installation and initial cutover await explicit authorization; production data/services and other projects are unchanged.",
+          "Documented a small active-branch/PR workflow, separate code/image synchronization, first cutover and routine pull/up releases; GHCR setup remains pending, with archive load as an interim path."
         ]
       }
     }
