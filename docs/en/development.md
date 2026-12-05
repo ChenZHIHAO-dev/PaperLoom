@@ -10,7 +10,7 @@ Start with [handoff](handoff.md), [progress](progress.md) and the nearest `AGENT
 
 The Dockerfile records Node/Python and dependency installation, then copies application files to build images. A container is a running instance created from an image. Development also mounts host source into containers: processes read the mounted files, and Vite/Uvicorn reload after edits.
 
-Development and production share this Dockerfile and dependency files but select different targets. Development uses `web-dev`/`api-dev` for reload/testing tools; production uses `app` for the backend runtime and compiled frontend. Image-based server deployment also obtains its application environment from the image. This workflow is prepared; server installation and the first cutover remain pending as recorded in progress.
+Development and production share this Dockerfile and dependency files but select different targets. Development uses `web-dev`/`api-dev` for reload/testing tools; production uses `app` for the backend runtime and compiled frontend. Production now obtains its application environment from the image. Archive delivery is active; registry publication remains pending. See progress for actual state.
 
 | Content | Current location | How changes apply |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Development has two services: Node 22 Vite and Python 3.12 API. Vite reaches `ht
 
 Frontend requests live in `frontend/src/features/*/api.ts`. Keep route/Pydantic contracts aligned with `frontend/src/shared/types.ts`. Agree on fields, nulls, access and failure behavior before separate implementations.
 
-Git shares source, build recipes and documents. The live server still runs backend source, a virtual environment and compiled frontend files directly; image-based deployment needs a separate cutover described in [deployment](deployment.md). Development mounts host source; the production `app` image copies versioned backend files and frontend `dist/`, with no development-source mount in production Compose.
+Git shares source, build recipes and documents. Production runs the image through Compose; source commits and server releases are separate operations described in [deployment](deployment.md). Development mounts host source; the production `app` image copies versioned backend files and frontend `dist/`, with no development-source mount in production Compose.
 
 References: [Compose up options](https://docs.docker.com/reference/cli/docker/compose/up/), [bind mounts](https://docs.docker.com/engine/storage/bind-mounts/), [build cache and version pinning](https://docs.docker.com/build/building/best-practices/).
 

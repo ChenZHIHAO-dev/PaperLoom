@@ -1,128 +1,91 @@
-# Deployment and versioned releases
+# Production deployment and version updates
 
 [中文](../zh-CN/deployment.md) | [English](../en/deployment.md)
 
-This guide covers first server setup, routine releases, image delivery and rollback. See [development](development.md) for local work. Actual addresses, SSH access and shared-server boundaries remain in the private local operator guide.
+This guide covers the running production architecture, normal releases and maintenance. See [development](development.md) for local work. Actual addresses, SSH configuration and shared-server boundaries remain in the private local operator guide.
 
-## Current state and target
+## Current deployment
 
-As of 2026-12-05, systemd still starts host-venv Uvicorn using backend source and frontend `dist/`; Caddy forwards to `127.0.0.1:8091`. Docker is not installed on the server and the first cutover has not occurred. Production images have been verified locally. Registry publication is not configured, so project images cannot currently be pulled.
+Docker migration completed on 2026-12-05. Docker Engine 29.1.3 and Compose 2.40.3 run one production `app`; Caddy retains host loopback `127.0.0.1:8091` for HTTPS. The image contains Python, dependencies, backend source and compiled frontend dist. It runs as UID10001 with default limits of 512 MiB, 1 CPU and 128 PIDs. The old systemd unit is stopped/disabled and retained for fallback.
 
-The target uses `compose.dev.yaml` for development and `compose.yaml` for production, with versioned GHCR images for routine releases. Before registry setup, save/load can transfer the same artifact. Git pushes do not publish images or deploy the site; no automated release workflow exists yet.
+SQLite uses a dedicated named volume and credentials remain outside the image. Migration checks covered 38 papers, 24 source records, original accounts/sessions, public login/export and restart persistence. Caddy and existing services retained their configuration and processes.
 
-```text
-GitHub source → build/verify app image → registry → server pull → Compose replacement
-Browser → Caddy/HTTPS → host loopback 8091 → app container → production volume
-```
+The first cutover used an already verified save/load archive to validate containers/data before adding registry authentication/distribution. **Public GHCR and GitHub Actions** are the chosen normal release channel. See [progress](progress.md) for first-publication/public-access status; workflow files alone do not prove publication succeeded.
 
-## Objects and synchronization tools
-
-| Object | Distribution or maintenance | Routine release behavior |
-| --- | --- | --- |
-| Source, dependencies, Dockerfile and Compose | Git commits, PRs and merges | Source changes enter Git |
-| Application image | Registry push/pull or archive save/load | New image for each release |
-| Production container | Compose creates/replaces it from image/configuration | Replaced for a release |
-| Docker Engine/Compose software | Server package maintenance | Separate maintenance, not reinstallation for each code release |
-| Database/private settings | Production volume, environment files and backups | Retained; migrations/config changes are managed separately |
-
-`docker compose pull app` downloads the configured image without replacing a running container. `up -d --no-build --wait app` then starts/replaces the application using the image/configuration. `restart` only restarts an existing container and does not release a new image.
-
-## Production files and configuration
-
-The `app` target contains Python, installed backend dependencies, backend source and compiled frontend `dist/`. Node is used during the build; production does not run the port-5173 development service or mount development source.
-
-Planned server runtime layout; this directory is not a claim that migration has occurred:
+## Architecture and directories
 
 ```text
+Source PR merges to main → Actions builds/verifies image → GHCR stores version
+Server pulls image → Compose updates app → Caddy serves the domain
+
 /opt/paperloom/docker/
-  compose.yaml       production configuration for the released source
-  .env               image name, version and host port
-  .env.local         credentials, cookies, allowed origins and trusted proxy
+  compose.yaml       service, ports, resources and volume
+  .env               image name, release version, host port and resource settings
+  .env.local         credentials, cookies, origins and trusted proxy
+  release.json       current release/deployment record
 
-Docker named volume: paperloom_paperloom-data
+Named volume: paperloom_paperloom-data
 Container database: /data/paperloom.sqlite3
+Consistent backup: /var/backups/paperloom/paperloom.sqlite3.before
 ```
 
-Compose reads `.env` for interpolation. Example after GHCR setup:
+Compose reads `.env` for interpolation and injects `.env.local` through `env_file`. Retain server credentials rather than copying development settings. Configure `FORWARDED_ALLOW_IPS` for the verified host gateway used by Caddy; production is published only on loopback.
 
-```dotenv
-PAPERLOOM_IMAGE=ghcr.io/chenzhihao-dev/paperloom
-APP_VERSION=0123456789ab
-APP_PORT=8091
-```
+## Why GHCR
 
-Replace the example version with a published commit tag. `.env.local` is injected through `env_file`; set credentials, `COOKIE_SECURE=true` and `ALLOWED_ORIGINS` for the real HTTPS domain. Compose sets the database to `/data/paperloom.sqlite3`. Private configuration/data stay outside Git and images.
+Docker Hub and GHCR both store images; running Docker does not require Docker Hub. GHCR integrates with the existing repository and Actions, supports short-lived workflow authentication and allows anonymous public pulls. This reduces separate account/server credential management and links commits, tags and digests.
 
-Host Caddy usually reaches bridge containers through the network gateway. After creating the production network, verify its gateway and set the actual trusted address in `FORWARDED_ALLOW_IPS`, then start/update the container. The production command enables `--proxy-headers`; publish the app only on host loopback.
+Archives remain useful for bootstrap, offline delivery and recovery. Normal shared releases use registry versions. Git does not synchronize containers, databases or credentials, and image archives are not committed to source.
 
-## First server setup and cutover
+## Authentication
 
-This is a one-time operation coordinated with shared-server maintenance:
+| Operation | Authentication |
+| --- | --- |
+| Git commits/PRs | Existing GitHub login |
+| Actions GHCR publication | Automatic `GITHUB_TOKEN`; publish job has `packages: write` |
+| Server public pull | Anonymous, without a GitHub token |
+| First package visibility change | GitHub package-administrator login; public source does not automatically make the package public |
+| Optional manual local push | Separate package-write authentication; not the normal workflow |
 
-1. Inspect OS/resources/ports, existing services and proxy configuration; record application/data state.
-2. Install compatible Docker Engine and Compose. The current Ubuntu simulation adds only Docker, Compose, containerd and runc, with no upgrades/removals; installation has not run.
-3. Prepare runtime files and private configuration. Obtain the image through pull or load rather than reinstalling project Python dependencies on the host.
-4. Verify on separate loopback port 18091. Use SQLite backup API for a consistent copy, restore it to an independent production volume, and assign files to UID/GID 10001. Original and validation applications use separate databases.
-5. Verify HTTPS proxy headers, accounts, papers, saved notes, export and source records against the actual pre-cutover snapshot.
-6. Stop writes and the original PaperLoom service, take a final consistent backup, stop validation, restore final data, change the published port to 8091 and start production.
-7. Retain Caddy's original `127.0.0.1:8091` upstream, check public and existing sites, then disable the old unit's boot startup. Retain its unit/source/venv and one pre-cutover backup for rollback.
+Pinned checkout v7 supports this repository's SHA-256 format. PR jobs only read source; main publication has package-write permission. Images exclude `.env.local`, databases, logs and Git credentials.
 
-Docker runs containers and `restart: unless-stopped` controls application restart. Existing projects, shared Caddy and certificates retain their configuration. Validate/reload the proxy only when its upstream actually changes.
+## After local development
 
-## Build and publish an image
+1. Finish source, dependency and necessary configuration changes on the work branch; run local checks.
+2. Commit/push and merge through a PR. Continue one task on the same branch/PR.
+3. Inspect `Verify and publish` in GitHub Actions. PR checks do not publish; relevant main changes build, verify and push images.
+4. Obtain the full image tag/digest from the successful publish summary before updating the server.
 
-This is the standard manual workflow after registry setup, not implemented CI. The GHCR path is planned; configure package permissions/visibility before publication. Private packages need server read access; public packages support anonymous pulls. Manage credentials through Docker login rather than scripts or Git.
+The image repository is `ghcr.io/chenzhihao-dev/paperloom`, tagged with the full source commit. Production is built once, checked for health/frontend behavior, then that same image is pushed. Existing commit tags retain their artifacts. Documentation-only changes do not automatically publish; manual `workflow_dispatch` on main can request publication.
 
-### 1. Build from a committed revision
-
-Merge/pull main, confirm source is committed and run relevant checks. PowerShell:
-
-```powershell
-git status --short
-$paperloomVersion = (git rev-parse --short=12 HEAD).Trim()
-$paperloomImage = 'ghcr.io/chenzhihao-dev/paperloom'
-docker build --platform linux/amd64 --target app -t "${paperloomImage}:${paperloomVersion}" .
-```
-
-Use the commit as the release tag and record the full commit, image ID, platform and checks. Do not overwrite a published tag. The current server uses `linux/amd64`.
-
-### 2. Verify the same image
-
-Use a separate local port and Compose project, preserving the development API on 8091:
-
-```powershell
-$env:PAPERLOOM_IMAGE = $paperloomImage
-$env:APP_VERSION = $paperloomVersion
-$env:APP_PORT = '18091'
-docker compose -p paperloom-release-check up -d --no-build --pull never --wait
-docker compose -p paperloom-release-check ps
-```
-
-Check `http://127.0.0.1:18091`, health, login, search, saved notes and export. Use local configuration and a separate volume, without production data. Finish with:
-
-```powershell
-docker compose -p paperloom-release-check down
-Remove-Item Env:PAPERLOOM_IMAGE,Env:APP_VERSION,Env:APP_PORT
-```
-
-### 3. Push the verified artifact
-
-```powershell
-docker login ghcr.io
-docker push "${paperloomImage}:${paperloomVersion}"
-```
-
-Use credentials with package publication permission. Record the returned digest and deploy the same version. Testing/build/push may move into CI later; the current procedure is manual.
+Source push, image publication and server replacement are separate operations. The workflow does not automatically SSH into production.
 
 ## Routine server update
 
-These steps assume first cutover is complete and the image has been published.
+These steps require successful publication and public package visibility. Run in the server production directory; actual SSH access is in the private guide.
 
-1. Read the release tag/digest and verify migration/rollback compatibility for schema changes.
-2. Take a consistent backup and record the current version. Update `.env` `APP_VERSION`; retain `PAPERLOOM_IMAGE` when the repository is unchanged.
-3. In the server runtime directory:
+### 1. Verify version and back up
+
+Read tag/digest from Actions, record the current version and verify database compatibility. Use SQLite backup API in a maintenance window for a consistent copy, rather than copying only a WAL-mode main file. Schema migrations need separately verified forward/recovery plans.
+
+### 2. Set the release
+
+When moving from archives to GHCR, set the image repository in `.env`; later releases usually change only `APP_VERSION`:
+
+```dotenv
+PAPERLOOM_IMAGE=ghcr.io/chenzhihao-dev/paperloom
+APP_VERSION=the-actually-published-full-commit
+APP_PORT=8091
+APP_MEMORY_LIMIT=512m
+APP_CPUS=1.0
+```
+
+Replace the example version with an actual published tag. Retain `.env.local` and the production volume.
+
+### 3. Pull and replace
 
 ```sh
+cd /opt/paperloom/docker
 sudo docker compose config --quiet
 sudo docker compose pull app
 sudo docker compose up -d --no-build --wait app
@@ -130,32 +93,24 @@ sudo docker compose ps
 sudo docker compose logs --tail=80 app
 ```
 
-4. Check public access, health, login/search/saved notes/export and record the deployed version. Replacements retain the production data volume.
+Pull downloads the image; up applies it/configuration while retaining mounted volumes. Pull alone does not update the running site. Restart only restarts an existing container. Routine releases do not recompile frontend assets on the server, reinstall application dependencies/Docker or first take the whole project down.
 
-Routine releases do not replace source using server `git pull`, rebuild images there or reinstall Docker. Transfer `compose.yaml` only when production rules change; maintain private settings separately. Use up directly rather than taking the whole project down first.
+### 4. Verify and record
 
-## Without a registry: save/load
+Check public entry, health, login/search/saved notes/export and the actual image tag/digest. Record the deployed version. Transfer a new production Compose file when its rules change; validate/reload Caddy only when its upstream changes.
 
-Archive transfer replaces push/pull while retaining the verified artifact. Reuse the built image name/version in PowerShell; ensure ignored `.local/delivery/` exists:
+## First setup and migration record
 
-```powershell
-docker image save --output .local/delivery/paperloom-production-linux-amd64.tar "${paperloomImage}:${paperloomVersion}"
-Get-FileHash .local/delivery/paperloom-production-linux-amd64.tar -Algorithm SHA256
-```
+Installation/data cutover is complete and is not repeated for each release. The container was validated on 18091 with copied data, then the old application was stopped and final data restored to the production volume before moving to 8091. Caddy retained its entry. The old unit/source/venv/database remain temporarily for confirmed fallback; the current app uses the production volume.
 
-Transfer through an authenticated channel and verify the checksum before loading:
+## Archives for recovery delivery
 
-```sh
-sudo docker image load --input paperloom-production-linux-amd64.tar
-sudo docker compose up -d --no-build --pull never --wait app
-```
-
-Runtime `.env` must match the archive's image name/tag; this path does not pull. Use the delivery manifest for an existing candidate's actual tag. An image not pushed to a registry is not available there. Source commits, artifact delivery and container replacement are separate steps.
+When registry/network access is unavailable, save the same verified image, transfer through an authenticated channel, verify SHA-256 and load it on the server. Match archive image name/tag in configuration and use `up -d --no-build --pull never --wait app`. This path does not pull or commit image archives to the source repository.
 
 ## Rollback and maintenance
 
-Restore the previous `APP_VERSION`, obtain its image and run up. Schema changes require stopping writes and restoring a compatible consistent backup; replacing the image does not restore database state. Failed first cutover stops the new container and restores the original systemd service on 8091.
+Retain the previous working image and one consistent pre-release data backup. Restore the previous version and run up; incompatible schema changes require stopping writes and restoring compatible data. Replacing an image does not restore the database. Native systemd is a migration fallback only; stop the container using 8091 and confirm the data source before enabling it.
 
-Use SQLite backup API rather than copying only a WAL-mode main file. Keep current/previous working versions and one recoverable backup, then clean other images under a retention policy. Schedule Docker Engine/Compose upgrades separately from application-image updates and data backups.
+Schedule Docker Engine/Compose upgrades independently from app releases. Adjust resource limits through production `.env` and up after checking shared-host capacity. Actual accounts, addresses and backup commands remain in the private local operator guide.
 
-References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/), [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/), [GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), [image save](https://docs.docker.com/reference/cli/docker/image/save/), [image load](https://docs.docker.com/reference/cli/docker/image/load/).
+References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/), [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/), [GHCR authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), [package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).

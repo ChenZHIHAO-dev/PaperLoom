@@ -8,4 +8,5 @@
 - Shared `AGENTS.md` files belong in Git; they are not needed in runtime images or release bundles.
 - Keep development Compose isolated from production data and expose development ports only on loopback. Preserve native development as an option.
 - Validate the final production image, then deploy and deliver that same tag. Keep source commits, image IDs and deployed versions explicit.
-- Current systemd deployments remain active until a tested container cutover is authorized; preserve the existing database and other services.
+- Production is managed through Compose. Keep the old systemd unit inactive as a deliberate rollback path; preserve production data and unrelated services. Archive updates must verify checksums, use the existing named volume and leave private runtime configuration intact.
+- Normal releases use verified GHCR images and Compose pull/up. Keep CI verification in ci-verify.sh isolated to its own temporary containers, with no production data or host port bindings; image archives are a bootstrap/recovery path.
