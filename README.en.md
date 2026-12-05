@@ -146,7 +146,7 @@ PaperLoom/
     tests/              Backend tests
     requirements*.txt   Runtime and development dependencies
   .github/workflows/    PR checks and GHCR publication
-  deploy/              Image verification and deployment examples
+  deploy/              Image verification/retention and deployment examples
   docs/
     zh-CN/              Chinese usage, design, development and releases
     en/                 Matching English guides

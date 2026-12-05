@@ -35,6 +35,7 @@ Server pulls image → Compose updates app → Caddy serves the domain
     .env.local       credentials, cookies, origins and trusted proxy
     .env.previous    previous working release parameters; no secrets
     release.json     current release/deployment record
+    retain_images.py local image retention after release verification
   legacy/            root-only archive; not used at runtime
     native-deployment.tar.gz  old source, environment, config, database and unit
 
@@ -229,5 +230,37 @@ Retain the previous working image and one consistent pre-release data backup. Re
 Schedule Docker Engine/Compose upgrades independently from app releases. Adjust resource limits through production `.env` and up after checking shared-host capacity. Actual accounts, addresses and server-specific configuration remain in the private local operator guide.
 
 Space maintenance retains the current/previous working images, the initial migration snapshot and the latest pre-release snapshot. Pull does not delete old images. Check running instances, rollback needs and other projects before removing specific unused images. Use `sudo docker system df` to inspect usage; do not perform global volume cleanup.
+
+## Local image retention
+
+| Location | Policy |
+| --- | --- |
+| Server | Running release plus previous stable release |
+| GHCR | Historical release images, available for later pulls |
+| GitHub source | Commit history for source versions |
+
+For sequential V1/V2/V3 releases, verify V3 health and behavior, keep V3/V2 and remove local V1. Use actual running/rollback records rather than the two newest creation timestamps. Only verified old PaperLoom releases qualify. Images referenced by any container or carrying unverified aliases remain and are reported.
+
+The [retain_images.py](../../deploy/retain_images.py) tool uses host Python 3 and Docker CLI. Copy its reviewed version into the production runtime directory at setup, and synchronize later tool changes. Application code continues through GHCR. Default execution is a preview:
+
+```sh
+cd /opt/paperloom/docker
+sudo docker compose images
+sudo python3 retain_images.py
+```
+
+Compose images lists images used by created project containers; an idle rollback image is normally absent. The tool reports `current`, `previous`, removable tags under `remove` and additional protections under `skipped`. See [command reference](https://docs.docker.com/reference/cli/docker/compose/images/).
+
+After release verification and updating release.json, run within the same maintenance window:
+
+```sh
+sudo python3 retain_images.py --apply
+sudo docker compose images
+sudo docker system df
+```
+
+The tool checks health, actual image, current `.env`, rollback `.env.previous` and release.json image/previous_image. Mismatches or a missing rollback image stop cleanup. It rechecks container references before each explicit, non-forced local tag deletion. It does not remove containers, volumes, shared parent images or registry versions. Source labels and full commit tags identify published images; the initial unlabeled archive image is verified by its previously recorded image ID.
+
+Apply maintains image_retention inside the existing release.json with verified identities and cleanup results. Preserve that field when updating release records. No batch of extra state files is created. The tool is an explicit final step of a successful release, not an implicit pull hook or scheduled job; do not run concurrently with another deployment.
 
 References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/), [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/), [GHCR authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), [package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).

@@ -1,0 +1,22 @@
+name: Maintenance checks
+
+on:
+  pull_request:
+    paths: ['deploy/retain_images.py', 'deploy/tests/**', '.github/workflows/maintenance.yml']
+  push:
+    branches: [main]
+    paths: ['deploy/retain_images.py', 'deploy/tests/**', '.github/workflows/maintenance.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retention:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s deploy/tests -v

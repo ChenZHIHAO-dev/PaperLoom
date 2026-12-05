@@ -35,6 +35,7 @@ SQLite位于独立命名卷，真实配置在镜像外。迁移中核对了38篇
     .env.local       管理员、Cookie、允许来源及可信代理配置
     .env.previous    上一次工作版本的非秘密发布参数
     release.json     当前版本与部署记录
+    retain_images.py 发布验证后的本地镜像保留工具
   legacy/            root专用归档，不参与运行
     native-deployment.tar.gz  旧源码、环境、配置、数据库及服务单元
 
@@ -229,5 +230,37 @@ curl --fail http://127.0.0.1:8091/api/v1/health
 Docker Engine与Compose升级安排独立维护窗口，和应用镜像更新分别记录。资源限制通过生产`.env`调整并重新up；修改前核对共享服务器资源。实际账号、地址与服务器专用配置保存在本地私有操作说明。
 
 空间维护保留当前及上一工作镜像、首次迁移和最近发布前的数据快照。旧镜像不会因pull自动删除；核对运行实例、回退版本和其他项目后再定向清理不再使用的镜像。`sudo docker system df`用于查看占用，不执行全局数据卷清理。
+
+## 本地镜像保留
+
+| 位置 | 策略 |
+| --- | --- |
+| 服务器 | 当前运行版本＋上一稳定版本 |
+| GHCR | 保留历史发布镜像，需要时重新拉取 |
+| GitHub源码 | 提交记录保留代码历史 |
+
+例如V1、V2、V3依次发布，V3完成健康和功能验证后，保留V3与V2，再清理本地V1。按实际运行及回退记录选版本，不按镜像创建时间挑最新两个。清理仅处理PaperLoom已核验的旧版本；被任何容器引用或带有未核验标签的镜像会保留并报告。
+
+维护工具[retain_images.py](../../deploy/retain_images.py)使用主机Python 3和Docker CLI。初次同步该文件到生产运行目录；后续工具变化时同步审核后的版本。应用代码仍通过GHCR分发。工具默认只预览：
+
+```sh
+cd /opt/paperloom/docker
+sudo docker compose images
+sudo python3 retain_images.py
+```
+
+`docker compose images`列出已创建项目容器使用的镜像；空闲的回退镜像通常不在此列表。工具输出中的`current`和`previous`给出保留版本，`remove`是可清理标签，`skipped`说明额外保留原因。[命令说明](https://docs.docker.com/reference/cli/docker/compose/images/)。
+
+完成前述发布验证并更新`release.json`后，在同一维护窗口执行：
+
+```sh
+sudo python3 retain_images.py --apply
+sudo docker compose images
+sudo docker system df
+```
+
+工具核对容器健康、实际镜像、当前`.env`、回退`.env.previous`与`release.json`的`image`/`previous_image`；不一致或缺少回退镜像时停止。每次清理前重新检查容器引用，按明确标签执行无force的本地删除，不删除容器、数据卷、共享父镜像或GHCR版本。来源标签和完整提交tag用于识别发布镜像；最初未带标签的归档镜像通过已记录的镜像ID核验。
+
+`--apply`在现有`release.json`内维护`image_retention`，记录已核验镜像ID和本次清理结果，不新建一批状态文件。后续修改发布记录时保留该字段。工具不在pull或定时任务中隐式运行；它作为成功发布的最后一步执行，不与另一场发布并行。
 
 依据：[Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/)、[Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)、[GHCR认证](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[包可见性](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)。
