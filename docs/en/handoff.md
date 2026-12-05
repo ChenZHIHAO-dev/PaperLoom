@@ -20,8 +20,8 @@ Collection size changes with refreshes. Accept working UI separately from comple
 
 1. Clone with SHA-256-compatible Git and read the root `AGENTS.md`.
 2. Read [progress](progress.md), [requirements](requirements.md) and [architecture](architecture.md). FR IDs describe requirements; DATA-01/REC-01/ANA-01 describe near-term shared work.
-3. Create a private `.env.local` from `.env.example` and set your local administrator credentials.
-4. Edit on the host and start dependencies with `docker compose -f compose.dev.yaml up --build`. The web is `127.0.0.1:5173`; OpenAPI is `127.0.0.1:8091/docs`.
+3. Create a private `.env.local` from `.env.example` and set local administrator credentials.
+4. Edit on the host and start dependencies with `docker compose -f compose.dev.yaml up --build -d --wait`. The web is `127.0.0.1:5173`; OpenAPI is `127.0.0.1:8091/docs`.
 5. Exercise browse/search → login → save → note → refresh → export → logout, then inspect source status and dates. Check the scope of abstracts and curated examples.
 6. Read code in the order below. Choose a task and agree on contracts, files and acceptance before claiming it.
 7. Record it in `docs/progress.json`; after implementation, run checks, regenerate both views and commit code plus docs.
@@ -49,15 +49,7 @@ Read `frontend/src/App.tsx` for navigation/composition, then `shared/api.ts`, `s
 
 Agree with the backend on fields, material scope, nulls, job states and errors before implementation. Integrate against replayable examples. Keep static examples separate from real ranking or model-analysis results.
 
-## Suggested two-person split
-
-| Iteration | Service/data work | UI/integration work | Shared deliverable |
-| --- | --- | --- | --- |
-| DATA-01 | Continuous acquisition, verification, deduplication and job contract for one source | Source status, filters, missing fields and failures | Fixed fixtures, counts, errors and incremental acceptance |
-| REC-01 | Inputs, candidates, baseline, feedback and offline evaluation | Interests, recommendation reasons and read/feedback controls | Same candidates and independent relevance examples |
-| ANA-01 | Material structure, provider adapter, evidence validation and cached jobs | Questions/conditions/evidence/status and reading presentation | Analysis schema, human-reviewed set and failure examples |
-
-This is a suggested split; no person is assigned yet. Coordinate entry files, shared types and styles. Assign an owner and merge order for contract changes. Tonight's handoff can use main; subsequent features use `feat/...` branches and PRs.
+Task state is maintained in [progress](progress.md); branches, integration and commits are described in [development](development.md).
 
 ## Suggested AI starting instruction
 

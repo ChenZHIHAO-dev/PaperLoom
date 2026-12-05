@@ -114,4 +114,4 @@ Plan roughly ten clearly sourced examples spanning systems, models, benchmarks, 
 
 New analysis/feedback APIs are proposed contracts. Agree on fields, states, errors and anonymous examples before implementation; retain existing feed, paper and source consumers. Rendering stays independent of the ranking model.
 
-Each contributor claims one main task per iteration. Once DATA-01 has a minimal contract, REC-01 and ANA-01 can progress in parallel. The iteration integrator reconciles shared migrations, types and progress changes. Ownership and measured outcomes go in the single progress source; this document maintains design and acceptance checks.
+Once DATA-01 has a minimal contract, REC-01 and ANA-01 can progress in parallel. Shared migrations, types and interfaces require compatible changes. Record outcomes and next steps in the single progress source; this document maintains technical design and acceptance checks.

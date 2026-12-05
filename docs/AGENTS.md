@@ -7,3 +7,5 @@
 - Keep commands, examples, paths and API claims aligned with code. Source integration is bounded; full ingestion, recommendation and automatic analysis remain distinct tasks until verified.
 - Use portable examples. Personal configuration, credentials, actual server addresses, SSH aliases and run logs stay outside public documentation.
 - Update both language versions in the same change. Avoid timestamped copies, repeated final reports and duplicate flat document bodies. Check relative links after moves.
+
+- Keep the root README for local setup, usage and a documentation index. Do not put assignments, backlog details or production procedures there. Do not create a separate work-allocation document; keep status in the progress source.

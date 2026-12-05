@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-03. Current milestone: `handoff-2026-12-02`; runtime version: `0.1.0`.
+Updated: 2026-12-05. Current milestone: `docker-production-2026-12-05`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -41,6 +41,13 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 - FR: FR-10, FR-11, FR-12, FR-16, FR-31, FR-34
 - Deliverable: Integrate one model API with explicit material scope/version; return four-question/condition fields with locators, validate structure and cache job results.
 - Acceptance: Human-reviewed examples check numbers and evidence; absent abstract details stay unknown; timeout/quota/provider failures preserve original reading.
+
+### OPS-01 · Production-server container migration
+
+- [ ] In progress · maintainer
+- FR: FR-33, FR-36
+- Deliverable: Verified production image, server Docker/Compose, data-volume migration, private configuration and rollback guide; installation/cutover await authorization.
+- Acceptance: Validate a backup on a separate port before stopping writes; retain the original service for rollback and check HTTPS, accounts, saved notes, source records and existing projects.
 
 ## Requirement status
 
@@ -87,9 +94,19 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
+### docker-production-2026-12-05 · Unified Docker development and production workflow
+
+2026-12-05 · In progress · Contributors: maintainer · Source ref: `feat/docker-production-workflow`
+
+- Focused README on local setup, usage and the documentation index; development, design, release and progress remain in docs, without a separate allocation document.
+- Enabled explicit production proxy headers and documented trusted proxies; local image, HTTPS-origin login, saved notes, export and 21 backend tests passed.
+- Confirmed systemd remains live; Ubuntu installation simulation adds only four container packages without upgrades/removals.
+- Server installation and initial cutover await explicit authorization; production data/services and other projects are unchanged.
+- Documented a small active-branch/PR workflow, separate code/image synchronization, first cutover and routine pull/up releases; GHCR setup remains pending, with archive load as an interim path.
+
 ### handoff-2026-12-02 · Bilingual handoff and technical work breakdown
 
-2026-12-03 · Completed · Contributors: maintainer · Source ref: `main`
+2026-12-03 · Completed · Contributors: maintainer · Source ref: `8fbf81c53be1290fcaeb32b8e7986c693430409ee78f95de17c2e5de013e7215`
 
 - Organized paired usage, development, deployment and newcomer guides; host editing with Docker Compose is the team default, with branches and PRs for future features.
 - Centralized 36 requirement states, DATA-01/REC-01/ANA-01 work items and milestones here; both progress views are generated.

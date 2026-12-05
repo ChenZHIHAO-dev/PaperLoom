@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-03",
-  "current_milestone": "handoff-2026-12-02",
+  "updated_at": "2026-12-05",
+  "current_milestone": "docker-production-2026-12-05",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -588,6 +588,27 @@
         "zh-CN": "一组人工核对样例验证数字与证据；摘要未报告的信息不补猜；超时、配额和供应商失败不影响原摘要阅读。",
         "en": "Human-reviewed examples check numbers and evidence; absent abstract details stay unknown; timeout/quota/provider failures preserve original reading."
       }
+    },
+    {
+      "id": "OPS-01",
+      "status": "in_progress",
+      "assignee": "maintainer",
+      "fr_ids": [
+        "FR-33",
+        "FR-36"
+      ],
+      "title": {
+        "zh-CN": "服务器生产容器迁移",
+        "en": "Production-server container migration"
+      },
+      "deliverable": {
+        "zh-CN": "已验证的生产镜像、服务器Docker/Compose、数据库卷迁移、独立配置与操作回退说明；安装与切换待授权。",
+        "en": "Verified production image, server Docker/Compose, data-volume migration, private configuration and rollback guide; installation/cutover await authorization."
+      },
+      "acceptance": {
+        "zh-CN": "先独立端口验证备份数据，再停写迁移；保留原服务回退，核对HTTPS、账号、收藏笔记、来源记录及既有项目。",
+        "en": "Validate a backup on a separate port before stopping writes; retain the original service for rollback and check HTTPS, accounts, saved notes, source records and existing projects."
+      }
     }
   ],
   "milestones": [
@@ -664,7 +685,7 @@
       "id": "handoff-2026-12-02",
       "date": "2026-12-03",
       "status": "completed",
-      "source_ref": "main",
+      "source_ref": "8fbf81c53be1290fcaeb32b8e7986c693430409ee78f95de17c2e5de013e7215",
       "contributors": [
         "maintainer"
       ],
@@ -688,6 +709,35 @@
           "Added Chinese responsibility/constraint comments to 29 backend Python files with identical ASTs after docstring removal; 21 backend tests passed.",
           "Updated the logo to a complete paper silhouette with a neural AI mark; frontend build, non-root container health and desktop/mobile checks passed.",
           "Relative file links across 50 public Markdown/AGENTS documents and progress synchronization passed; the actual server handbook remains in ignored local storage."
+        ]
+      }
+    },
+    {
+      "id": "docker-production-2026-12-05",
+      "date": "2026-12-05",
+      "status": "in_progress",
+      "source_ref": "feat/docker-production-workflow",
+      "contributors": [
+        "maintainer"
+      ],
+      "title": {
+        "zh-CN": "统一Docker开发与生产工作流",
+        "en": "Unified Docker development and production workflow"
+      },
+      "changes": {
+        "zh-CN": [
+          "README聚焦本地运行、页面使用和文档索引；开发、设计、发布与进度保留在docs，未新增分工文档。",
+          "生产命令显式启用代理头，增加可信代理配置示例；本地镜像、HTTPS来源登录、收藏笔记、导出及21项后端测试通过。",
+          "核对服务器仍为systemd部署；Ubuntu安装预演只新增四个容器软件包，不升级或移除已有软件。",
+          "服务器安装与首次切换待明确授权；数据库、线上服务及其他项目尚未改动。",
+          "完善少量工作分支与PR合并、代码和镜像分别同步、首次迁移与日常pull/up更新规范；GHCR发布仍为待配置目标，归档load作为过渡。"
+        ],
+        "en": [
+          "Focused README on local setup, usage and the documentation index; development, design, release and progress remain in docs, without a separate allocation document.",
+          "Enabled explicit production proxy headers and documented trusted proxies; local image, HTTPS-origin login, saved notes, export and 21 backend tests passed.",
+          "Confirmed systemd remains live; Ubuntu installation simulation adds only four container packages without upgrades/removals.",
+          "Server installation and initial cutover await explicit authorization; production data/services and other projects are unchanged.",
+          "Documented a small active-branch/PR workflow, separate code/image synchronization, first cutover and routine pull/up releases; GHCR setup remains pending, with archive load as an interim path."
         ]
       }
     }

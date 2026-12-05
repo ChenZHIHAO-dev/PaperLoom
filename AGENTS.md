@@ -18,7 +18,7 @@ These version-controlled instructions are shared by human contributors and codin
 
 ## Collaboration and progress
 
-- This handoff may be completed on main. Subsequent features use `feat/...` branches and checked PRs; coordinate file ownership before parallel work.
+- Use feature branches and checked PRs for changes; coordinate file ownership before parallel work. Keep the root README focused on local use and a documentation index; maintain development, design, release procedures and progress in docs.
 - Edit code in the host Git worktree. Docker Compose is the default team runtime with mounted-source reload; native development is optional. Do not hand-edit container files.
 - `docs/progress.json` is the single maintained source of capability status, unassigned/claimed work items and milestone history. Edit it, then run `python tools/render_progress.py` and `python tools/render_progress.py --check`. Do not hand-edit the generated progress views.
 - Only the current milestone may refer to main. Pin it to the published commit before creating the next milestone. Record actual outcomes/checks; never mark the whole backlog complete or claim every task.

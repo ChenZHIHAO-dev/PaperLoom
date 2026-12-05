@@ -7,14 +7,14 @@ New contributors should read [handoff](handoff.md) and [progress](progress.md), 
 | Document | Content |
 | --- | --- |
 | [User guide](usage.md) | Browsing, search, reading, saving, source refresh and common situations |
-| [New contributor handoff](handoff.md) | Reading order, startup, code map and two-person ownership |
+| [New contributor handoff](handoff.md) | Reading order, startup and code map |
 | [Progress and milestone history](progress.md) | Current scope, checkboxes, task claims and milestone changes |
 | [Requirements](requirements.md) | FR-01 through FR-36 targets and acceptance |
 | [Architecture](architecture.md) | Current services, modules, data and source jobs |
 | [Technical plan](technical-plan.md) | Acquisition plus recommendation/analysis subproblems and references |
 | [Development](development.md) | Default Docker workflow, branches, checks, skills and progress updates |
 | [Design](design.md) | Logo, colors, type, motion and mobile navigation |
-| [Deployment and image delivery](deployment.md) | Current systemd layout, production images, save/load and recovery |
+| [Deployment and image delivery](deployment.md) | First cutover, GHCR releases, pull/load, updates and rollback |
 | [Roadmap](roadmap.md) | DATA-01 → REC-01/ANA-01 and later acceptance |
 
 ## Maintenance

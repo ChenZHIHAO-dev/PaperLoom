@@ -1,125 +1,161 @@
-# 部署与镜像交付
+# 部署与版本发布
 
 [中文](../zh-CN/deployment.md) | [English](../en/deployment.md)
 
-PaperLoom将编译后的React页面和FastAPI由同一应用提供，SQLite保存用户、会话和阅读记录，HTTPS由反向代理终止。当前Demo不需要GPU或模型权重。
+本页规定首次服务器配置、日常发布、镜像同步和回退。开发操作见[开发与协作](development.md)，实际服务器地址、SSH及其他项目边界保存在本地私有操作说明中。
 
-当前线上演示使用**方案A：本地编译前端并上传源码/产物，服务器venv+systemd/Uvicorn，入口为Caddy**。现有线上并非由Docker镜像运行。团队默认使用 [Docker开发环境](development.md)，方案B用于生产镜像验证及后续镜像式发布。
+## 当前状态与目标
 
-本页提供通用步骤；实际共享服务器的地址、SSH方式和其他项目边界由维护者私发本地操作说明。
+截至2026-12-05，线上仍由systemd启动主机虚拟环境中的Uvicorn，直接读取后端源码和前端`dist/`，Caddy转发到`127.0.0.1:8091`。服务器尚未安装Docker，首次迁移未执行。生产镜像已在本地验证；镜像仓库尚未建立发布流程，当前不能直接pull项目镜像。
 
-## 运行配置
+统一目标是：开发使用`compose.dev.yaml`，生产使用`compose.yaml`；日常发布通过GHCR分发固定版本镜像。镜像仓库建立前，可用save/load传递同一产物。Git推送不会自动发布镜像或更新网站，当前也没有自动发布工作流。
 
-将`.env.example`复制为`.env.local`，设置自己的值。此文件被Git忽略，也不进入镜像。HTTPS部署示例：
+```text
+GitHub源码 → 构建并验证app镜像 → 镜像仓库 → 服务器pull → Compose更新容器
+浏览器 → Caddy/HTTPS → 主机回环8091 → 应用容器 → 生产数据卷
+```
+
+## 同步对象与工具
+
+| 对象 | 同步或维护方式 | 日常发布是否更新 |
+| --- | --- | --- |
+| 源码、依赖清单、Dockerfile、Compose | Git提交、PR与合并 | 源码更新在Git完成 |
+| 应用镜像 | registry的push/pull，或归档save/load | 每个发布版本更新 |
+| 生产容器 | Compose读取镜像与配置后创建/替换 | 新版本发布时更新 |
+| Docker Engine及Compose程序 | 服务器软件包维护 | 独立维护，不随每次代码发布重装 |
+| 数据库和私有配置 | 生产数据卷、环境文件及备份 | 保留；按数据迁移或配置变更单独处理 |
+
+`docker compose pull app`只下载配置中指定的镜像，不替换已经运行的容器。随后执行`up -d --no-build --wait app`，Compose才按镜像和配置启动或替换应用。`restart`仅重启已有容器，不用于发布新镜像。
+
+## 生产文件与配置
+
+生产镜像的`app` target包含Python、已安装的后端依赖、后端源码和编译后的前端`dist/`。Node只用于镜像构建阶段，生产不运行5173的开发服务。生产不挂载本机开发源码。
+
+服务器运行目录的约定结构如下；这是待实施的生产目录，不代表已完成迁移：
+
+```text
+/opt/paperloom/docker/
+  compose.yaml       与所发布源码对应的生产Compose文件
+  .env               镜像名称、版本和主机端口
+  .env.local         管理员、Cookie、允许来源和可信代理配置
+
+Docker命名卷：paperloom_paperloom-data
+容器内数据库：/data/paperloom.sqlite3
+```
+
+`.env`供Compose插值读取。启用GHCR后的示例：
 
 ```dotenv
-ADMIN_USERNAME=your-admin-name
-ADMIN_PASSWORD=your-local-password
-DB_PATH=/var/lib/paperloom/paperloom.sqlite3
-COOKIE_SECURE=true
-ALLOWED_ORIGINS=https://papers.example.com
+PAPERLOOM_IMAGE=ghcr.io/chenzhihao-dev/paperloom
+APP_VERSION=0123456789ab
+APP_PORT=8091
 ```
 
-配置用于首次创建管理员，重启不会自动重置已有密码。注册关闭。会话cookie使用HttpOnly；本地HTTP开发/验证使用`COOKIE_SECURE=false`。Docker Compose会将`DB_PATH`覆盖到容器持久卷路径。
+示例版本需替换为实际已发布的提交标签。`.env.local`通过`env_file`注入应用，设置管理员凭据、`COOKIE_SECURE=true`及实际HTTPS域名的`ALLOWED_ORIGINS`。Compose将数据库路径设为`/data/paperloom.sqlite3`。真实配置和数据库不进入Git或镜像。
 
-## 方案A：已有Linux主机、Caddy与systemd
+主机Caddy经bridge网络访问容器时，可信代理来源通常是网络gateway。创建生产网络后读取实际gateway，把核对后的地址填入私有配置的`FORWARDED_ALLOW_IPS`，再启动或更新容器。生产命令已启用`--proxy-headers`，应用端口仅发布在主机回环地址。
 
-需要Python 3.12+、venv/pip、systemd、Caddy、指向主机的域名和添加服务的权限。Node只需要安装在构建前端的机器。
+## 首次服务器配置与迁移
 
-发布前从仓库构建并运行相关检查：
+首次迁移只执行一次，具体操作需在共享服务器维护安排中完成：
+
+1. 核对发行版、内存、磁盘、端口、其他服务与代理配置；记录当前应用版本和数据状态。
+2. 安装兼容的Docker Engine与Compose。当前Ubuntu服务器的安装预演仅新增Docker、Compose、containerd和runc四个包，未升级或删除已有软件；安装尚未执行。
+3. 准备上述运行目录、生产Compose和私有配置；应用镜像通过pull或load取得，不在服务器重新安装项目Python依赖。
+4. 使用独立回环端口18091验证容器。通过SQLite backup API取得一致备份，恢复到独立生产卷，文件归容器UID/GID 10001管理。原应用与验证容器分别使用各自数据库。
+5. 核对HTTPS代理头、账号、论文、收藏笔记、导出及来源记录。实际数据数量以迁移前快照为准。
+6. 验证后短暂停写，停止原PaperLoom服务，再取得最终一致备份。停止验证容器，恢复最终数据，将应用发布端口改为8091并启动生产容器。
+7. Caddy沿用原`127.0.0.1:8091`，核对公网和既有项目。成功后停用原PaperLoom单元的开机启动，保留原单元、源码、虚拟环境及一份迁移前备份用于回退。
+
+Docker服务负责容器运行，`restart: unless-stopped`负责应用重启。其他项目、共享Caddy及其证书沿用原配置。只有实际改变upstream时才需要校验并reload代理。
+
+## 构建与发布镜像
+
+以下是镜像仓库建立后的标准手动流程，尚未配置为自动CI。GHCR名称为规划值；首次发布前需完成包权限和可见性设置。私有包需要服务器读取权限，公开包可匿名拉取。登录凭据通过Docker登录流程管理，不写入脚本或Git。
+
+### 1. 从确定提交构建
+
+先合并并拉取main，确认发布源码已提交，执行相关测试。PowerShell示例：
+
+```powershell
+git status --short
+$paperloomVersion = (git rev-parse --short=12 HEAD).Trim()
+$paperloomImage = 'ghcr.io/chenzhihao-dev/paperloom'
+docker build --platform linux/amd64 --target app -t "${paperloomImage}:${paperloomVersion}" .
+```
+
+使用提交ID作为发布标签，记录完整提交、镜像ID、平台和验证结果；已发布标签不覆盖。`linux/amd64`对应当前服务器平台。
+
+### 2. 验证同一镜像
+
+在本机独立端口和独立Compose项目中验证，避免与开发API的8091冲突：
+
+```powershell
+$env:PAPERLOOM_IMAGE = $paperloomImage
+$env:APP_VERSION = $paperloomVersion
+$env:APP_PORT = '18091'
+docker compose -p paperloom-release-check up -d --no-build --pull never --wait
+docker compose -p paperloom-release-check ps
+```
+
+验证`http://127.0.0.1:18091`的页面、健康接口、登录、搜索、收藏、笔记及导出。测试使用本机配置和独立卷，不连接生产库。结束测试后：
+
+```powershell
+docker compose -p paperloom-release-check down
+Remove-Item Env:PAPERLOOM_IMAGE,Env:APP_VERSION,Env:APP_PORT
+```
+
+### 3. 推送已验证产物
+
+```powershell
+docker login ghcr.io
+docker push "${paperloomImage}:${paperloomVersion}"
+```
+
+首次登录使用具备包发布权限的凭据。记录仓库返回的镜像digest，服务器使用同一版本；后续可把测试、构建和推送接入CI，当前按手动流程执行。
+
+## 服务器日常更新
+
+以下步骤以首次迁移已完成、镜像已发布为前提。
+
+1. 核对发布记录，取得新版本tag及镜像digest；有数据结构变更时先验证迁移与回退。
+2. 取得一致数据备份，记录当前版本。编辑运行目录`.env`中的`APP_VERSION`；镜像仓库地址不变时不修改`PAPERLOOM_IMAGE`。
+3. 在服务器运行目录执行：
 
 ```sh
-cd frontend
-npm ci
-npm run build
-cd ..
+sudo docker compose config --quiet
+sudo docker compose pull app
+sudo docker compose up -d --no-build --wait app
+sudo docker compose ps
+sudo docker compose logs --tail=80 app
 ```
 
-上传源码与`frontend/dist/`到`/opt/paperloom`。运行包排除`.git/`、`.env*`、`AGENTS.md`、`.local/`、依赖/虚拟环境、数据库与日志。生产配置通过已认证通道单独传递，放在网页不可访问的位置。共享AGENTS仍保留在源码仓库中。
+4. 核对公网、健康、登录、搜索、收藏/笔记和导出，记录实际部署版本。容器更新继续使用原生产数据卷。
 
-以下命令假定`/opt/paperloom`已有应用。建立独立运行用户、配置和服务：
+普通应用发布不在服务器执行`git pull`来替换运行源码，不重新构建镜像，也不重装Docker。只有生产Compose规则变化时才同步新版`compose.yaml`；私有配置独立维护。常规更新直接使用up替换应用，无需先down整个项目。
+
+## 无镜像仓库时：save/load
+
+镜像仓库尚未就绪时，归档传输可替代push/pull，传递的仍是同一个已验证镜像。PowerShell中沿用构建步骤得到的镜像名称和版本；先确保已忽略的`.local/delivery/`目录存在：
+
+```powershell
+docker image save --output .local/delivery/paperloom-production-linux-amd64.tar "${paperloomImage}:${paperloomVersion}"
+Get-FileHash .local/delivery/paperloom-production-linux-amd64.tar -Algorithm SHA256
+```
+
+通过已认证通道传输归档，接收端核对校验值后加载：
 
 ```sh
-id paperloom >/dev/null 2>&1 || sudo useradd --system --home-dir /opt/paperloom --shell /usr/sbin/nologin paperloom
-python3 -m venv /opt/paperloom/.venv
-/opt/paperloom/.venv/bin/python -m pip install -r /opt/paperloom/backend/requirements.txt
-sudo chown root:paperloom /opt/paperloom/.env.local
-sudo chmod 640 /opt/paperloom/.env.local
-sudo install -m 644 /opt/paperloom/deploy/paperloom.service /etc/systemd/system/paperloom.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now paperloom
-curl --fail http://127.0.0.1:8091/api/v1/health
+sudo docker image load --input paperloom-production-linux-amd64.tar
+sudo docker compose up -d --no-build --pull never --wait app
 ```
 
-服务为持久状态创建`/var/lib/paperloom`，写入权限限制在该目录。应用代码须可被`paperloom`读取。修改路径或端口时同步服务与代理。
+运行目录`.env`的镜像名和版本必须与归档内tag一致，此路径不执行pull。已有本地候选镜像的实际tag以交付清单为准；不能把尚未推送的镜像当作仓库中已存在的版本。源码Git提交、镜像传输、容器更新是三个独立步骤。
 
-将`deploy/Caddyfile.example`中的独立站点块加入已有Caddy配置，替换示例域名，保留其他项目站点。DNS与80/443可达时由Caddy管理TLS：
+## 回退与维护
 
-```sh
-sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-sudo systemctl reload caddy
-curl --fail https://papers.example.com/api/v1/health
-```
+应用回退时恢复上一版本`APP_VERSION`，取得对应镜像并再次up。涉及数据库结构变化时，先停写并恢复兼容的一致备份；换回镜像不会自动回退数据库。首次迁移失败时停止生产容器并恢复原systemd服务，沿用原8091入口。
 
-应用端口只绑定回环，不必额外开放公网端口。代理reload后同时回归已有站点。使用Nginx时采用独立`server_name`代理到同一回环地址，沿用已有证书与reload流程。
+运行中的SQLite使用backup API取得备份，避免只复制WAL模式下的主文件。保留当前与上一个可用版本及一份可恢复备份，其他镜像按明确保留策略清理。Docker Engine和Compose升级安排独立维护窗口；镜像更新、数据备份和引擎升级分别记录。
 
-## 方案B：Docker Compose
-
-多阶段Dockerfile用Node 22编译前端，最终`app`镜像使用Python 3.12并只复制生产产物。运行用户非root，带应用健康检查。`compose.dev.yaml`选择开发target，生产`compose.yaml`不挂载源码。
-
-生产配置设置实际域名与安全cookie。数据库路径为`/data/paperloom.sqlite3`，保存在`paperloom-data`持久卷；开发项目使用独立卷。
-
-```sh
-docker compose config --quiet
-docker compose build app
-docker compose up -d --no-build --wait
-docker compose ps
-curl --fail http://127.0.0.1:8091/api/v1/health
-```
-
-默认镜像为`paperloom:local`。在当前shell设置`APP_VERSION`为版本名或提交ID；`PAPERLOOM_IMAGE`可指定registry/repository。例如PowerShell执行`$env:APP_VERSION='course-demo'`，POSIX执行`export APP_VERSION=course-demo`，得到`paperloom:course-demo`。
-
-Caddy指向应用的回环地址。`APP_PORT`改变主机端口，容器内部仍是8091。镜像更新沿用原HTTPS入口，不替换其他项目站点。
-
-### 提交和复用镜像
-
-按接收机器的平台构建。以下为Linux amd64；先创建已忽略的`.local/delivery/`：
-
-```sh
-docker build --platform linux/amd64 --target app -t paperloom:course-demo .
-docker image save --output .local/delivery/paperloom-course-demo.tar paperloom:course-demo
-```
-
-接收端准备自己的`.env.local`，加载镜像，设置当前shell的`APP_VERSION=course-demo`，然后启动同一个镜像：
-
-```sh
-docker image load --input paperloom-course-demo.tar
-docker compose up -d --no-build --wait
-```
-
-交付镜像tar、`compose.yaml`、`.env.example`和使用说明，并记录源码提交、镜像tag/ID、平台与已执行检查。数据库卷与真实凭据另行管理。使用`save/load`传递测试过的镜像，避免接收端重新构建另一个产物。
-
-### 从systemd切换
-
-先在空闲回环端口验证容器，例如设置`APP_PORT=18091`。原服务保持可用；导入一致的SQLite备份到独立测试卷，不让两个应用写同一生产数据库。
-
-正式切换时停止PaperLoom写入、做最终一致备份、恢复到UID 10001可访问的数据卷并核对。只修改PaperLoom代理upstream，验证配置后reload并回归公网。保留已停的systemd服务与一份可恢复备份作为回退，其他站点和TLS不变。
-
-## 验证与运维
-
-检查公开浏览、登录、注册关闭、搜索、收藏、笔记、导出和退出；检查手机、两语言与主题；刷新详情URL确认SPA路由。新导入元数据、人工样例和有来源的节选分别检查材料范围。当前没有隐式付费模型调用。管理员触发一次来源更新，核对结束状态、实际通道及fallback/失败信息。
-
-systemd状态与日志：
-
-```sh
-sudo systemctl status paperloom --no-pager
-sudo journalctl -u paperloom -n 60 --no-pager
-```
-
-Compose使用`docker compose logs --tail=60 app`。问题记录中不复制私有请求、凭据或配置。
-
-使用SQLite在线backup API取得一致备份；运行中的WAL数据库不能只复制主数据库文件。备份放在源码树外并验证恢复。更新前保留一份可回退代码和一份当前数据备份，保留配置/数据，替换测试产物，只重启PaperLoom，再回归健康和阅读流程。
-
-代理修改失败时恢复PaperLoom原配置、validate后reload；停用时只停对应服务、移除对应站点块，保留其他项目。
-
-参考：[Caddy反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)、[自动HTTPS](https://caddyserver.com/docs/automatic-https)、[systemd环境](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)、[Docker多阶段构建](https://docs.docker.com/build/building/multi-stage/)、[Compose多文件](https://docs.docker.com/compose/how-tos/multiple-compose-files/)、[image save](https://docs.docker.com/reference/cli/docker/image/save/)、[image load](https://docs.docker.com/reference/cli/docker/image/load/)。
+参考：[Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/)、[Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)、[GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[image save](https://docs.docker.com/reference/cli/docker/image/save/)、[image load](https://docs.docker.com/reference/cli/docker/image/load/)。
