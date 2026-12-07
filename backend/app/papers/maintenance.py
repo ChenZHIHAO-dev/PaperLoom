@@ -1,5 +1,6 @@
 """Deterministic, backed-up development samples; preserve all private library references."""
 import collections
+from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
@@ -62,18 +63,20 @@ def select_sample(path, target=300):
 
 
 def reduce_catalog(path, target=300, *, apply=False, backup_path=None):
-    kept,report=select_sample(path,target)
-    report['applied']=False
-    if not apply:return report
+    if not apply:
+        _, report = select_sample(path, target)
+        return dict(report, applied=False)
     backup=Path(backup_path).resolve() if backup_path else None
     if backup is None or backup==Path(path).resolve() or not backup.is_file():
         raise ValueError('An existing consistent recovery backup is required.')
     # A closed, consistent backup is immutable; do not attempt WAL sidecars on a
     # read-only recovery mount even if the original database used WAL mode.
-    with sqlite3.connect(f'file:{backup.as_posix()}?mode=ro&immutable=1',uri=True) as saved:
-        backup_ids={row[0] for row in saved.execute('SELECT id FROM papers')}
-    with connect(path) as db:
+    with closing(sqlite3.connect(backup.as_uri()+'?mode=ro&immutable=1',uri=True)) as saved, connect(path) as db:
         db.execute('BEGIN IMMEDIATE')
+        # 先阻止新写入，再选样本和验证将删除的数据，避免校验与删除之间变化。
+        kept,report=select_sample(path,target)
+        report['applied']=False
+        backup_ids={row[0] for row in saved.execute('SELECT id FROM papers')}
         current={row[0] for row in db.execute('SELECT id FROM papers')}
         if not current<=backup_ids:raise ValueError('Recovery backup does not contain all current records.')
         if db.execute("SELECT 1 FROM source_jobs WHERE status IN ('queued','running') LIMIT 1").fetchone():
@@ -88,13 +91,28 @@ def reduce_catalog(path, target=300, *, apply=False, backup_path=None):
         db.execute('CREATE TEMP TABLE retained_papers(id TEXT PRIMARY KEY)')
         db.executemany('INSERT INTO retained_papers VALUES(?)',[(identifier,) for identifier in kept])
         assert not db.execute('SELECT 1 FROM library WHERE paper_id NOT IN (SELECT id FROM retained_papers)').fetchone()
-        # Explicitly remove public dependent rows before paper rows; never disable FKs.
+        # ID相同的旧快照仍可能缺少最新书目或来源依据；逐行验证实际删除集合。
+        removals = [('papers', 'id')]
         tables=[row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         for table in tables:
             if not re.fullmatch(r'[a-z_]+',table) or table in {'papers','library'}:continue
             for fk in db.execute('PRAGMA foreign_key_list('+table+')').fetchall():
                 if fk['table']=='papers' and fk['to']=='id' and re.fullmatch(r'[a-z_]+',fk['from']):
-                    db.execute('DELETE FROM '+table+' WHERE '+fk['from']+' NOT IN (SELECT id FROM retained_papers)')
+                    removals.append((table, fk['from']))
+        for table, column in removals:
+            rows = db.execute('SELECT * FROM '+table+' WHERE '+column+' NOT IN (SELECT id FROM retained_papers)').fetchall()
+            if not rows:
+                continue
+            columns = [row[1] for row in db.execute('PRAGMA table_info('+table+')')]
+            saved_columns = [row[1] for row in saved.execute('PRAGMA table_info('+table+')')]
+            if columns != saved_columns:
+                raise ValueError('Recovery backup is stale for '+table+'; create a fresh consistent backup.')
+            missing = collections.Counter(tuple(row) for row in rows) - collections.Counter(saved.execute('SELECT * FROM '+table))
+            if missing:
+                raise ValueError('Recovery backup is stale for '+table+'; create a fresh consistent backup.')
+        # 所有恢复数据通过后再删依赖行，避免部分表已删、其他表才发现备份过期。
+        for table, column in removals[1:]:
+            db.execute('DELETE FROM '+table+' WHERE '+column+' NOT IN (SELECT id FROM retained_papers)')
         db.execute('DELETE FROM papers WHERE id NOT IN (SELECT id FROM retained_papers)')
         # Frozen old scopes would re-import deleted records; archive their resumable jobs.
         db.execute("UPDATE source_jobs SET status='archived' WHERE status IN ('paused','degraded','partial','failed','interrupted')")

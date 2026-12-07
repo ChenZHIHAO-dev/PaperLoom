@@ -213,17 +213,56 @@ def names(values):
 
 
 def authors_match(left, right):
-    """Permit initials/diacritics while avoiding a single common-surname match."""
+    """核对兼容的名字／首字母；同姓但完整名字冲突不能作为发表依据。"""
     left, right = names(left), names(right)
     if not left or not right:
         return False
-    exact = {normalize(name) for name in left} & {normalize(name) for name in right}
-    if len(exact) >= 2 or normalize(left[0]) == normalize(right[0]):
+
+    def parts(name):
+        plain = ''.join(c for c in unicodedata.normalize('NFKD', name).casefold()
+                        if not unicodedata.combining(c))
+        words = re.findall(r'[^\W\d_]+', plain)
+        if ',' in plain:
+            family, given = plain.split(',', 1)
+            return [(normalize(family), re.findall(r'[^\W\d_]+', given))]
+        if len(words) < 2:
+            return []
+        # 无逗号时兼容来源中的姓在前／姓在后，不对完整名字做模糊匹配。
+        return [(words[-1], words[:-1]), (words[0], words[1:])]
+
+    def compatible(a, b):
+        if normalize(a) == normalize(b):
+            return True
+        for family_a, given_a in parts(a):
+            for family_b, given_b in parts(b):
+                if family_a != family_b or not given_a or not given_b:
+                    continue
+                if all(x == y or (len(x) == 1 and y.startswith(x))
+                       or (len(y) == 1 and x.startswith(y))
+                       for x, y in zip(given_a, given_b)):
+                    return True
+        return False
+
+    # 对同一明确姓氏的完整姓名冲突保持保守；额外作者或省略中间名不算冲突。
+    for a in left:
+        a_parts = parts(a)
+        if not a_parts:
+            continue
+        same_family = [b for b in right if parts(b) and parts(b)[0][0] == a_parts[0][0]]
+        if same_family and not any(compatible(a, b) for b in same_family):
+            return False
+    if compatible(left[0], right[0]):
         return True
-    def surnames(values):
-        return {normalize(re.split(r"\s+", name)[-1]) for name in values}
-    overlap = surnames(left) & surnames(right)
-    return len(overlap) >= 2
+    # 一位候选作者最多提供一次佐证，避免重复记录被算成两个匹配作者。
+    used = set()
+    matches = 0
+    for a in dict.fromkeys(left):
+        for index, b in enumerate(right):
+            if index not in used and compatible(a, b):
+                used.add(index)
+                matches += 1
+                break
+    return matches >= 2
 
 
 def fingerprint(paper):

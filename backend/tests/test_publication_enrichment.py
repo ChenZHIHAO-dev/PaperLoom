@@ -125,6 +125,35 @@ def test_single_common_surname_is_insufficient(path):
     assert result["status"] == "review_required"
 
 
+@pytest.mark.parametrize('left,right', [
+    (['Alice Wang', 'Bob Li'], ['Charlie Wang', 'David Li']),
+    (['Alice Wang', 'Bob Li'], ['Alice Wang', 'David Li']),
+    (['Alice Wang', 'Bob Li'], ['Alan Wang', 'Ben Li']),
+])
+def test_same_title_common_surnames_do_not_verify_conflicting_names(path, left, right):
+    record = crossref(author=[{'given': name.split()[0], 'family': name.split()[1]} for name in right])
+    result = module.resolve_publication(path, paper(authors=left), transport=transport_with(record))
+    assert result['status'] == 'review_required'
+    assert result['venue'] is None
+    assert module.authors_match(left, right) is False
+
+
+@pytest.mark.parametrize('left,right', [
+    (['A. Wang', 'B. Li'], ['Alice Wang', 'Bob Li']),
+    (['Wang, Alice', 'Li, Bob'], ['Alice Wang', 'Bob Li']),
+    (['Wang Alice', 'Li Bob'], ['Alice Wang', 'Bob Li']),
+    (['José García', 'B. Li'], ['Jose Garcia', 'Bob Li']),
+    (['Jean-Luc Picard', 'Bob Li'], ['J. L. Picard', 'B. Li']),
+    (['Alice Wang', 'Bob Li'], ['Bob Li', 'Alice Wang']),
+])
+def test_author_initials_diacritics_and_order_remain_compatible(left, right):
+    assert module.authors_match(left, right)
+
+
+def test_duplicate_candidate_author_does_not_supply_two_matches():
+    assert not module.authors_match(['Other Author', 'Alice Wang'], ['Alice Wang', 'Alice Wang'])
+
+
 def test_dblp_fallback_links_formal_record_without_doi(path):
     def transport(path, url):
         if "crossref" in url:

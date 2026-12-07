@@ -252,6 +252,6 @@ git log --oneline --decorate -5
 
 ## 有界目录验收
 
-缩减开发库前先关闭定时采集及自动发表核验、等待活动任务完成，并制作一致SQLite恢复备份。预览：`python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`；执行还需`--apply --backup .local/catalog-before.sqlite3`。工具保护全部私人关联、保持来源依赖一致，并归档旧可续跑范围。重新开启采集后，目录数量可能再次增长。
+缩减开发库前先关闭定时采集及自动发表核验、等待活动任务完成，并制作一致SQLite恢复备份。预览：`python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`；执行还需`--apply --backup .local/catalog-before.sqlite3`。工具在写锁内核对将删除的书目及来源依赖行与备份一致；同ID但内容已变化的过期备份会被拒绝。备份路径支持URI保留字符。工具保护全部私人关联、保持来源依赖一致，并归档旧可续跑范围。重新开启采集后，目录数量可能再次增长。
 
 运行`python tools/catalog_quality.py --database data/dev.sqlite3 --target 300`，检查完整性、别名、去重幂等、方向／来源覆盖及固定公开书目对照集。这是指定样本的验收，不是全量检索／关联召回率评估。长时CLI容器应关闭镜像的Web健康检查，避免autoheal把它当成失效网页服务重启。
