@@ -1,0 +1,160 @@
+/* Collection presentation belongs to this feature; all colors use shared tokens. */
+.source-dialog {
+  width: min(940px, 100%);
+  max-height: min(860px, calc(100dvh - 48px));
+  border: 1px solid var(--line);
+}
+.source-dialog > .dialog-close {
+  position: sticky;
+  top: 12px;
+  float: right;
+  margin: 12px 16px -56px 0;
+  z-index: 6;
+  background: var(--surface-alt);
+}
+.source-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 24px 28px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.source-dialog-header h2 {
+  padding-right: 48px;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+.source-dialog-header > p {
+  padding-right: 44px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  margin-top: 4px;
+}
+.source-dialog-tabs {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.source-dialog-tabs button {
+  min-height: 48px;
+  flex-shrink: 0;
+  padding: 8px 2px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  font-size: 0.875rem;
+}
+.source-dialog-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.source-dialog .source-dialog-body {
+  padding: 22px 28px 30px;
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.source-dialog-body [hidden] {
+  display: none !important;
+}
+.source-dialog-overview {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+  color: var(--muted);
+  padding-bottom: 18px;
+}
+.source-dialog-overview strong {
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.source-dialog-body p {
+  margin-bottom: 12px;
+}
+.source-dialog .source-row {
+  grid-template-columns: minmax(100px, 1fr) minmax(130px, 1fr) auto;
+  padding: 16px 0;
+  font-size: 0.875rem;
+}
+.source-dialog .source-channel {
+  font-size: 0.8125rem;
+}
+.source-dialog .ingestion-form,
+.source-dialog .collection-automation,
+.source-dialog .ingestion-result {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.source-dialog .ingestion-help,
+.source-dialog .automation-state,
+.source-dialog .automation-times,
+.source-dialog .automation-settings {
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+.source-dialog .ingestion-form h2,
+.source-dialog .collection-automation h2,
+.source-dialog .ingestion-result h2 {
+  font-size: 1rem;
+}
+.source-dialog .ingestion-form input,
+.source-dialog .ingestion-form select,
+.source-dialog .automation-interval input {
+  font-size: 1rem;
+}
+.source-dialog .ingestion-form input[type="checkbox"] {
+  min-height: auto;
+}
+.source-dialog .ingestion-form fieldset {
+  margin-top: 20px;
+}
+.source-dialog .source-job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.collection-budget-note {
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.source-status-panel .source-disclosure[aria-expanded="true"] svg {
+  transform: none;
+}
+@media (max-width: 600px) {
+  .source-dialog {
+    max-height: calc(100dvh - 20px);
+  }
+  .source-dialog-header {
+    padding: 20px 18px 0;
+  }
+  .source-dialog .source-dialog-body {
+    padding: 20px 18px 24px;
+  }
+  .source-dialog-tabs {
+    gap: 16px;
+  }
+  .source-dialog .source-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .source-dialog .source-row > span:nth-of-type(1) {
+    grid-column: 1;
+  }
+  .source-dialog .source-row > span:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .source-dialog .source-row > .source-channel {
+    grid-column: 1/-1;
+  }
+}

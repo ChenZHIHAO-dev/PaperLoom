@@ -34,7 +34,7 @@ These version-controlled instructions are shared by human contributors and codin
 
 ## UI and reading content
 
-- Follow `docs/en/design.md`: airy white surfaces, subtle cool borders and restrained blue/violet accents, with layered dark surfaces. Keep language and appearance settings inside My. Use paper-specific vocabulary, including 发现、收藏、会期、我的.
+- Read `DESIGN.md` and follow `docs/en/design.md`: white and neutral-gray surfaces, restrained blue actions, natural Chinese spacing and layered graphite dark surfaces. Keep language and appearance settings inside My. Use paper-specific vocabulary, including 发现、收藏、会期、我的. Planned actions use the shared FeatureNotice instead of simulated results.
 - Preserve Chinese/English, keyboard focus, touch targets, readable contrast, deep links and responsive layouts.
 - Distinguish metadata-only records, abstract excerpts, editorial examples and reviewed full-text material. Motivation, problem evidence, method and evaluation need source locators when asserted.
 - Preserve paper versions, original titles, author completeness, actual acquisition channels and date semantics. A card illustration is not an extracted paper figure.

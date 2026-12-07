@@ -13,17 +13,19 @@ Desktop navigation and the mobile dock contain Discover, Saved, Conferences and 
 ## Discovery and filters
 
 1. Browse cards in Discover and select a topic.
-2. Switch between curated and latest order. Mobile sorting uses a sliders icon; topics scroll horizontally.
+2. Switch between catalog and latest order. Mobile sorting uses a sliders icon; topics scroll horizontally. Filters supports multiple topics, matching any selected direction on the server before pagination.
 3. Open a title/cover for detail or use the bookmark icon to save.
 4. Lists show 50 records per page with previous/next and page jumps above/below results. Totals cover the full filtered collection. Topic/sort/interest changes reset to page one, while saving retains the current page.
 
-Curated/topic/date order uses basic rules; no personalized recommendation model is integrated. A fresh instance contains 14 examples, and refreshes can change the collection. Covers are application schematics; source figures are not integrated yet.
+Catalog order preserves local catalog/insertion order; citation and personalized ranking are not integrated. Topic intersections, venue/year and quality controls show Coming soon without changing the active filters. A fresh instance contains 14 examples, and refreshes can change the collection. Covers are application schematics; source figures are not integrated yet.
 
 ## Search
 
 Submit a title, author, arXiv ID or keywords in the top search box. Search reads local titles, abstracts, curated summaries, authors and tags; every whitespace-separated term must match literally, ignoring case. Choose All indexed fields or Title only. Results include the actual matched field and a bounded excerpt with highlighted terms, plus paginated totals. A FlashAttention hit may be a baseline comparison, verification target or implementation mention; matching alone does not establish that the paper adopted the method. Generic attention text does not match the compound term FlashAttention. Full-text relation extraction, DOI lookup, semantic retrieval and broad online search remain unimplemented.
 
 ## Paper detail
+
+The paper identity and close button remain fixed at the top while the body scrolls. Open reader is reserved for a later dedicated reading page and currently shows Coming soon; abstracts, source links, bookmarks and notes remain available.
 
 | Area | Use |
 | --- | --- |
@@ -49,7 +51,7 @@ There is currently no catalog-wide paper deletion API or button. Removing a book
 
 ## Source state and unified collection scope
 
-Expand Sources & collection for channels, job states and fetched/new/updated/unchanged/filtered counts. Every source uses one form: sources, research directions, incremental/backfill mode, dates, candidate page size, page budget and include/exclude terms. There is no platform-specific category-code input; the backend maps the shared directions into native queries.
+Open Sources & collection for a modal with Sources, Scope, Automation and Activity panels. Administrative configuration requires login; continue/resume is under Activity. Channels, job states and fetched/new/updated/unchanged/filtered counts remain available. Every source uses one form: sources, research directions, incremental/backfill mode, dates, candidate page size, page budget and include/exclude terms. There is no platform-specific category-code input; the backend maps the shared directions into native queries.
 
 | Source | Current scope and date semantics |
 | --- | --- |
@@ -107,7 +109,7 @@ An official fallback feed is degraded material, not completed query coverage, an
 
 ## Conferences
 
-Conferences shows selected locations, dates and submission events. Tracks, abstracts, full papers and notifications are separate. Open a date/source link to verify official information.
+Filter selected conferences by existing research fields and open a card for details: locations, dates, submission events, official sources and checked dates. Tracks, abstracts, full papers and notifications are separate. Journal and CCF ranking controls show Coming soon; a complete directory is not connected yet.
 
 Times retain the conference's original zone. Date-only events do not invent a clock time, and unknown dates are marked. A full-paper deadline may remain open after abstract registration closes; check eligibility notes as well. This is a checked manual snapshot, without automatic updates, following or ICS subscriptions.
 

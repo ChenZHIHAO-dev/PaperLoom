@@ -44,7 +44,7 @@ export function Pagination({
               )
             : tr("共 0 篇论文", "0 papers")}
       </p>
-      {total > 0 && (
+      {pageCount > 1 && (
         <div className="pagination-controls">
           <button
             type="button"

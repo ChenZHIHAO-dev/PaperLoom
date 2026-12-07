@@ -5,9 +5,8 @@
   justify-content: space-between;
   gap: 12px 20px;
   width: 100%;
-  padding: 16px 0;
-  margin: 0 0 20px;
-  border-block: 1px solid var(--line);
+  padding: 8px 0;
+  margin: 0 0 16px;
   color: var(--muted);
   font-size: 0.8125rem;
   line-height: 1.6;
@@ -58,7 +57,7 @@
 @media (max-width: 760px) {
   .catalog-pagination {
     gap: 10px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
   .pagination-range {
     flex-basis: 100%;

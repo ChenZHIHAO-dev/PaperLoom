@@ -158,6 +158,7 @@ PaperLoom/
   compose.yaml          生产运行：单个 app、独立数据卷
   .env.example          本地配置示例
   CONTRIBUTING.md       贡献与审阅入口
+  DESIGN.md             前端设计规范入口
   AGENTS.md             共享开发约定；功能模块内也有对应说明
 ```
 
@@ -173,7 +174,7 @@ PaperLoom/
 | [部署与发布](docs/zh-CN/deployment.md) | GHCR发布、服务器目录、版本更新、备份与回退 |
 | [开发进度](docs/zh-CN/progress.md) | 已完成范围、待办与版本记录 |
 | [系统架构](docs/zh-CN/architecture.md) | 服务、模块、数据和接口边界 |
-| [界面设计](docs/zh-CN/design.md) | 视觉规范、布局、主题和交互 |
+| [前端设计规范](docs/zh-CN/design.md) | 配色、中英文排版、响应式布局、弹窗与交互；AI入口见 [DESIGN.md](DESIGN.md) |
 | [产品需求](docs/zh-CN/requirements.md) | 功能需求与验收范围 |
 | [技术计划](docs/zh-CN/technical-plan.md) | 数据获取、推荐与论文分析方案 |
 | [开发路线](docs/zh-CN/roadmap.md) | 迭代顺序与阶段验收 |

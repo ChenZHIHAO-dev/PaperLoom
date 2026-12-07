@@ -1,6 +1,6 @@
 # Recommendation and paper-analysis technical plan
 
-Reviewed on 2026-12-02. This document defines planned work and acceptance checks for joint development. Actual completion and ownership belong in the [progress log](progress.md); stable FR identifiers are in [requirements](requirements.md).
+Reviewed on 2026-12-08. This document defines planned work and acceptance checks for joint development. Actual completion and ownership belong in the [progress log](progress.md); stable FR identifiers are in [requirements](requirements.md).
 
 ## Starting point
 
@@ -39,6 +39,18 @@ The [official arXiv API manual](https://info.arxiv.org/help/api/user-manual.html
 4. **Serving candidates:** publish verified records and material states. Search and recommendation read local data; browsing does not fetch upstream material per paper.
 
 First checks cover new/duplicate records, older/newer versions, missing abstracts, cross-source duplicates, timeouts and interrupted jobs. Record accepted, duplicate, missing-field and failed counts. Continuous polling is implemented for the configured scope while the container runs; full multi-edition coverage remains planned.
+
+### Collection budgets and curated selection
+
+Verified on 2026-12-08: each selected source reads at most `page_size × max_pages` candidates per run, default `50 × 3`. This limits one execution, not daily growth or database size. Matching configuration reuses a frozen task and continuation reads subsequent pages. Job counters accumulate across continuations. `imported` includes inserted, updated and unchanged records; new records are counted by `stats.inserted`. Scheduled unfinished scopes continue after roughly one minute; completed scopes wait for the configured interval. Display candidates, new records, updates, duplicates and filtered records separately; do not describe a paging budget as a number of high-quality papers.
+
+Directions use application lexical rules with a union across selected topics, followed by include/exclude terms. arXiv initially looks back 30 days and completed increments retain a two-day overlap. Fixed-edition catalogs scan snapshots without date-window filtering. Date controls must explain selected-source semantics. Current catalog order preserves insertion order; citation, Best Paper and Oral quality ranking are not implemented. Raw OpenReview venue labels are not a completed award classifier.
+
+Future limits separate candidate retrieval, verified insertion and recommendation display: per-source daily candidate budgets, a global daily insertion quota and a cumulative backfill cap, all preserving checkpoints when exhausted. Separate recent relevant papers from historical classics. The latter can use traceable citation data, official award/Oral records and reviewed seeds. Compare citations by year and topic; record relevance, recency, diversity and quality signals separately. Daily Top K is a presentation policy, not unconditional deletion of other metadata; preserve saved items and notes.
+
+Keep CCF directories, conference editions, deadlines and quality signals in separate contracts. CCF entries retain official provenance, list revision and verification date. Conference dates retain official URL, timezone, precision, last check and change state. Award and Oral badges require edition-specific official evidence. Static catalogs must not claim live synchronization; unverifiable information remains pending. These quotas, quality signals and live directories remain future capabilities. This frontend iteration uses the shared “Feature in progress” notice rather than submitting unsupported filters or inventing data.
+
+Implementation references: `sources/config.py`, `sources/ingestion.py`, `sources/service.py`, `sources/scheduler.py`, `topics/catalog.py` and `feed/routes.py`. Recommendation baselines and evaluation remain owned by REC-01.
 
 ## REC-01: incremental recommendation
 

@@ -3,6 +3,7 @@
 - Share transport, public data contracts, logo/cover illustrations, dialog mechanics and simple loading/empty states.
 - Keep workflow-specific forms and business state in their feature.
 - Apply keyboard handling to the topmost dialog and preserve focus restoration.
+- Modal focus traversal skips hidden panels. FeatureNoticeProvider owns one bilingual feedback dialog for planned actions; use useFeatureNotice instead of feature-specific alerts or fake requests.
 - Maintain bilingual text, semantic colors and touch/keyboard access in shared primitives. Check callers when a public contract changes.
 
 - The global navigation scroll hook is shared UI policy. It must support all routes and vertically scrolling dialogs, ignore horizontal-only scrollers, reveal on direction change/top/route navigation, and retain visible keyboard focus.

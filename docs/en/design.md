@@ -1,77 +1,58 @@
-# Interface design
+# Frontend design guidelines
 
 [中文](../zh-CN/design.md) | [English](../en/design.md)
 
-PaperLoom is a paper discovery and reading workspace. The interface prioritizes search, paper titles, source material and saved notes. Chinese labels are 发现、收藏、会期、我的; account and appearance settings stay inside My.
+This document governs PaperLoom frontend design and subsequent AI changes. Pages support paper discovery, overview, reading and saved items; papers take priority in the first viewport. Maintain design decisions alongside the owning CSS. Actual implementation status belongs in [progress](progress.md).
 
-This is the design baseline. Use white/cool-accent surfaces without green. Revise colors, motion and components here and in their owning CSS together.
+## Layout and interaction
 
-## Visual language
+- Desktop keeps a sidebar and search. Navigation is Discover, Saved, Conferences and My. My sits near the sidebar bottom; account, language and appearance controls belong in its settings area.
+- Discover has a compact header containing title, scope and actions, without slogans, introductory paragraphs or decorative heroes. A button opens Sources & collection in a dialog. Preserve configuration, job state and errors; closing does not cancel background jobs.
+- Aligned CSS Grid displays two, three or four columns according to available width; one column is allowed at 370px and below. Covers share proportions and card structure. Long titles wrap; tags wrap or scroll rather than shrink. Required text never overflows or collides with artwork.
+- Paper overview dialogs retain a visible top bar with a short title, close control and essential actions; section navigation remains reachable. The body scrolls inside the dialog. Enter reading has a distinct role from the overview.
+- Conference entries open details containing available dates, venue, description and sources. Missing information has an explicit state; a source link does not stand in for a fetched description.
+- Mobile navigation follows the shared application scroll policy: downward travel hides it; upward travel, top, route changes or keyboard input reveal it. Modal dialogs take focus priority over background navigation.
 
-Use white space and faint cool borders for separation. Blue and restrained purple accents identify active actions and selected controls. Avoid large decorative gradients, saturated page backgrounds, heavy shadows, ambient animation and literary slogans. The GitHub reference informs hierarchy, precise controls and restrained color; PaperLoom keeps its own layouts, copy and assets.
+## Color
 
-The desktop keeps a fixed sidebar, wide search, topic filters and masonry paper cards. My remains the large lower-left entry. Mobile uses the same content with a bottom dock; the source-status disclosure is compact so papers start near the first fold. Full source channels and warnings remain available on demand.
-
-## Semantic tokens
-
-Values are declared in `frontend/src/styles.css`. Feature CSS consumes tokens instead of adding alternate page palettes.
+Light mode uses a white canvas, clear text hierarchy and thin boundaries. Dark mode uses layered gray-black surfaces. Blue identifies actions, links and selection. Avoid a green primary palette, broad gradients, glows and heavy shadows. State also uses text, icons or shape.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--bg` | `#ffffff` | `#151b26` | Page canvas |
-| `--surface` | `#ffffff` | `#1d2533` | Panels, dialogs and sidebar |
-| `--surface-alt` | `#f5f7fb` | `#252f40` | Quiet controls and secondary surfaces |
-| `--text` | `#202633` | `#edf1f8` | Primary text |
-| `--muted` | `#637083` | `#b1bbcc` | Secondary text |
-| `--line` | `#e8ecf3` | `#303c50` | Borders and dividers |
-| `--accent` | `#5264ce` | `#b0bcff` | Actions, focus and active navigation |
-| `--on-accent` | `#ffffff` | `#192244` | Text on primary buttons |
-| `--accent-bg` | `#eef1ff` | `#303d63` | Selected-control background |
-| `--nav` | `#f0f3ff` | `#2a3656` | Selected desktop navigation |
+| `--bg` | `#ffffff` | `#0d1117` | Page canvas |
+| `--surface` | `#ffffff` | `#161b22` | Panels and dialogs |
+| `--surface-alt` | `#f6f8fa` | `#21262d` | Secondary surfaces |
+| `--text` | `#1f2328` | `#e6edf3` | Primary text |
+| `--muted` | `#59636e` | `#9da7b3` | Secondary text |
+| `--line` | `#d1d9e0` | `#30363d` | Boundaries |
+| `--accent` | `#0969da` | `#79b8ff` | Actions, links and focus |
+| `--on-accent` | `#ffffff` | `#0d1117` | Text on accent buttons |
 
-`--header-bg` and `--dock-bg` provide translucent surfaces with backdrop blur; their solid base remains readable without blur. The dark theme uses separate surfaces and boundaries rather than one flat gray. Check contrast independently in both modes.
+Declare tokens in `frontend/src/styles.css`; feature CSS consumes semantic tokens instead of inventing themes. Derive selected, hover and focus surfaces from these colors. Translucent surfaces retain a readable solid fallback. Check text, borders and disabled states in both themes.
 
-### Paper illustrations
+## Chinese and English typography
 
-Application illustrations use the `--art-blue-*`, `--art-purple-*`, `--art-cyan-*` and `--art-neutral-*` token pairs. They provide restrained topic cues and variation. Text labels still identify topics; color is not the sole signal. Low-saturation cyan stays on the blue side of the palette.
+Use the platform sans-serif stack, with `PingFang SC`, `Microsoft YaHei` and `Noto Sans CJK SC` for Chinese. Do not apply negative Chinese tracking or artificially stretch English. Body and inputs are at least 16px, reading line-height about 1.8; page titles 26px at weight 600; card titles 16px with 1.55 line-height; regular metadata at least 13px. Accommodate bilingual title lengths independently instead of shrinking the entire interface.
 
-Card illustrations are original schematics, not source-paper figures or experimental plots. Keep the visible attribution. Real figures and measured results require a separate source-aware implementation; decorative diagrams must not imply fabricated measurements.
+Use a 4/8px spacing rhythm, moderate rounding and whitespace grouping. Establish spacing and typography before adding borders; avoid repeated nested boxes. Retain readable line lengths and browser zoom.
 
-### Typography and spacing
+## Components, icons and content
 
-Use the system sans-serif stack. Body reading, abstracts, notes and editable input are at least 1rem; card titles are at least 1rem, summaries 0.875rem and regular metadata 0.8125rem. Illustration microtype is part of the artwork and does not carry required information. Preserve browser zoom and a readable line measure.
+Share stable buttons, dialogs, feedback and transport primitives; feature modules still own business forms and queries. Use Lucide icons, accessible icon-button names and touch targets of at least 44px. Saved state includes a graphic and readable state rather than color alone.
 
-Use the existing 4/8px rhythm, responsive gutters and 44px minimum touch targets. Align content rather than adding boxes around every group. Keep the default source status to a light row; expanding it is an explicit action. Do not introduce a large empty hero before the feed.
+Cover artwork is an application illustration, distinct from source-paper figures. Actual figures, numbers and experimental claims need sources. Use short diagram labels and explain details in prose. Preserve original titles, English method names and correct capitalization.
 
-On mobile, the sorting control has a fixed 44px icon target with a native select, complete option labels and an accessible current value. Topic labels keep their full width inside the horizontal scroller; the sorting control has its own space.
+Actions without backend support use the shared `FeatureNotice` and display “功能待完善 / Coming soon”. Do not fabricate success, analysis, recommendation scores or saved service configuration. Failures in implemented features retain their real errors and retry actions. Existing locale and theme preferences remain persistent.
 
-## Logo and iconography
+## States and accessibility
 
-The mark uses a complete folded paper page with a neural AI monogram: three connected nodes form A, with a simple I stroke beside it. Keep the continuous paper silhouette recognizable at 24px. Use identical geometry in React `Logo`, `frontend/public/logo.svg` and `frontend/public/favicon.svg`. Blue, white and a pale fold define the mark. Keep chip casings, pins and protruding circuitry out of this design; individual screens use the same mark.
+- Loading, empty, error, success and disabled states have explicit copy. Prevent duplicate asynchronous submissions and retain input after failure. Loading preserves the main layout; empty lists offer useful filter adjustments.
+- Modal dialogs have a title, visible close control, Escape dismissal and focus containment. Restore focus to the opener. Narrow layouts scroll; fixed bars do not obscure text or focused controls. Respect safe areas.
+- All actions support keyboards and visible focus. Expose selected state semantically and explain disabled actions. Check body, button and tag contrast; errors never depend on red alone.
+- Hover, press and dialog entry use brief feedback, following the existing 130/190ms rhythm. Respect `prefers-reduced-motion`; avoid continuous decorative animation.
 
-UI icons use Lucide with consistent stroke weight and explicit accessible names on icon-only actions. Decorative icons beside text are hidden from the accessibility tree. A saved state includes both the filled bookmark and its label/state, not only a color change.
+## Design workflow
 
-## Motion and navigation
+Read this document and the target module AGENTS.md, then relevant installed guidance such as `frontend-design` and `oil-ui`. Inspect representative pages in a real browser across mobile/desktop, Chinese/English and both themes. Ask an independent agent to inspect pages or screenshots and review a primary flow, hierarchy, crowding and overflow; fix observed issues. Record states that could not be inspected truthfully.
 
-`--motion-fast` is 130ms and `--motion-ui` is 190ms. Hover changes color, borders and a small shadow; press adds a 1px downward response. Paper covers do not float on hover. Dialog entry has one short opacity/6px transition. No continuous decorative motion is used.
-
-### Global mobile dock
-
-The shared `useAutoHideNavigation` hook belongs at App level and applies to Discover, Search, Saved, Conferences, My and nested vertical readers/dialogs. Scroll events are observed in document capture phase because nested element scroll events do not bubble.
-
-- Track each vertical container independently and ignore horizontal-only scrollers.
-- After downward travel of 18px below 80px, collapse the dock with a transform. Upward travel of 10px reveals it.
-- At the first 16px, after route/paper changes, and during Tab navigation, show the dock.
-- A visibly keyboard-focused dock control stays visible. Pointer focus from tapping a tab must not prevent the next touch scroll from collapsing it.
-- Hidden navigation uses `inert`, `aria-hidden` and disabled pointer hit testing. Keep the page's bottom space reserved; collapsing must not reflow content.
-- Apply the same direction detection to dialog scrolls. Dialog modality and focus trapping continue to take priority over the background dock.
-
-Respect `prefers-reduced-motion`: state changes still occur, with transitions/animations disabled. Focus rings remain visible. Sticky headers, the dock and dialogs must not obscure the focused control; retain scroll padding and safe-area space.
-
-## Review cycle
-
-Use `frontend-design` for visual decisions, `ui-ux-pro-max` for relevant guidance, and `playwright` for the real-browser check. The focused guidance for this pass covered active-state feedback, reduced motion and focus not obscured. Palette choices follow this project baseline rather than a generic generated palette.
-
-Build, then inspect desktop and small-phone layouts, both themes, English/Chinese, every page's dock behavior, a paper dialog's own scroll, focus/Tab, login, save and source refresh. Record actual checks in the release workflow. Keep API and content behavior separate from visual changes.
-
-References: [GitHub](https://github.com/), [Apple color guidance](https://developer.apple.com/design/human-interface-guidelines/color), [MDN prefers-reduced-motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion).
+References for this iteration: [Awesome DESIGN.md](https://github.com/VoltAgent/awesome-design-md), its [GitHub design analysis](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/github/DESIGN.md) and [getdesign.md](https://getdesign.md/). Adopt clear hierarchy, precise controls and surface relationships; colors, layout and rules are specific to this paper application. This is a design-document reference, not a runtime installation. Upstream files were not copied verbatim. Check each asset/text license before reuse rather than assuming every analysis inherits the catalog license.

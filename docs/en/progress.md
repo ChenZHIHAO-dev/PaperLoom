@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-07. Current milestone: `data01-round1-2026-12-06`; runtime version: `0.1.0`.
+Updated: 2026-12-08. Current milestone: `ui-refresh-2026-12-08`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -100,6 +100,15 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-36 | ☐ | Adapters and extensions | **Partial**: Fixed-source adapters and curated-card entry points exist; general model/parser/strategy contracts remain pending. |
 
 ## Milestone and handoff history
+
+### ui-refresh-2026-12-08 · Frontend layout, theme and interaction refresh
+
+2026-12-08 · Completed · Contributors:  · Source ref: `main`
+
+- Added DESIGN.md and paired frontend design rules for white/neutral light, graphite dark, blue actions and natural Chinese spacing.
+- Moved collection into a sectioned modal, aligned responsive cards, exposed existing server-side any-topic filtering, kept paper identity/close and section navigation visible, and added conference detail dialogs with actual dates and sources.
+- Shared Coming soon feedback covers dedicated reading, intersections, year/venue, quality, CCF and journal-directory entries. Collection backend, personalized ranking and automatic date synchronization are unchanged.
+- Production frontend build, Prettier, 58 catalog/search/account/topic/deadline API regressions, 210 relative documentation links and progress synchronization passed. Real-browser checks covered desktop/390px mobile, bilingual theme states, any-topic filters, modal close and keyboard focus. Independent UI review scored 8/10; panel wording, repeated help, preview weight and mobile excerpt length were revised. No production deployment.
 
 ### data01-round1-2026-12-06 · DATA-01: multi-source continuous collection and publication linkage
 

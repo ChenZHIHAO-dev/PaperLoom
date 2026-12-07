@@ -14,7 +14,7 @@
 | [系统架构](architecture.md) | 当前服务、模块、数据和来源任务 |
 | [技术计划](technical-plan.md) | 数据获取，以及推荐/论文分析两大难点的拆解与参考 |
 | [开发与协作](development.md) | 默认Docker开发、分支、测试、Skills与进度更新 |
-| [界面设计](design.md) | Logo、颜色、字体、动效与手机导航 |
+| [前端设计规范](design.md) | 配色、中英文排版、响应式卡片、弹窗与手机导航；AI入口见 [DESIGN.md](../../DESIGN.md) |
 | [部署与镜像交付](deployment.md) | 服务器目录、Actions/GHCR操作、pull/up、备份与回退 |
 | [开发路线](roadmap.md) | DATA-01→REC-01/ANA-01及后续验收 |
 

@@ -158,6 +158,7 @@ PaperLoom/
   compose.yaml          Production app and separate data volume
   .env.example          Local configuration example
   CONTRIBUTING.md       Contribution/review entry point
+  DESIGN.md             Frontend design-rule entry point
   AGENTS.md             Shared development rules; modules have their own
 ```
 
@@ -173,7 +174,7 @@ Frontend/backend features own their workflows; shared layers hold stable foundat
 | [Deployment and releases](docs/en/deployment.md) | GHCR releases, server layout, updates, backups and rollback |
 | [Progress](docs/en/progress.md) | Implemented scope, pending work and milestone history |
 | [Architecture](docs/en/architecture.md) | Services, modules, data and contracts |
-| [Design](docs/en/design.md) | Visual rules, layout, themes and interaction |
+| [Frontend design](docs/en/design.md) | Color, bilingual type, responsive layouts and dialogs; agent entry: [DESIGN.md](DESIGN.md) |
 | [Requirements](docs/en/requirements.md) | Features and acceptance scope |
 | [Technical plan](docs/en/technical-plan.md) | Acquisition, recommendation and paper analysis |
 | [Roadmap](docs/en/roadmap.md) | Iteration order and acceptance |

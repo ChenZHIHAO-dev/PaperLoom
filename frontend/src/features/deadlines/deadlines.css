@@ -1,193 +1,394 @@
-.conference-notice {
-  display: flex;
-  gap: 13px;
-  background: var(--accent-bg);
-  color: var(--accent);
-  border-radius: 12px;
-  padding: 19px 22px;
-  margin-bottom: 30px;
+.conference-heading {
+  gap: 16px;
 }
-.conference-notice > svg {
-  margin-top: 3px;
-}
-.conference-notice strong {
+.conference-heading-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
   font-size: 0.875rem;
-  font-weight: 600;
 }
-.conference-notice p {
-  font-size: 0.8rem;
-  line-height: 1.8;
-  margin-top: 6px;
+.conference-directory-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.conference-directory-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-alt);
+  border-radius: 10px;
+}
+.conference-directory-tabs button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 7px;
+  font-size: 0.875rem;
+}
+.conference-directory-tabs .selected {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 4px #0000000a;
+}
+.conference-directory-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.conference-directory-controls select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  max-width: 230px;
+}
+.conference-directory-pending {
+  font-size: 0.875rem;
+  color: var(--muted);
+  min-height: 44px;
+  padding: 8px;
 }
 .conference-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 23px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
 }
 .conference-card {
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 15px;
-  overflow: hidden;
+  border-radius: 16px;
   background: var(--surface);
+  overflow: hidden;
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
-.conference-monogram {
-  height: 105px;
-  background: var(--surface-alt);
+.conference-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 5px 20px #00000008;
+}
+.conference-card-open {
+  padding: 24px 24px 0;
   display: flex;
-  align-items: center;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  width: 100%;
+  color: var(--text);
+}
+.conference-card-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.conference-card-top {
+  display: flex;
   justify-content: space-between;
-  padding: 24px;
-  color: var(--accent);
-  font-size: 1.5rem;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-}
-.conference-monogram > span {
-  font-size: 2.5rem;
-  font-weight: 300;
-  opacity: 0.3;
-}
-.conference-content {
-  padding: 22px;
-}
-.conference-content h2 {
-  font-size: 1rem;
-  line-height: 1.6;
-  margin-top: 8px;
-}
-.deadline-state {
-  display: flex;
-  gap: 7px;
+  gap: 12px;
   align-items: center;
-  font-size: 0.75rem;
+}
+.conference-field,
+.conference-year {
+  font-size: 0.8125rem;
+  line-height: 1.6;
   color: var(--muted);
-  margin: 17px 0 10px;
 }
-.conference-content .text-link {
-  font-size: 0.75rem;
+.conference-year {
+  font-variant-numeric: tabular-nums;
 }
-@media (max-width: 1150px) {
-  .conference-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-@media (max-width: 760px) {
-  .conference-notice {
-    padding: 15px 17px;
-    gap: 9px;
-  }
-  .conference-notice strong {
-    font-size: 0.8125rem;
-  }
-  .conference-notice p {
-    font-size: 0.75rem;
-  }
-  .conference-grid {
-    grid-template-columns: 1fr;
-  }
-  .conference-monogram {
-    height: 95px;
-  }
-  .conference-content {
-    padding: 20px;
-  }
-}
-
-.conference-monogram > span {
-  font-size: 1.4rem;
-  opacity: 1;
+.conference-card h2 {
+  font-size: 1.65rem;
+  line-height: 1.3;
   font-weight: 650;
-}
-.conference-monogram > small {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--muted);
+  letter-spacing: -0.025em;
+  margin: 18px 0 8px;
+  overflow-wrap: anywhere;
 }
 .conference-location {
   display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.conference-location svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.conference-dates {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-top: 5px;
+  margin-bottom: 20px;
+}
+.conference-card-deadline {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+}
+.conference-card-deadline > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.conference-card-deadline > strong {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.conference-card-deadline > small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.conference-view-details {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 0;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--accent);
+  margin-right: 70px;
+}
+.conference-card-source {
+  position: absolute;
+  bottom: 4px;
+  right: 24px;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
   font-size: 0.8125rem;
   color: var(--muted);
-  margin-top: 12px;
-  line-height: 1.7;
+  min-height: 44px;
 }
-.conference-dates {
-  font-size: 0.8125rem;
+.conference-card-source:hover {
+  color: var(--accent);
+}
+.conference-dialog {
+  width: min(680px, 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.conference-dialog-header {
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 70px;
+  padding: 18px 70px 18px 28px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.conference-dialog-header svg {
+  flex-shrink: 0;
   color: var(--muted);
-  margin-top: 6px;
 }
-.deadline-events {
-  margin: 17px 0 10px;
+.conference-dialog-header span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conference-dialog .dialog-close {
+  top: 13px;
+  right: 16px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.conference-detail-body {
+  padding: 28px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 16px;
+}
+.conference-detail-identity h2 {
+  font-size: 1.8rem;
+  line-height: 1.4;
+  margin: 8px 0 10px;
+  letter-spacing: -0.025em;
+}
+.conference-detail-identity p {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.conference-facts {
+  margin: 26px 0;
+  display: grid;
+  gap: 16px;
+}
+.conference-facts > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 16px;
+}
+.conference-facts dt {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+.conference-facts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.conference-detail-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.9;
+  margin: 20px 0;
+}
+.conference-deadlines {
+  margin-top: 28px;
+}
+.conference-deadlines > h3 {
+  font-size: 1.125rem;
+  line-height: 1.6;
+  margin-bottom: 7px;
+}
+.conference-timezone-hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+.deadline-track + .deadline-track {
+  margin-top: 24px;
+}
+.deadline-track h4 {
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  margin: 12px 0 10px;
 }
 .deadline-event {
+  padding: 16px 0;
   border-top: 1px solid var(--line);
-  padding: 12px 0;
 }
 .deadline-event-label {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.6;
+  gap: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.7;
 }
 .deadline-event-label > span:last-child {
   color: var(--muted);
-  font-size: 0.6875rem;
-  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+.deadline-event-label > span.deadline-next {
+  color: var(--accent);
 }
 .deadline-event > a {
   display: inline-flex;
-  gap: 6px;
   align-items: center;
-  min-height: 30px;
-  font-size: 0.875rem;
+  gap: 7px;
   font-weight: 550;
-  margin-top: 3px;
+  font-size: 1rem;
+  min-height: 44px;
+  line-height: 1.6;
 }
 .deadline-event > a:hover {
   text-decoration: underline;
 }
 .deadline-event > small {
   display: block;
-  font-size: 0.6875rem;
   color: var(--muted);
-  line-height: 1.6;
+  font-size: 0.8125rem;
+  line-height: 1.7;
 }
 .deadline-event.past > a {
   color: var(--muted);
 }
 .deadline-state {
-  line-height: 1.8;
+  display: flex;
   align-items: flex-start;
-}
-
-.deadline-track + .deadline-track {
-  margin-top: 15px;
-}
-.deadline-track h3 {
-  font-size: 0.75rem;
-  font-weight: 600;
-  margin: 12px 0 6px;
-  color: var(--muted);
-}
-.conference-eligibility {
-  font-size: 0.75rem;
+  gap: 8px;
+  font-size: 0.9375rem;
   color: var(--muted);
   line-height: 1.8;
-  margin: 8px 0 11px;
 }
-
-.conference-monogram {
-  background: var(--art-blue-bg);
-  color: var(--art-blue-ink);
+.deadline-state svg {
+  flex-shrink: 0;
+  margin-top: 5px;
 }
-.conference-card:nth-child(3n + 2) .conference-monogram {
-  background: var(--art-purple-bg);
-  color: var(--art-purple-ink);
+.conference-official {
+  margin-top: 24px;
+  min-height: 44px;
 }
-.conference-card:nth-child(3n) .conference-monogram {
-  background: var(--art-cyan-bg);
-  color: var(--art-cyan-ink);
+@media (max-width: 1150px) {
+  .conference-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .conference-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .conference-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .conference-card-open {
+    padding: 20px 20px 0;
+  }
+  .conference-card-source {
+    right: 20px;
+  }
+  .conference-card h2 {
+    margin-top: 13px;
+  }
+  .conference-dialog-header {
+    padding-left: 20px;
+  }
+  .conference-detail-body {
+    padding: 22px 20px;
+  }
+  .conference-facts > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .conference-detail-identity h2 {
+    font-size: 1.55rem;
+  }
+  .conference-directory-controls {
+    gap: 8px;
+  }
+  .conference-directory-controls label {
+    width: 100%;
+  }
+  .conference-directory-controls select {
+    flex: 1;
+    max-width: none;
+  }
 }

@@ -8,6 +8,7 @@
 - Use `frontend-design`, `ui-ux-pro-max` and `playwright` for the design/inspection cycle described in `docs/en/development.md`.
 
 - Keep source counters and refresh status compact on the default view. Full channels, warnings and seed/import breakdown belong in the accessible disclosure, without hiding failures after an update.
+- The source disclosure opens a modal with source/scope/automation/activity panels. Drafts survive panel switches; active collection continues independently of dialog closure. Topic multiselect uses the existing server-side OR filter before pagination. Unsupported intersections, venue/year and quality filters use shared FeatureNotice without changing active filters. Label the existing recommended API ordering as Catalog order, not a quality ranking.
 - Own the administrator ingestion-range form and resumable-job presentation. Keep frozen job ranges distinct from editable next-run settings, distinguish fetched/new/updated/unchanged/filtered records, and never present a paused or degraded task as complete.
 - Use the public source refresh/resume API; show permission, validation, cooldown and failure states. Clear pending UI and stale responses when identity changes. Keep source configuration and detailed progress inside the disclosure.
 

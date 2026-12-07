@@ -7,6 +7,7 @@ import {
   FileText,
   NotebookPen,
   Quote,
+  BookOpen,
 } from "lucide-react";
 import type { Paper } from "../../shared/types";
 import { usePreferences } from "../settings/preferences";
@@ -15,6 +16,7 @@ import { Dialog } from "../../shared/Dialog";
 import { Failure, Loading } from "../../shared/State";
 import { PublicationInfo } from "../../shared/PublicationInfo";
 import { loadPaper, saveNote } from "./api";
+import { useFeatureNotice } from "../../shared/FeatureNotice";
 export function PaperDetail({
   id,
   onClose,
@@ -28,6 +30,7 @@ export function PaperDetail({
 }) {
   const { locale, tr } = usePreferences();
   const { user, openLogin } = useAuth();
+  const notifyPending = useFeatureNotice();
   const [paper, setPaper] = useState<Paper | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -93,6 +96,16 @@ export function PaperDetail({
       label={tr("论文详情", "Paper details")}
       className="paper-dialog"
     >
+      <div className="paper-topbar">
+        <FileText size={18} aria-hidden="true" />
+        <span title={paper?.title}>
+          {paper
+            ? locale === "zh"
+              ? paper.title_zh || paper.title
+              : paper.title
+            : tr("论文详情", "Paper details")}
+        </span>
+      </div>
       {error ? (
         <Failure
           label={tr("论文暂时无法打开。", "This paper could not be opened.")}
@@ -131,8 +144,12 @@ export function PaperDetail({
             </p>
             <PublicationInfo paper={paper} />
             <div className="detail-actions">
+              <button className="button primary" onClick={notifyPending}>
+                <BookOpen size={17} />
+                {tr("进入阅读", "Open reader")}
+              </button>
               <button
-                className={`button ${paper.saved ? "secondary is-saved" : "primary"}`}
+                className={`button secondary ${paper.saved ? "is-saved" : ""}`}
                 onClick={bookmark}
               >
                 <Bookmark

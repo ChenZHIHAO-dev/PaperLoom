@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07",
-  "current_milestone": "data01-round1-2026-12-06",
+  "updated_at": "2026-12-08",
+  "current_milestone": "ui-refresh-2026-12-08",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -898,6 +898,31 @@
           "An isolated real UI verified enabling publication checks while collection remained off, disabling despite retained zero-day/empty-source drafts, saving fourteen days across reload without changing either switch, then restoring seven. Chinese/English, light/dark, 390px mobile without horizontal overflow and hidden controls after logout passed with no browser errors; the UI service used synthetic data and disabled upstream calls.",
           "Integrated into the original Docker hot-reload tree: 300 papers, all 90 verification evidence records and 54 reliable links retained; 36 pending deadlines moved to seven days after their last checks. Papers, accounts/sessions/library/preferences, collection schedule/jobs, source counts, identity aliases/native bibliographies and provider cooldowns matched the consistent pre-migration backup table-for-table. Collection and automatic publication verification both remain disabled.",
           "2026-12-07 PR review fixes: require compatible author names/initials and reject explicit conflicts; validate backup content for deleted bibliographic/dependent rows under a write lock, encode file URIs and close snapshot connections. Added 14 regressions; 401 backend tests and production frontend build passed. No production deployment."
+        ]
+      }
+    },
+    {
+      "id": "ui-refresh-2026-12-08",
+      "date": "2026-12-08",
+      "status": "completed",
+      "source_ref": "main",
+      "contributors": [],
+      "title": {
+        "zh-CN": "前端布局、主题与交互重整",
+        "en": "Frontend layout, theme and interaction refresh"
+      },
+      "changes": {
+        "zh-CN": [
+          "建立DESIGN.md与双语前端设计规范；统一白/中性灰浅色、石墨灰深色、蓝色操作与自然中文间距。",
+          "来源与采集改为分区弹窗；对齐响应式卡片，增加服务端任一方向多选；论文详情固定题名、关闭与分区导航；会期卡片打开真实日期与来源详情。",
+          "共享功能待完善提示保留独立阅读、交集、年份/发表场所、质量、CCF和期刊目录入口；未改采集后端、未接入个性化推荐或自动日期同步。",
+          "前端生产构建、Prettier、58项目录/搜索/账户/方向/会期接口回归、210个文档相对链接及进度同步通过。真实浏览器检查桌面/390px手机、中英深浅状态、任一方向筛选、弹窗关闭与键盘焦点；独立UI审查8/10，已修正分区文案、重复说明、预览权重与手机摘要长度。未进行生产部署。"
+        ],
+        "en": [
+          "Added DESIGN.md and paired frontend design rules for white/neutral light, graphite dark, blue actions and natural Chinese spacing.",
+          "Moved collection into a sectioned modal, aligned responsive cards, exposed existing server-side any-topic filtering, kept paper identity/close and section navigation visible, and added conference detail dialogs with actual dates and sources.",
+          "Shared Coming soon feedback covers dedicated reading, intersections, year/venue, quality, CCF and journal-directory entries. Collection backend, personalized ranking and automatic date synchronization are unchanged.",
+          "Production frontend build, Prettier, 58 catalog/search/account/topic/deadline API regressions, 210 relative documentation links and progress synchronization passed. Real-browser checks covered desktop/390px mobile, bilingual theme states, any-topic filters, modal close and keyboard focus. Independent UI review scored 8/10; panel wording, repeated help, preview weight and mobile excerpt length were revised. No production deployment."
         ]
       }
     }

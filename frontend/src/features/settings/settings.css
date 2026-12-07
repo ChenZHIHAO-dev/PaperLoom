@@ -79,11 +79,11 @@
   background: #cedfe9;
 }
 .preview-dark {
-  background: #151b26;
+  background: #0d1117;
   border-color: #3b3b3b;
 }
 .preview-dark:before {
-  background: #1d2533;
+  background: #161b22;
   border-color: #3b3b3b;
 }
 .preview-dark:after {
@@ -99,7 +99,7 @@
   background: #345768;
 }
 .preview-system {
-  background: linear-gradient(90deg, #f5f7fb 50%, #151b26 50%);
+  background: linear-gradient(90deg, #f5f7fb 50%, #0d1117 50%);
 }
 .preview-system i:nth-child(3) {
   background: #345768;
@@ -264,4 +264,29 @@
 }
 .theme-option:hover {
   box-shadow: 0 3px 12px var(--focus-wash);
+}
+
+.settings-layout {
+  max-width: 900px;
+}
+.settings-title p {
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+.settings-section {
+  padding: 28px 0;
+}
+.theme-option {
+  border-radius: 10px;
+}
+.theme-option.selected {
+  background: var(--accent-bg);
+}
+.interest-options button,
+.language-options button {
+  font-size: 0.9375rem;
+  min-height: 44px;
+}
+.profile-summary {
+  background: var(--surface-alt);
 }

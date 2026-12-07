@@ -1,10 +1,10 @@
 const labels: Record<string, [string, string]> = {
   attention: ["Attention", "Transformer architecture"],
   cache: ["KV Cache", "Memory management"],
-  moe: ["Mixture of Experts", "Sparse expert computation"],
+  moe: ["MoE", "Sparse expert computation"],
   routing: ["Routing", "Token dispatch and combine"],
   serving: ["LLM Serving", "Inference scheduling"],
-  speculative: ["Speculative Decoding", "Draft and verification"],
+  speculative: ["Spec. Decoding", "Draft and verification"],
   quantization: ["Quantization", "Low-bit model representation"],
   rl: ["Learning", "Policy optimization"],
 };
@@ -28,7 +28,55 @@ export function PaperCover({
       <h3>{label[0]}</h3>
       <p>{label[1]}</p>
       <svg className="cover-art" viewBox="0 0 320 146" aria-hidden="true">
-        {style === "moe" || style === "routing" ? (
+        {style === "routing" ? (
+          <>
+            {[0, 1, 2, 3].map((i) => (
+              <rect
+                key={i}
+                x={26 + i * 20}
+                y={62}
+                width="12"
+                height="12"
+                rx="2"
+                fill="currentColor"
+                opacity=".7"
+              />
+            ))}
+            <path
+              d="M110 68h38M148 68l56-34M148 68l56 34"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              opacity=".45"
+            />
+            {[26, 88].map((y) => (
+              <g key={y}>
+                <rect
+                  x="206"
+                  y={y}
+                  width="82"
+                  height="34"
+                  rx="6"
+                  fill="none"
+                  stroke="currentColor"
+                  opacity=".5"
+                />
+                {[0, 1, 2].map((i) => (
+                  <rect
+                    key={i}
+                    x={218 + i * 19}
+                    y={y + 10}
+                    width="11"
+                    height="11"
+                    rx="2"
+                    fill="currentColor"
+                    opacity=".55"
+                  />
+                ))}
+              </g>
+            ))}
+          </>
+        ) : style === "moe" ? (
           <>
             <path
               d="M48 73H112M112 73l62-42M112 73h62M112 73l62 42M210 31l62 42M210 73h62M210 115l62-42"

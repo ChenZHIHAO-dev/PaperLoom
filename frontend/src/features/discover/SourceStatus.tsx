@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Database, RefreshCw, ChevronDown } from "lucide-react";
+import { Database, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { Dialog } from "../../shared/Dialog";
+import "./source-dialog.css";
 import { useAuth } from "../auth/AuthProvider";
 import { usePreferences } from "../settings/preferences";
 import { ApiError } from "../../shared/api";
@@ -370,7 +372,9 @@ function CollectionAutomation({
       wasBackfilling.current = publication.value.running;
       setPublications(publication.value);
       if (publication.value.schedule && !publicationRetryDirty.current)
-        setPublicationRetryDays(String(publication.value.schedule.retry_interval_days));
+        setPublicationRetryDays(
+          String(publication.value.schedule.retry_interval_days),
+        );
     }
   }, []);
 
@@ -402,17 +406,36 @@ function CollectionAutomation({
     return topic ? (locale === "zh" ? topic.label_zh : topic.label_en) : id;
   }
 
-  async function perform(action: "save" | "toggle" | "run" | "publications" | "publication-toggle" | "publication-save") {
-    const collectionAction = action === "save" || action === "toggle" || action === "run";
-    const publicationScheduleAction = action === "publication-toggle" || action === "publication-save";
+  async function perform(
+    action:
+      | "save"
+      | "toggle"
+      | "run"
+      | "publications"
+      | "publication-toggle"
+      | "publication-save",
+  ) {
+    const collectionAction =
+      action === "save" || action === "toggle" || action === "run";
+    const publicationScheduleAction =
+      action === "publication-toggle" || action === "publication-save";
     if (
       pendingAction.current ||
       (collectionAction && !schedule) ||
       (publicationScheduleAction && !publications?.schedule)
-    ) return;
+    )
+      return;
     const retryDays = Number(publicationRetryDays);
-    if (action === "publication-save" && (!Number.isInteger(retryDays) || retryDays < 1 || retryDays > 365)) {
-      setPublicationIntervalError(tr("复查间隔需为1至365之间的整数天。", "Use a whole-day retry interval from 1 to 365."));
+    if (
+      action === "publication-save" &&
+      (!Number.isInteger(retryDays) || retryDays < 1 || retryDays > 365)
+    ) {
+      setPublicationIntervalError(
+        tr(
+          "复查间隔需为1至365之间的整数天。",
+          "Use a whole-day retry interval from 1 to 365.",
+        ),
+      );
       return;
     }
     if (action === "save" && !draftConfig.sources.length) {
@@ -424,8 +447,8 @@ function CollectionAutomation({
     if (action === "save" && !draftConfig.research_topics?.length) {
       setError(
         tr(
-          "请先在下方配置中选择至少一个采集方向。",
-          "Select at least one collection direction in the scope below.",
+          "请先在“采集范围”中选择至少一个方向。",
+          "Select at least one direction in the Scope panel.",
         ),
       );
       return;
@@ -467,8 +490,8 @@ function CollectionAutomation({
         setIntervalMinutes(result.interval_minutes);
         setMessage(
           tr(
-            "采集间隔和下方范围已保存；使用滚动增量，不固定开始／结束日期，定时开关保持原设置。",
-            "Saved the interval and scope below as rolling increments without fixed start or end dates. The schedule switch is unchanged.",
+            "采集间隔与范围已保存为滚动增量，不固定日期；定时开关保持原设置。",
+            "Saved the interval and scope as rolling increments without fixed dates. The schedule switch is unchanged.",
           ),
         );
       } else if (action === "toggle") {
@@ -478,18 +501,22 @@ function CollectionAutomation({
         setMessage(
           result.enabled
             ? tr(
-                "已开启定时采集，使用已保存的范围和间隔；下方草稿保持不变。",
-                "Scheduled collection is enabled using the saved scope and interval. The draft below is unchanged.",
+                "已开启定时采集，使用已保存的范围和间隔；草稿保持不变。",
+                "Scheduled collection is enabled using the saved scope and interval. The draft is unchanged.",
               )
             : tr(
-                "已关闭定时采集，后续不再自动启动批次；当前批次会继续完成。已保存配置和下方草稿保持不变。",
-                "Scheduled collection is disabled. No further automatic batches will start; the current batch will finish. The saved configuration and draft below are unchanged.",
+                "已关闭定时采集，当前批次会继续完成；已保存配置和草稿保持不变。",
+                "Scheduled collection is disabled; the current batch will finish. Saved settings and the draft are unchanged.",
               ),
         );
       } else if (action === "publication-toggle") {
-        const result = await togglePublicationVerification(!publications!.schedule!.enabled);
+        const result = await togglePublicationVerification(
+          !publications!.schedule!.enabled,
+        );
         if (!live.current) return;
-        setPublications((value) => value ? { ...value, schedule: result } : value);
+        setPublications((value) =>
+          value ? { ...value, schedule: result } : value,
+        );
         setMessage(
           result.enabled
             ? tr(
@@ -507,11 +534,15 @@ function CollectionAutomation({
         publicationRetryDirty.current = false;
         setPublicationIntervalError("");
         setPublicationRetryDays(String(result.retry_interval_days));
-        setPublications((value) => value ? { ...value, schedule: result } : value);
-        setMessage(tr(
-          `未解决记录的复查间隔已保存为${result.retry_interval_days}天，自动发表核验开关保持原设置。`,
-          `Saved a ${result.retry_interval_days}-day retry interval for unresolved records. The automatic verification switch is unchanged.`,
-        ));
+        setPublications((value) =>
+          value ? { ...value, schedule: result } : value,
+        );
+        setMessage(
+          tr(
+            `未解决记录的复查间隔已保存为${result.retry_interval_days}天，自动发表核验开关保持原设置。`,
+            `Saved a ${result.retry_interval_days}-day retry interval for unresolved records. The automatic verification switch is unchanged.`,
+          ),
+        );
       } else if (action === "run") {
         await runCollectionSchedule();
         if (!live.current) return;
@@ -556,30 +587,30 @@ function CollectionAutomation({
                 "未能确认自动发表核验开关状态，请刷新状态后重试。",
                 "Could not confirm the automatic publication verification switch. Refresh its status and retry.",
               )
-          : action === "publication-save"
-            ? tr(
-                "复查间隔未能保存，请检查天数或刷新状态后重试。",
-                "The retry interval could not be saved. Check the number of days or refresh status and retry.",
-              )
-          : action === "toggle"
-            ? tr(
-                "未能确认定时开关状态，请刷新状态后重试。",
-                "Could not confirm the schedule switch state. Refresh its status and retry.",
-              )
-            : e instanceof ApiError && e.status === 422
+            : action === "publication-save"
               ? tr(
-                  "设置无效，请检查来源、方向和采集间隔。",
-                  "Invalid settings. Check sources, directions and the interval.",
+                  "复查间隔未能保存，请检查天数或刷新状态后重试。",
+                  "The retry interval could not be saved. Check the number of days or refresh status and retry.",
                 )
-              : e instanceof ApiError && e.status === 409
+              : action === "toggle"
                 ? tr(
-                    "已有任务运行，请等待完成后重试。",
-                    "A job is already active. Retry after it finishes.",
+                    "未能确认定时开关状态，请刷新状态后重试。",
+                    "Could not confirm the schedule switch state. Refresh its status and retry.",
                   )
-                : tr(
-                    "操作未完成，请刷新状态后重试。",
-                    "The operation did not finish. Refresh the status and retry.",
-                  ),
+                : e instanceof ApiError && e.status === 422
+                  ? tr(
+                      "设置无效，请检查来源、方向和采集间隔。",
+                      "Invalid settings. Check sources, directions and the interval.",
+                    )
+                  : e instanceof ApiError && e.status === 409
+                    ? tr(
+                        "已有任务运行，请等待完成后重试。",
+                        "A job is already active. Retry after it finishes.",
+                      )
+                    : tr(
+                        "操作未完成，请刷新状态后重试。",
+                        "The operation did not finish. Refresh the status and retry.",
+                      ),
       );
     } finally {
       pendingAction.current = false;
@@ -640,8 +671,8 @@ function CollectionAutomation({
           </div>
           <p className="ingestion-help" id={scheduleHelpId}>
             {tr(
-              "开关立即控制已保存的计划，不会保存下方草稿。关闭后，当前批次完成，后续不再自动启动批次。定时采集需要后端容器持续运行；“立即运行已保存配置”可独立使用，不会改变开关。",
-              "The switch applies immediately to the saved schedule without saving the draft below. Turning it off lets the current batch finish and prevents further automatic batches. The backend container must keep running. “Run saved configuration now” works independently and does not change the switch.",
+              "开关立即生效，不保存草稿。关闭后，当前批次完成，后续批次停止。后端容器需持续运行。",
+              "The switch applies immediately without saving drafts. Turning it off lets the current batch finish and stops future batches. The backend container must remain running.",
             )}
           </p>
           <dl className="automation-times">
@@ -704,8 +735,8 @@ function CollectionAutomation({
       </div>
       <p className="ingestion-help">
         {tr(
-          "保存会使用下方“配置采集范围”的来源、方向和预算，并改为滚动增量，不保留手动日期。任务自动续跑未完成范围；发表信息核验由下方的独立开关控制。后端容器需持续运行。",
-          "Saving uses the sources, directions and budget in “Collection scope” below, converted to rolling increments without fixed dates. Unfinished scopes resume automatically. Publication verification uses its separate switch below. The backend container must keep running.",
+          "保存使用“采集范围”分区中的来源、方向和预算，改为滚动增量，不保留手动日期。未完成范围自动续跑；发表核验由独立开关控制。",
+          "Saving uses the sources, directions and budget in the Scope panel as rolling increments without fixed dates. Unfinished scopes resume automatically. Publication verification has its own switch.",
         )}
       </p>
       <div className="automation-actions">
@@ -717,7 +748,7 @@ function CollectionAutomation({
         >
           {busy === "save"
             ? tr("保存中…", "Saving…")
-            : tr("保存间隔与下方范围", "Save interval and scope below")}
+            : tr("保存间隔与采集范围", "Save interval and scope")}
         </button>
         <button
           className="text-button"
@@ -728,8 +759,8 @@ function CollectionAutomation({
               onLoadConfig(schedule.config);
               setMessage(
                 tr(
-                  "已载入保存的范围，可在下方查看或修改。",
-                  "Loaded the saved scope for review or editing below.",
+                  "已载入保存的范围，可在“采集范围”页查看或修改。",
+                  "Loaded the saved scope. Review or edit it in Scope.",
                 ),
               );
             }
@@ -757,15 +788,30 @@ function CollectionAutomation({
               <strong>
                 {publicationSchedule
                   ? publicationSchedule.enabled
-                    ? tr("自动发表核验：已开启", "Automatic publication verification: enabled")
-                    : tr("自动发表核验：已关闭", "Automatic publication verification: disabled")
+                    ? tr(
+                        "自动发表核验：已开启",
+                        "Automatic publication verification: enabled",
+                      )
+                    : tr(
+                        "自动发表核验：已关闭",
+                        "Automatic publication verification: disabled",
+                      )
                   : publications
-                    ? tr("自动发表核验设置暂不可用", "Automatic verification settings unavailable")
-                    : tr("读取自动发表核验设置…", "Loading automatic verification settings…")}
+                    ? tr(
+                        "自动发表核验设置暂不可用",
+                        "Automatic verification settings unavailable",
+                      )
+                    : tr(
+                        "读取自动发表核验设置…",
+                        "Loading automatic verification settings…",
+                      )}
               </strong>
               {publications?.running && (
                 <span className="automation-running">
-                  {tr("当前核验批次正在执行", "Current verification batch is running")}
+                  {tr(
+                    "当前核验批次正在执行",
+                    "Current verification batch is running",
+                  )}
                 </span>
               )}
             </p>
@@ -788,7 +834,9 @@ function CollectionAutomation({
           </div>
           <dl className="automation-times">
             <div>
-              <dt>{tr("下次自动核验最早时间", "Next automatic eligibility")}</dt>
+              <dt>
+                {tr("下次自动核验最早时间", "Next automatic eligibility")}
+              </dt>
               <dd>
                 {publicationSchedule?.enabled
                   ? publicationSchedule.next_check_at
@@ -800,7 +848,10 @@ function CollectionAutomation({
           </dl>
           <div className="automation-settings publication-interval-actions">
             <label className="automation-interval">
-              {tr("未解决记录复查间隔（天）", "Unresolved retry interval (days)")}
+              {tr(
+                "未解决记录复查间隔（天）",
+                "Unresolved retry interval (days)",
+              )}
               <input
                 type="number"
                 min={1}
@@ -829,7 +880,11 @@ function CollectionAutomation({
             </button>
           </div>
           {publicationIntervalError && (
-            <p className="source-message" role="alert" id={publicationIntervalErrorId}>
+            <p
+              className="source-message"
+              role="alert"
+              id={publicationIntervalErrorId}
+            >
               {publicationIntervalError}
             </p>
           )}
@@ -921,6 +976,8 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const closeSources = useCallback(() => setExpanded(false), []);
+  const [panel, setPanel] = useState("sources");
   const [draftError, setDraftError] = useState("");
   const [config, setConfig] = useState<IngestionConfig>(defaults);
   const [keywords, setKeywords] = useState("");
@@ -976,6 +1033,7 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
   useEffect(() => {
     setError("");
     setMessage("");
+    setPanel("sources");
     setPending(false);
     void read();
     return () => {
@@ -1169,40 +1227,14 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
       <div className="source-status-actions">
         <button
           className="source-disclosure"
+          aria-haspopup="dialog"
           aria-expanded={expanded}
-          aria-controls={detailId}
-          onClick={() => setExpanded(!expanded)}
+          aria-controls={expanded ? detailId : undefined}
+          onClick={() => setExpanded(true)}
         >
+          <SlidersHorizontal size={16} aria-hidden="true" />
           {tr("来源与采集", "Sources & collection")}
-          <ChevronDown size={14} />
         </button>
-        {admin && (
-          <button
-            className="source-refresh"
-            disabled={pending || active}
-            title={
-              canResume
-                ? tr(
-                    "继续原任务的来源和研究方向，保留已有断点。",
-                    "Resume the original sources and directions from saved checkpoints.",
-                  )
-                : tr(
-                    "使用服务器已保存的统一采集配置。",
-                    "Use the unified collection scope saved on the server.",
-                  )
-            }
-            onClick={() => void update(canResume)}
-          >
-            <RefreshCw size={14} className={active ? "spin" : ""} />
-            <span>
-              {pending || active
-                ? tr("采集中…", "Collecting…")
-                : canResume
-                  ? tr("继续任务", "Continue job")
-                  : tr("按已保存配置更新", "Refresh saved scope")}
-            </span>
-          </button>
-        )}
       </div>
       {(error || unavailable) && (
         <p className="source-message" role="alert">
@@ -1238,433 +1270,562 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
         </p>
       )}
       {expanded && (
-        <div id={detailId} className="source-expanded">
-          <p>
-            {tr(
-              `来源接入 ${data.live_records} 篇，初始样例 ${data.seed_records} 篇。`,
-              `${data.live_records} imported papers and ${data.seed_records} initial sample records.`,
-            )}
-          </p>
-          <p>
-            {tr(
-              "顶部“已入库”是当前论文数量。同一论文可对应多个采集来源，各来源条数可能重叠。",
-              "The headline paper count describes the current catalog. A paper may have multiple acquisition sources, so individual source counts can overlap.",
-            )}
-          </p>
-          {data.sources.map((source) => (
-            <a
-              className="source-row"
-              key={source.id}
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
+        <Dialog
+          onClose={closeSources}
+          label={tr("来源与采集", "Sources & collection")}
+          className="source-dialog"
+        >
+          <header className="source-dialog-header">
+            <h2>{tr("来源与采集", "Sources & collection")}</h2>
+            <p>
+              {tr(
+                "管理论文来源、采集范围和运行记录。",
+                "Manage paper sources, collection scope and activity.",
+              )}
+            </p>
+            <nav
+              className="source-dialog-tabs"
+              aria-label={tr("采集设置分区", "Collection sections")}
             >
-              <strong>{source.name}</strong>
+              {[
+                ["sources", tr("数据来源", "Sources")],
+                ...(admin
+                  ? [
+                      ["scope", tr("采集范围", "Scope")],
+                      ["automation", tr("计划与核验", "Automation")],
+                    ]
+                  : []),
+                ["activity", tr("运行记录", "Activity")],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  aria-pressed={panel === key}
+                  onClick={() => setPanel(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </header>
+          <div id={detailId} className="source-expanded source-dialog-body">
+            <div className="source-dialog-overview">
               <span>
-                {source.status === "running"
-                  ? tr("采集中", "Collecting")
-                  : source.status === "error"
-                    ? tr("最近采集失败", "Last attempt failed")
-                    : source.status === "degraded"
-                      ? tr("降级结果", "Degraded result")
-                      : !source.enabled
-                        ? tr("需要配置", "Setup required")
-                        : stamp(source.last_sync)}
+                <strong>{data.total_records}</strong> {tr("篇论文", "papers")}
               </span>
               <span>
-                {source.records} {tr("条", "records")}
+                {data.sources.length} {tr("个来源", "sources")}
               </span>
-              {(source.channel || source.warning) && (
-                <span className="source-channel">
-                  {source.channel}
-                  {source.warning ? ` · ${source.warning}` : ""}
-                </span>
-              )}
-            </a>
-          ))}
-          {admin && (
-            <CollectionAutomation
-              key={user?.id}
-              draftConfig={{
-                ...collectionScope(config),
-                keywords: terms(keywords),
-                exclude_keywords: terms(excluded),
-              }}
-              topics={topics}
-              sources={data.sources}
-              onLoadConfig={(value) => {
-                setConfig(collectionScope(value));
-                setKeywords(value.keywords.join(", "));
-                setExcluded(value.exclude_keywords.join(", "));
-              }}
-              onChanged={() => {
-                void read();
-                onUpdated();
-              }}
-            />
-          )}
-          {job && (
-            <div className="ingestion-result">
-              <h2>
-                {job.status === "archived"
-                  ? tr("已归档采集任务", "Archived collection job")
-                  : tr("最近采集任务", "Latest collection job")}
-              </h2>
-              <p>
-                {jobStatus} · {stamp(job.started_at)}
-              </p>
-              <p className="ingestion-help">
-                {job.status === "archived"
-                  ? tr(
-                      "该任务已归档，不能继续；以下是归档前的历史累计统计。当前保留的论文数量以上方“已入库”为准。",
-                      "This job is archived and cannot resume. The counters below are historical totals from before archival; use the headline count for papers currently retained.",
-                    )
-                  : tr(
-                      "任务计数记录执行时的累计结果，不等于当前库内论文数量；当前数量以上方“已入库”为准。",
-                      "Job counters describe cumulative execution results, not the current catalog size. Use the headline count for papers currently retained.",
-                    )}
-              </p>
-              {!job.config && (
-                <p className="ingestion-help">
-                  {tr(
-                    `旧版任务记录接收 ${job.imported} 条（含已有记录更新），未记录新增等分类统计。`,
-                    `This legacy job accepted ${job.imported} records, including existing updates; classified counts were not recorded.`,
-                  )}
-                </p>
-              )}
-              {job.window_start && (
-                <p>
-                  {tr("任务时间窗", "Job window")}: {stamp(job.window_start)} —{" "}
-                  {stamp(job.window_end)}
-                </p>
-              )}
-              {job.config && (
-                <p>
-                  {tr("来源", "Sources")}:{" "}
-                  {job.config.sources
-                    .map(
-                      (id) => data.sources.find((s) => s.id === id)?.name || id,
-                    )
-                    .join(", ")}{" "}
-                  · {tr("模式", "Mode")}:{" "}
-                  {job.config.mode === "backfill"
-                    ? tr("历史补采", "Backfill")
-                    : tr("增量采集", "Incremental")}
-                </p>
-              )}
-              {!!job.config?.research_topics?.length && (
-                <p>
-                  {tr("采集方向", "Collection directions")}:{" "}
-                  {expandTopicIds(job.config.research_topics)
-                    .map((id) => {
-                      const topic = topics.find((value) => value.id === id);
-                      return topic
-                        ? locale === "zh"
-                          ? topic.label_zh
-                          : topic.label_en
-                        : id;
-                    })
-                    .join(", ")}
-                </p>
-              )}
-              <dl className="ingestion-counts">
-                {counts.map(([zh, en, count]) => (
-                  <div key={en}>
-                    <dt>{tr(zh, en)}</dt>
-                    <dd>{count}</dd>
-                  </div>
-                ))}
-              </dl>
-              {job.checkpoints &&
-                Object.entries(job.checkpoints).map(([id, cp]) => (
-                  <p className="ingestion-checkpoint" key={id}>
-                    {data.sources.find((s) => s.id === id)?.name || id}:{" "}
-                    {tr(
-                      `已处理 ${cp.offset} 条 / ${cp.pages ?? "—"} 批`,
-                      `${cp.offset} records / ${cp.pages ?? "—"} batches`,
-                    )}
-                    {cp.total != null
-                      ? ` (${tr("来源结果数", "source results")}: ${cp.total})`
-                      : ""}{" "}
-                    ·{" "}
-                    {cp.complete
-                      ? cp.coverage === "bounded_sample"
-                        ? tr("本轮选定样本完成", "Selected sample complete")
-                        : cp.coverage === "finite_catalog" ||
-                            cp.coverage === "catalog_snapshot"
-                          ? tr(
-                              "所选目录快照扫描完成",
-                              "Selected catalog snapshot scanned",
-                            )
-                          : tr("已完成", "Complete")
-                      : tr("尚未完成", "Incomplete")}
-                    {cp.filter_reasons &&
-                      Object.keys(cp.filter_reasons).length > 0 && (
-                        <span>
-                          <br />
-                          {tr("过滤原因", "Filter reasons")}:{" "}
-                          {Object.entries(cp.filter_reasons)
-                            .map(
-                              ([reason, count]) =>
-                                `${filterLabel(reason)} ${count}`,
-                            )
-                            .join(" · ")}
-                        </span>
-                      )}
-                  </p>
-                ))}
-              {job.errors.length > 0 && (
-                <ul className="source-errors">
-                  {job.errors.map((value, index) => (
-                    <li key={index}>{value}</li>
-                  ))}
-                </ul>
-              )}
             </div>
-          )}
-          {admin && (
-            <form
-              className="ingestion-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void update(false, true);
-              }}
-            >
-              <h2>{tr("配置采集范围", "Collection scope")}</h2>
-              <p className="ingestion-help">
+            {(error || unavailable) && (
+              <p className="source-message" role="alert">
+                {error ||
+                  tr(
+                    "状态暂不可用，请重试。",
+                    "Status unavailable. Please retry.",
+                  )}
+              </p>
+            )}
+            {message && (
+              <p className="source-message" role="status">
+                {message}
+              </p>
+            )}
+            <div hidden={panel !== "sources"}>
+              <p>
                 {tr(
-                  "所有选中的来源共用下方研究方向、日期和采集预算，平台类别由程序自动映射。任务运行时仍可编辑下一轮草稿；手动开始或保存定时设置后生效。",
-                  "All selected sources share the directions, dates and collection budget below; platform categories are mapped automatically. Edit the next scope while a job runs, then start it manually or save it to the schedule.",
+                  `来源接入 ${data.live_records} 篇，初始样例 ${data.seed_records} 篇。`,
+                  `${data.live_records} imported papers and ${data.seed_records} initial sample records.`,
                 )}
               </p>
-              <fieldset>
-                <legend>{tr("论文来源", "Paper sources")}</legend>
-                <div className="ingestion-sources">
-                  {data.sources.map((source) => (
-                    <label key={source.id}>
-                      <input
-                        type="checkbox"
-                        checked={config.sources.includes(source.id)}
-                        disabled={!source.enabled}
+              <p>
+                {tr(
+                  "顶部“已入库”是当前论文数量。同一论文可对应多个采集来源，各来源条数可能重叠。",
+                  "The headline paper count describes the current catalog. A paper may have multiple acquisition sources, so individual source counts can overlap.",
+                )}
+              </p>
+              {data.sources.map((source) => (
+                <a
+                  className="source-row"
+                  key={source.id}
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <strong>{source.name}</strong>
+                  <span>
+                    {source.status === "running"
+                      ? tr("采集中", "Collecting")
+                      : source.status === "error"
+                        ? tr("最近采集失败", "Last attempt failed")
+                        : source.status === "degraded"
+                          ? tr("降级结果", "Degraded result")
+                          : !source.enabled
+                            ? tr("需要配置", "Setup required")
+                            : stamp(source.last_sync)}
+                  </span>
+                  <span>
+                    {source.records} {tr("条", "records")}
+                  </span>
+                  {(source.channel || source.warning) && (
+                    <span className="source-channel">
+                      {source.channel}
+                      {source.warning ? ` · ${source.warning}` : ""}
+                    </span>
+                  )}
+                </a>
+              ))}
+            </div>
+            <div hidden={panel !== "automation"}>
+              {admin && (
+                <CollectionAutomation
+                  key={user?.id}
+                  draftConfig={{
+                    ...collectionScope(config),
+                    keywords: terms(keywords),
+                    exclude_keywords: terms(excluded),
+                  }}
+                  topics={topics}
+                  sources={data.sources}
+                  onLoadConfig={(value) => {
+                    setConfig(collectionScope(value));
+                    setKeywords(value.keywords.join(", "));
+                    setExcluded(value.exclude_keywords.join(", "));
+                  }}
+                  onChanged={() => {
+                    void read();
+                    onUpdated();
+                  }}
+                />
+              )}
+            </div>
+            <div hidden={panel !== "activity"}>
+              <div className="source-job-actions">
+                {admin && (
+                  <button
+                    className="source-refresh"
+                    disabled={pending || active}
+                    title={
+                      canResume
+                        ? tr(
+                            "继续原任务的来源和研究方向，保留已有断点。",
+                            "Resume the original sources and directions from saved checkpoints.",
+                          )
+                        : tr(
+                            "使用服务器已保存的统一采集配置。",
+                            "Use the unified collection scope saved on the server.",
+                          )
+                    }
+                    onClick={() => void update(canResume)}
+                  >
+                    <RefreshCw size={14} className={active ? "spin" : ""} />
+                    <span>
+                      {pending || active
+                        ? tr("采集中…", "Collecting…")
+                        : canResume
+                          ? tr("继续任务", "Continue job")
+                          : tr("按已保存配置更新", "Refresh saved scope")}
+                    </span>
+                  </button>
+                )}
+
+                <button className="text-button" onClick={() => void read()}>
+                  {tr("刷新状态", "Refresh status")}
+                </button>
+              </div>
+              {!job && <p>{tr("暂无采集任务。", "No collection job yet.")}</p>}
+              {job && (
+                <div className="ingestion-result">
+                  <h2>
+                    {job.status === "archived"
+                      ? tr("已归档采集任务", "Archived collection job")
+                      : tr("最近采集任务", "Latest collection job")}
+                  </h2>
+                  <p>
+                    {jobStatus} · {stamp(job.started_at)}
+                  </p>
+                  <p className="ingestion-help">
+                    {job.status === "archived"
+                      ? tr(
+                          "该任务已归档，不能继续；以下是归档前的历史累计统计。当前保留的论文数量以上方“已入库”为准。",
+                          "This job is archived and cannot resume. The counters below are historical totals from before archival; use the headline count for papers currently retained.",
+                        )
+                      : tr(
+                          "任务计数记录执行时的累计结果，不等于当前库内论文数量；当前数量以上方“已入库”为准。",
+                          "Job counters describe cumulative execution results, not the current catalog size. Use the headline count for papers currently retained.",
+                        )}
+                  </p>
+                  {!job.config && (
+                    <p className="ingestion-help">
+                      {tr(
+                        `旧版任务记录接收 ${job.imported} 条（含已有记录更新），未记录新增等分类统计。`,
+                        `This legacy job accepted ${job.imported} records, including existing updates; classified counts were not recorded.`,
+                      )}
+                    </p>
+                  )}
+                  {job.window_start && (
+                    <p>
+                      {tr("任务时间窗", "Job window")}:{" "}
+                      {stamp(job.window_start)} — {stamp(job.window_end)}
+                    </p>
+                  )}
+                  {job.config && (
+                    <p>
+                      {tr("来源", "Sources")}:{" "}
+                      {job.config.sources
+                        .map(
+                          (id) =>
+                            data.sources.find((s) => s.id === id)?.name || id,
+                        )
+                        .join(", ")}{" "}
+                      · {tr("模式", "Mode")}:{" "}
+                      {job.config.mode === "backfill"
+                        ? tr("历史补采", "Backfill")
+                        : tr("增量采集", "Incremental")}
+                    </p>
+                  )}
+                  {!!job.config?.research_topics?.length && (
+                    <p>
+                      {tr("采集方向", "Collection directions")}:{" "}
+                      {expandTopicIds(job.config.research_topics)
+                        .map((id) => {
+                          const topic = topics.find((value) => value.id === id);
+                          return topic
+                            ? locale === "zh"
+                              ? topic.label_zh
+                              : topic.label_en
+                            : id;
+                        })
+                        .join(", ")}
+                    </p>
+                  )}
+                  <dl className="ingestion-counts">
+                    {counts.map(([zh, en, count]) => (
+                      <div key={en}>
+                        <dt>{tr(zh, en)}</dt>
+                        <dd>{count}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {job.checkpoints &&
+                    Object.entries(job.checkpoints).map(([id, cp]) => (
+                      <p className="ingestion-checkpoint" key={id}>
+                        {data.sources.find((s) => s.id === id)?.name || id}:{" "}
+                        {tr(
+                          `已处理 ${cp.offset} 条 / ${cp.pages ?? "—"} 批`,
+                          `${cp.offset} records / ${cp.pages ?? "—"} batches`,
+                        )}
+                        {cp.total != null
+                          ? ` (${tr("来源结果数", "source results")}: ${cp.total})`
+                          : ""}{" "}
+                        ·{" "}
+                        {cp.complete
+                          ? cp.coverage === "bounded_sample"
+                            ? tr("本轮选定样本完成", "Selected sample complete")
+                            : cp.coverage === "finite_catalog" ||
+                                cp.coverage === "catalog_snapshot"
+                              ? tr(
+                                  "所选目录快照扫描完成",
+                                  "Selected catalog snapshot scanned",
+                                )
+                              : tr("已完成", "Complete")
+                          : tr("尚未完成", "Incomplete")}
+                        {cp.filter_reasons &&
+                          Object.keys(cp.filter_reasons).length > 0 && (
+                            <span>
+                              <br />
+                              {tr("过滤原因", "Filter reasons")}:{" "}
+                              {Object.entries(cp.filter_reasons)
+                                .map(
+                                  ([reason, count]) =>
+                                    `${filterLabel(reason)} ${count}`,
+                                )
+                                .join(" · ")}
+                            </span>
+                          )}
+                      </p>
+                    ))}
+                  {job.errors.length > 0 && (
+                    <ul className="source-errors">
+                      {job.errors.map((value, index) => (
+                        <li key={index}>{value}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+            <div hidden={panel !== "scope"}>
+              <p className="collection-budget-note">
+                {tr(
+                  "预算限制每个来源本轮检查的候选数量。继续任务会读取后续候选；目前未设置每日总配额。高引用、Best Paper 与 Oral 筛选待完善。",
+                  "The budget limits candidates checked per source in one round. Resuming reads subsequent candidates; no daily total quota is configured. Citation, Best Paper and Oral filters are not available yet.",
+                )}
+              </p>
+              {admin && (
+                <form
+                  className="ingestion-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void update(false, true);
+                  }}
+                >
+                  <h2>{tr("配置采集范围", "Collection scope")}</h2>
+                  <p className="ingestion-help">
+                    {tr(
+                      "所有选中的来源共用下方研究方向、日期和采集预算，平台类别由程序自动映射。任务运行时仍可编辑下一轮草稿；手动开始或保存定时设置后生效。",
+                      "All selected sources share the directions, dates and collection budget below; platform categories are mapped automatically. Edit the next scope while a job runs, then start it manually or save it to the schedule.",
+                    )}
+                  </p>
+                  <fieldset>
+                    <legend>{tr("论文来源", "Paper sources")}</legend>
+                    <div className="ingestion-sources">
+                      {data.sources.map((source) => (
+                        <label key={source.id}>
+                          <input
+                            type="checkbox"
+                            checked={config.sources.includes(source.id)}
+                            disabled={!source.enabled}
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                sources: e.target.checked
+                                  ? [...config.sources, source.id]
+                                  : config.sources.filter(
+                                      (id) => id !== source.id,
+                                    ),
+                              })
+                            }
+                          />
+                          {source.name}
+                          {!source.enabled
+                            ? tr("（需配置）", " (setup required)")
+                            : ""}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {presets.length > 0 && (
+                    <fieldset className="ingestion-presets">
+                      <legend>
+                        {tr(
+                          "统一研究方向（所有来源，可多选）",
+                          "Research directions (all sources, select any)",
+                        )}
+                      </legend>
+                      <div className="ingestion-preset-options">
+                        {presets.map((topic) => (
+                          <label key={topic.id} className="ingestion-subtopic">
+                            <input
+                              type="checkbox"
+                              checked={
+                                config.research_topics?.includes(topic.id) ||
+                                false
+                              }
+                              onChange={(event) =>
+                                selectPreset(topic.id, event.target.checked)
+                              }
+                            />
+                            <span>
+                              {locale === "zh"
+                                ? topic.label_zh
+                                : topic.label_en}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      <div className="automation-actions">
+                        <button
+                          className="text-button"
+                          type="button"
+                          onClick={() => {
+                            setConfig({
+                              ...config,
+                              research_topics: presets.map((topic) => topic.id),
+                            });
+                          }}
+                        >
+                          {tr(
+                            "选择全部研究方向",
+                            "Select all research directions",
+                          )}
+                        </button>
+                        <button
+                          className="text-button"
+                          type="button"
+                          onClick={() =>
+                            setConfig({ ...config, research_topics: [] })
+                          }
+                        >
+                          {tr("清空方向", "Clear directions")}
+                        </button>
+                      </div>
+                      <p className="ingestion-help">
+                        {tr(
+                          "多个方向按任一匹配，所有选中来源都遵守这些方向；手动包含词和排除词作为额外条件。选择方向不会改变来源勾选。",
+                          "Directions match any and apply to every selected source. Manual include and exclude terms are additional conditions. Choosing directions does not change source selection.",
+                        )}
+                      </p>
+                      {presetKeywords.length > 0 && (
+                        <p className="ingestion-preset-keywords">
+                          {tr("主题词示例", "Example direction terms")}:{" "}
+                          {presetKeywords.join(", ")}
+                        </p>
+                      )}
+                      <p className="ingestion-help">
+                        {tr(
+                          "方向是应用内分类，按题名、摘要和标签匹配，并映射到支持检索的平台查询。各平台分页保存进度；固定论文集来源扫描已注册届次的指定目录，完成后复查变化，不代表覆盖所有年份。OpenReview按研究方向通过官方API检索明确接收／发表的记录，覆盖受查询和候选预算限制。",
+                          "Directions are application categories matched against titles, abstracts and tags, and mapped to platform queries where supported. Paging saves progress. Fixed proceedings sources scan selected catalogs for registered editions and recheck for changes, without covering all years. OpenReview retrieves explicitly accepted or published records by research direction through its official API; coverage is bounded by the queries and candidate budget.",
+                        )}
+                      </p>
+                    </fieldset>
+                  )}
+                  {presetsUnavailable && (
+                    <p className="source-message" role="status">
+                      {tr(
+                        "研究方向暂不可用，请稍后重试；已保存的定时配置不受影响。",
+                        "Research directions are unavailable. Retry later; the saved schedule is unaffected.",
+                      )}
+                    </p>
+                  )}
+                  <div className="ingestion-fields">
+                    <label>
+                      {tr("采集模式", "Collection mode")}
+                      <select
+                        value={config.mode}
                         onChange={(e) =>
                           setConfig({
                             ...config,
-                            sources: e.target.checked
-                              ? [...config.sources, source.id]
-                              : config.sources.filter((id) => id !== source.id),
+                            mode: e.target.value as IngestionConfig["mode"],
+                          })
+                        }
+                      >
+                        <option value="incremental">
+                          {tr(
+                            "增量：跟踪来源更新",
+                            "Incremental: source updates",
+                          )}
+                        </option>
+                        <option value="backfill">
+                          {tr(
+                            "历史：补采所选时间范围",
+                            "Backfill: selected date range",
+                          )}
+                        </option>
+                      </select>
+                    </label>
+                    <label>
+                      {tr("开始日期（可选）", "Start date (optional)")}
+                      <input
+                        type="date"
+                        value={config.date_from || ""}
+                        onChange={(e) =>
+                          setConfig({
+                            ...config,
+                            date_from: e.target.value || undefined,
                           })
                         }
                       />
-                      {source.name}
-                      {!source.enabled
-                        ? tr("（需配置）", " (setup required)")
-                        : ""}
                     </label>
-                  ))}
-                </div>
-              </fieldset>
-              {presets.length > 0 && (
-                <fieldset className="ingestion-presets">
-                  <legend>
-                    {tr(
-                      "统一研究方向（所有来源，可多选）",
-                      "Research directions (all sources, select any)",
-                    )}
-                  </legend>
-                  <div className="ingestion-preset-options">
-                    {presets.map((topic) => (
-                      <label key={topic.id} className="ingestion-subtopic">
-                        <input
-                          type="checkbox"
-                          checked={
-                            config.research_topics?.includes(topic.id) || false
-                          }
-                          onChange={(event) =>
-                            selectPreset(topic.id, event.target.checked)
-                          }
-                        />
-                        <span>
-                          {locale === "zh" ? topic.label_zh : topic.label_en}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <div className="automation-actions">
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => {
-                        setConfig({
-                          ...config,
-                          research_topics: presets.map((topic) => topic.id),
-                        });
-                      }}
-                    >
-                      {tr("选择全部研究方向", "Select all research directions")}
-                    </button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() =>
-                        setConfig({ ...config, research_topics: [] })
-                      }
-                    >
-                      {tr("清空方向", "Clear directions")}
-                    </button>
+                    <label>
+                      {tr("结束日期（可选）", "End date (optional)")}
+                      <input
+                        type="date"
+                        value={config.date_to || ""}
+                        onChange={(e) =>
+                          setConfig({
+                            ...config,
+                            date_to: e.target.value || undefined,
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {tr("每来源每页候选条数", "Candidates per source page")}
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        required
+                        value={config.page_size}
+                        onChange={(e) =>
+                          setConfig({
+                            ...config,
+                            page_size: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {tr(
+                        "每来源本轮最多页数",
+                        "Page budget per source per run",
+                      )}
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        required
+                        value={config.max_pages}
+                        onChange={(e) =>
+                          setConfig({
+                            ...config,
+                            max_pages: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {tr(
+                        "包含关键词（任一匹配）",
+                        "Include keywords (match any)",
+                      )}
+                      <input
+                        value={keywords}
+                        onChange={(e) => setKeywords(e.target.value)}
+                        placeholder={tr(
+                          "逗号分隔，可留空",
+                          "Comma separated; optional",
+                        )}
+                      />
+                    </label>
+                    <label>
+                      {tr(
+                        "排除关键词（任一匹配）",
+                        "Exclude keywords (match any)",
+                      )}
+                      <input
+                        value={excluded}
+                        onChange={(e) => setExcluded(e.target.value)}
+                        placeholder={tr(
+                          "逗号分隔，可留空",
+                          "Comma separated; optional",
+                        )}
+                      />
+                    </label>
                   </div>
                   <p className="ingestion-help">
                     {tr(
-                      "多个方向按任一匹配，所有选中来源都遵守这些方向；手动包含词和排除词作为额外条件。选择方向不会改变来源勾选。",
-                      "Directions match any and apply to every selected source. Manual include and exclude terms are additional conditions. Choosing directions does not change source selection.",
+                      "默认回扫最近30天，完成后重叠回扫已保存的增量进度；AAAI首次增量会扫描所选论文集。arXiv按更新／首投日期；Crossref按出版方登记更新／发表日期，IEEE增量按入库日、历史按发表年份粗筛；固定论文集目录按已注册届次的快照扫描，不受日期窗限制。OpenReview按研究方向检索官方接收／发表记录。每页条数和页数是候选预算，过滤或重复后新增数可能较少。",
+                      "The default lookback is 30 days, with overlap after completed increments; the first AAAI increment scans the selected proceedings. arXiv uses update/submission dates; Crossref uses publisher-update/publication dates. IEEE increments use insertion dates; backfill uses a coarse publication-year range. Fixed proceedings scan registered-edition snapshots without date filtering. OpenReview searches official accepted/published records by research direction. Page sizes and budgets count candidates, not guaranteed new records.",
                     )}
                   </p>
-                  {presetKeywords.length > 0 && (
-                    <p className="ingestion-preset-keywords">
-                      {tr("主题词示例", "Example direction terms")}:{" "}
-                      {presetKeywords.join(", ")}
+                  <button
+                    className="button secondary"
+                    disabled={pending || active}
+                    type="submit"
+                  >
+                    {tr("按配置开始采集", "Start collection with this scope")}
+                  </button>
+                  {draftError && (
+                    <p className="source-message" role="alert">
+                      {draftError}
                     </p>
                   )}
-                  <p className="ingestion-help">
-                    {tr(
-                      "方向是应用内分类，按题名、摘要和标签匹配，并映射到支持检索的平台查询。各平台分页保存进度；固定论文集来源扫描已注册届次的指定目录，完成后复查变化，不代表覆盖所有年份。OpenReview按研究方向通过官方API检索明确接收／发表的记录，覆盖受查询和候选预算限制。",
-                      "Directions are application categories matched against titles, abstracts and tags, and mapped to platform queries where supported. Paging saves progress. Fixed proceedings sources scan selected catalogs for registered editions and recheck for changes, without covering all years. OpenReview retrieves explicitly accepted or published records by research direction through its official API; coverage is bounded by the queries and candidate budget.",
-                    )}
-                  </p>
-                </fieldset>
+                </form>
               )}
-              {presetsUnavailable && (
-                <p className="source-message" role="status">
-                  {tr(
-                    "研究方向暂不可用，请稍后重试；已保存的定时配置不受影响。",
-                    "Research directions are unavailable. Retry later; the saved schedule is unaffected.",
-                  )}
-                </p>
-              )}
-              <div className="ingestion-fields">
-                <label>
-                  {tr("采集模式", "Collection mode")}
-                  <select
-                    value={config.mode}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        mode: e.target.value as IngestionConfig["mode"],
-                      })
-                    }
-                  >
-                    <option value="incremental">
-                      {tr("增量：跟踪来源更新", "Incremental: source updates")}
-                    </option>
-                    <option value="backfill">
-                      {tr(
-                        "历史：补采所选时间范围",
-                        "Backfill: selected date range",
-                      )}
-                    </option>
-                  </select>
-                </label>
-                <label>
-                  {tr("开始日期（可选）", "Start date (optional)")}
-                  <input
-                    type="date"
-                    value={config.date_from || ""}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        date_from: e.target.value || undefined,
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  {tr("结束日期（可选）", "End date (optional)")}
-                  <input
-                    type="date"
-                    value={config.date_to || ""}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        date_to: e.target.value || undefined,
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  {tr("每来源每页候选条数", "Candidates per source page")}
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    required
-                    value={config.page_size}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        page_size: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  {tr("每来源本轮最多页数", "Page budget per source per run")}
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    required
-                    value={config.max_pages}
-                    onChange={(e) =>
-                      setConfig({
-                        ...config,
-                        max_pages: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-                <label>
-                  {tr("包含关键词（任一匹配）", "Include keywords (match any)")}
-                  <input
-                    value={keywords}
-                    onChange={(e) => setKeywords(e.target.value)}
-                    placeholder={tr(
-                      "逗号分隔，可留空",
-                      "Comma separated; optional",
-                    )}
-                  />
-                </label>
-                <label>
-                  {tr("排除关键词（任一匹配）", "Exclude keywords (match any)")}
-                  <input
-                    value={excluded}
-                    onChange={(e) => setExcluded(e.target.value)}
-                    placeholder={tr(
-                      "逗号分隔，可留空",
-                      "Comma separated; optional",
-                    )}
-                  />
-                </label>
-              </div>
-              <p className="ingestion-help">
-                {tr(
-                  "默认回扫最近30天，完成后重叠回扫已保存的增量进度；AAAI首次增量会扫描所选论文集。arXiv按更新／首投日期；Crossref按出版方登记更新／发表日期，IEEE增量按入库日、历史按发表年份粗筛；固定论文集目录按已注册届次的快照扫描，不受日期窗限制。OpenReview按研究方向检索官方接收／发表记录。每页条数和页数是候选预算，过滤或重复后新增数可能较少。",
-                  "The default lookback is 30 days, with overlap after completed increments; the first AAAI increment scans the selected proceedings. arXiv uses update/submission dates; Crossref uses publisher-update/publication dates. IEEE increments use insertion dates; backfill uses a coarse publication-year range. Fixed proceedings scan registered-edition snapshots without date filtering. OpenReview searches official accepted/published records by research direction. Page sizes and budgets count candidates, not guaranteed new records.",
-                )}
-              </p>
-              <button
-                className="button secondary"
-                disabled={pending || active}
-                type="submit"
-              >
-                {tr("按配置开始采集", "Start collection with this scope")}
-              </button>
-              {draftError && (
-                <p className="source-message" role="alert">
-                  {draftError}
-                </p>
-              )}
-            </form>
-          )}
-        </div>
+            </div>
+          </div>
+        </Dialog>
       )}
     </section>
   );

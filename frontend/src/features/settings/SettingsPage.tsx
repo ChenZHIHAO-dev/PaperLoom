@@ -202,12 +202,7 @@ export function SettingsPage() {
         <div className="about-app">
           <strong>PaperLoom</strong>
           <span>{tr("论文发现与阅读", "Paper discovery and reading")}</span>
-          <small>
-            {tr(
-              "Demo 0.1 · 推荐策略与模型服务可独立扩展。",
-              "Demo 0.1 · Ranking and model services can be extended independently.",
-            )}
-          </small>
+          <small>0.1</small>
         </div>
       </div>
     </>

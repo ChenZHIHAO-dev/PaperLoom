@@ -31,8 +31,16 @@ export function Dialog({
         onClose();
       }
       if (e.key === "Tab") {
-        const controls = node.querySelectorAll<HTMLElement>(
-          'button:not(:disabled),a[href],input,textarea,select,[tabindex="0"]',
+        const controls = [
+          ...node.querySelectorAll<HTMLElement>(
+            'button:not(:disabled),a[href],input,textarea,select,[tabindex="0"]',
+          ),
+        ].filter(
+          (control) =>
+            control.tabIndex >= 0 &&
+            !control.matches(":disabled") &&
+            control.getClientRects().length > 0 &&
+            !control.closest("[hidden], [inert]"),
         );
         if (!controls.length) {
           e.preventDefault();
