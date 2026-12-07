@@ -64,13 +64,13 @@ def test_refresh_is_authenticated_cached_persistent_and_failure_keeps_records(tm
         assert not client.get("/api/v1/sources/status").json()["refresh_available"]
         assert client.post("/api/v1/sources/refresh").status_code == 401
         client.post("/api/v1/auth/login", json={"username": "fixture-admin", "password": "fixture-test-password"})
-        response = client.post("/api/v1/sources/refresh")
+        response = client.post("/api/v1/sources/refresh", json={"sources": ["arxiv", "usenix_osdi25"]})
         assert response.status_code == 202 and response.json()["job_id"]
         status = wait_for_job(client)
         assert status["job"]["status"] == "completed"
         assert status["total_records"] == 16 and status["live_records"] == 2
-        assert all(source["last_sync"] and source["records"] == 1 for source in status["sources"])
-        again = client.post("/api/v1/sources/refresh").json()
+        assert all(source["last_sync"] and source["records"] == 1 for source in status["sources"] if source["id"] in {"arxiv", "usenix_osdi25"})
+        again = client.post("/api/v1/sources/refresh", json={"sources": ["arxiv", "usenix_osdi25"]}).json()
         assert again["cached"] and calls == ["arxiv", "usenix_osdi25"]
         export = client.get("/api/v1/export?format=bibtex&ids=usenix-osdi25-fixture").text
         assert "paperusenixosdi25fixture" in export and "archivePrefix" not in export and "eprint" not in export
@@ -79,10 +79,10 @@ def test_refresh_is_authenticated_cached_persistent_and_failure_keeps_records(tm
             raise ValueError("Fixture source unavailable")
 
         monkeypatch.setattr(service, "fetch", unavailable)
-        client.post("/api/v1/sources/refresh?force=true")
+        client.post("/api/v1/sources/refresh?force=true", json={"sources": ["arxiv", "usenix_osdi25"]})
         failed = wait_for_job(client)
         assert failed["job"]["status"] == "failed" and failed["total_records"] == 16
-        assert all(source["last_sync"] and source["error"] for source in failed["sources"])
+        assert all(source["last_sync"] and source["error"] for source in failed["sources"] if source["id"] in {"arxiv", "usenix_osdi25"})
 
     with TestClient(create_app(settings)) as restarted:
         assert restarted.get("/api/v1/papers").json()["total"] == 16
@@ -114,10 +114,11 @@ def test_failed_query_uses_documented_feed_and_records_actual_channel(tmp_path, 
     monkeypatch.setattr(service, "fetch", fetch)
     with TestClient(create_app(settings)) as client:
         client.post("/api/v1/auth/login", json={"username": "fixture-admin", "password": "fixture-test-password"})
-        client.post("/api/v1/sources/refresh")
+        client.post("/api/v1/sources/refresh", json={"sources": ["arxiv", "usenix_osdi25"]})
         status = wait_for_job(client)
         arxiv = next(source for source in status["sources"] if source["id"] == "arxiv")
-        assert arxiv["status"] == "ok" and arxiv["kind"] == "official_atom_feed"
+        assert arxiv["status"] == "degraded" and arxiv["kind"] == "official_atom_feed"
+        assert status["job"]["status"] == "degraded" and status["job"]["resumable"]
         assert arxiv["url"] == "https://rss.arxiv.org/atom/cs.DC" and "403" in arxiv["warning"]
         assert status["total_records"] == 16 and len(seen) == 3
 

@@ -8,7 +8,7 @@ This table defines FR-01 through FR-36 and their acceptance scope. Current imple
 
 ## Current scope and core gaps
 
-The application foundation, administrator/personal records and curated reading examples are usable. Source integration is a bounded verification of two official adapters, up to 12 records each per refresh. Continuous acquisition, broader verification, paper filtering, personalized recommendation and automatic analysis still require implementation.
+The application foundation, administrator/personal records and curated reading examples are usable. Source integration supports persisted rolling schedules, unified computing/embodied directions, platform paging/checkpoints, fixed OSDI/ICML catalog snapshots and Crossref/DBLP publication bibliography links. Conservative cross-source identity merging, provider cooldowns and bounded development acceptance are implemented. Broad population coverage, fuzzy identity resolution, personalized recommendation and automatic analysis remain extensions.
 
 The two principal technical workstreams are recommendation and paper analysis, both depending on reliable sources. See the [technical plan](technical-plan.md) for subproblems, interfaces and comparisons; near-term work uses DATA-01, REC-01 and ANA-01.
 

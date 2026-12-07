@@ -15,12 +15,13 @@ Desktop navigation and the mobile dock contain Discover, Saved, Conferences and 
 1. Browse cards in Discover and select a topic.
 2. Switch between curated and latest order. Mobile sorting uses a sliders icon; topics scroll horizontally.
 3. Open a title/cover for detail or use the bookmark icon to save.
+4. Lists show 50 records per page with previous/next and page jumps above/below results. Totals cover the full filtered collection. Topic/sort/interest changes reset to page one, while saving retains the current page.
 
 Curated/topic/date order uses basic rules; no personalized recommendation model is integrated. A fresh instance contains 14 examples, and refreshes can change the collection. Covers are application schematics; source figures are not integrated yet.
 
 ## Search
 
-Submit a title, author, arXiv ID or keywords in the top search box. Search covers the indexed local collection and requires every query term to match. If empty, shorten the query or check that the paper was imported. DOI lookup, semantic retrieval and broad online search remain unimplemented.
+Submit a title, author, arXiv ID or keywords in the top search box. Search reads local titles, abstracts, curated summaries, authors and tags; every whitespace-separated term must match literally, ignoring case. Choose All indexed fields or Title only. Results include the actual matched field and a bounded excerpt with highlighted terms, plus paginated totals. A FlashAttention hit may be a baseline comparison, verification target or implementation mention; matching alone does not establish that the paper adopted the method. Generic attention text does not match the compound term FlashAttention. Full-text relation extraction, DOI lookup, semantic retrieval and broad online search remain unimplemented.
 
 ## Paper detail
 
@@ -43,11 +44,66 @@ Existing reading content includes curated examples. The PagedAttention card cove
 
 Exports use available fields and retain incomplete-author/missing-field information. Each deployment/account has independent records.
 
-## Source state and administrator refresh
 
-Expand Sources to inspect indexed counts, initial/imported records, acquisition channels and recent results. An administrator can refresh and inspect running/completed/failed outcomes.
+There is currently no catalog-wide paper deletion API or button. Removing a bookmark only changes the current user’s saved flag and preserves the note. Unchecking a source stops collecting it on future saved scopes; already imported papers remain. A future global-removal workflow needs recovery and re-import suppression before it can safely replace this behavior.
 
-Only the official arXiv query plus `cs.DC` Atom fallback and the OSDI 2025 official list are registered, up to 12 records each per refresh. Recent completed work is reused; failures retain existing papers and can be retried. These are bounded integration checks; continuous ingestion, broader coverage and paper screening remain work items.
+## Source state and unified collection scope
+
+Expand Sources & collection for channels, job states and fetched/new/updated/unchanged/filtered counts. Every source uses one form: sources, research directions, incremental/backfill mode, dates, candidate page size, page budget and include/exclude terms. There is no platform-specific category-code input; the backend maps the shared directions into native queries.
+
+| Source | Current scope and date semantics |
+| --- | --- |
+| arXiv | Native categories/terms derived from directions, partitioned paging; update dates for increments and first-submission dates for backfills |
+| USENIX OSDI 2025 | Complete official 2025 catalog snapshot with inline abstracts; fixed-edition catalogs are not constrained by a date window |
+| ICML 2025 | Complete official PMLR volume 267 catalog snapshot without inline abstracts; fixed-edition catalogs are not constrained by a date window |
+| AAAI 2025 | Publisher-deposited Crossref records for 2025; full-year bootstrap followed by metadata-update increments |
+| Crossref | Conference/journal metadata with separate direction queries, update/publication date windows and cursors |
+| IEEE Xplore | Direction queries, insertion-date increments and publication-year backfills; requires IEEE_XPLORE_API_KEY |
+| CVPR 2025 | Official CVF accepted-version finite snapshot; title/authors/PDF, no inline abstracts in the verified directory |
+| CoRL 2025 | Official PMLR volume 305 snapshot; event year and actual publication date stay distinct; no inline abstracts in the verified directory |
+| ICLR 2025 / NeurIPS 2025 | Public accepted OpenReview topic searches with exact venue IDs, acquired abstracts and update-date filtering; first selected-edition bootstrap, not full-venue enumeration |
+| TMLR | Public accepted journal topic searches on OpenReview; true modification dates for incremental windows, pdate retained as acceptance date rather than an exact publication date |
+
+OpenReview search does not reliably honor update ordering, so collection scans all pages of each frozen topic query and filters dates locally. Changing result totals trigger bounded query replay; reaching its 10,000-result window never completes the watermark. The public list endpoint requiring a challenge is not used or bypassed.
+
+Every configured source can be selected or deselected. Direction selection never adds a source. Draft sources/directions remain editable during background work while the active job retains its frozen scope. An empty draft is allowed, but Start/Save requires at least one source and direction. Unconfigured credential-dependent sources stay disabled with a reason.
+
+Refresh saved configuration in the header uses the server's stored scope. Start configured collection uses the lower draft; editing it does not change the schedule. Continue job resumes only the saved job, not the draft. Page/run limits are per-source candidate budgets, so duplicates and filters reduce new-record counts.
+
+## Scheduled increments and publication backfill
+
+Administrator: expand Discover → Sources & collection → Scheduled incremental collection. Enable scheduled collection / Disable scheduled collection takes effect immediately on the saved scope, without saving or validating draft edits. Turning it off lets the current batch finish and stops further automatic batches. To change scope or interval, Load saved configuration, edit the shared form, then Save interval and scope below; saving preserves the switch. Run saved configuration now is independent of that switch. The default interval is 360 minutes, editable 15–10080. Schedules use rolling increments and omit manual historical dates. Closing the browser does not stop execution, but the backend container must run. Budget-paused work resumes after about one minute; completed scopes wait for the configured interval and failures retry after about five minutes. Papers, saves, notes and checkpoints remain available when disabled.
+
+Publication metadata backfill has an independent Automatic publication verification switch, defaulting off on migration and fresh databases. Neither it nor collection controls the other. Enabling it checks existing preprint conference/journal evidence without importing papers. Previously unchecked records are processed when due in batches of at most 25. Unresolved records, review candidates and query failures use the saved whole-day retry interval: seven days by default, editable from 1 to 365. Reliable links normally retain thirty-day checks. Saving days reschedules pending records from their last check without changing either switch, collection scope or evidence. Immediate toggles neither validate nor save drafts; disabling lets the running batch finish and prevents unstarted automatic callbacks.
+
+Next automatic eligibility accounts for per-paper deadlines and provider cooldowns; execution requires a running backend and available work queue. Manual backfill remains available for due records while automatic checks are off, respecting both retry times and provider cooldowns. Access challenges/denials default to six-hour cooldowns, rate limits respect Retry-After and other failures use bounded backoff. Cooldown expiry does not guarantee provider recovery. Pending totals differ from currently due work, and provider issues can overlap successful links.
+
+Publication inventory and query outcomes are different counts. The mutually exclusive latest-query categories are matched, completed without automatic association, incomplete and not checked. Provider call/failure/cooldown counts are separate diagnostics, not additional papers. Challenge/access/rate/timeout failures have source-level cooldowns across batches. Existing formal native records are matched locally first; old verified evidence survives a failed refresh.
+
+## Research directions and filtering
+
+The public catalog has 14 concrete directions: six computing topics and the eight embodied topics below. Directions match any; manual include/exclude terms remain additional conditions. Legacy aggregate choices expand into the eight concrete directions without discarding existing interests.
+
+| Direction | Example terms |
+| --- | --- |
+| Vision-language-action | vision-language-action, robot foundation model |
+| Manipulation and dexterity | robotic manipulation, dexterous manipulation |
+| Navigation and VLN | vision-language-navigation, ObjectNav |
+| World models and planning | robot world model; generic terms need robot context |
+| Imitation learning and robot RL | imitation learning, diffusion policy with robot context |
+| Locomotion and humanoids | humanoid, legged locomotion, quadruped |
+| Sim-to-real and robot data | sim-to-real, robot dataset |
+| 3D perception and scene understanding | 3D perception, embodied perception |
+
+Rules check titles, acquired abstracts and tags; a paper may match multiple topics. Generic RL/world-model words do not alone establish embodied relevance. Native query capabilities and metadata completeness vary, so a shared form does not promise all related papers or conference editions.
+
+## Acquisition and publication information
+
+An arXiv label identifies acquisition and does not establish acceptance. Explicit source types produce Conference: name or Journal: name in cards/details. Formal publication years remain separate from preprint submission years. Untyped venues retain a neutral publication name rather than a guessed type.
+
+Crossref, DBLP and registered PMLR matches require title/authors or explicit compatible identifiers. Details retain DOI, evidence, matching method and check time. Author-reported, editorial and matched bibliography states keep their distinct evidence explanations. Ambiguous/conflicting candidates require review; unknown is not rejection. Provider failures retain previous evidence and retry on schedule.
+
+An official fallback feed is degraded material, not completed query coverage, and does not advance the original watermark. Failures retain papers, saves and notes. Empty same-version fields do not erase reliable values; replaced versions are archived. A PDF link does not mean full text was downloaded. Strong-compatible cross-source identities merge conservatively with old-ID aliases and full native bibliographies. Conflicting DOI/arXiv identifiers stay separate for review. There is no arbitrary web deletion control; a backed-up development reduction is available through the maintenance CLI.
 
 ## Conferences
 

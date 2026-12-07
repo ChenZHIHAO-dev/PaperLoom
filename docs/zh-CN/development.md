@@ -96,7 +96,7 @@ docker compose -f compose.dev.yaml exec backend python -m pytest -q -p no:cachep
 docker compose -f compose.dev.yaml exec frontend npm run build
 ```
 
-按变更验证真实流程：登录/退出、搜索、详情、收藏、笔记刷新、导出，来源成功/失败/重复与版本保护。UI变更检查桌面/手机、语言/主题、长题名、空结果、键盘与滚动导航。已有基础为21项后端测试；新增功能追加能区分错误行为的测试。
+按变更验证真实流程：登录/退出、搜索、详情、收藏、笔记刷新、导出，来源成功/失败/重复与版本保护。UI变更检查桌面/手机、语言/主题、长题名、空结果、键盘与滚动导航。当前有178项后端测试；新增功能追加能区分错误行为的测试。
 
 生产验证使用一个镜像，不能用Vite开发服务器代替。开发API默认占8091；同时验证生产时另设`APP_PORT`，并使用生产配置的独立数据卷：
 
@@ -249,3 +249,9 @@ git log --oneline --decorate -5
 ## 提交前
 
 确认构建/测试与改动流程通过，进度及两语言文档同步；共享源码、`AGENTS.md`和公开设计进入Git。`.env.local`、密钥、数据库、日志、个人运行记录和`.local/`保持忽略。服务器实际操作说明只通过本地私有文档交接。
+
+## 有界目录验收
+
+缩减开发库前先关闭定时采集及自动发表核验、等待活动任务完成，并制作一致SQLite恢复备份。预览：`python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`；执行还需`--apply --backup .local/catalog-before.sqlite3`。工具在写锁内核对将删除的书目及来源依赖行与备份一致；同ID但内容已变化的过期备份会被拒绝。备份路径支持URI保留字符。工具保护全部私人关联、保持来源依赖一致，并归档旧可续跑范围。重新开启采集后，目录数量可能再次增长。
+
+运行`python tools/catalog_quality.py --database data/dev.sqlite3 --target 300`，检查完整性、别名、去重幂等、方向／来源覆盖及固定公开书目对照集。这是指定样本的验收，不是全量检索／关联召回率评估。长时CLI容器应关闭镜像的Web健康检查，避免autoheal把它当成失效网页服务重启。

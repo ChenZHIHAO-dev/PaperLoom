@@ -22,6 +22,9 @@ from .settings import PROJECT_ROOT, Settings, get_settings
 from .topics.routes import router as topics
 from .sources.routes import router as sources
 from .sources.service import initialize as initialize_sources
+from .sources.scheduler import Scheduler, initialize as initialize_schedule
+from .papers.enrichment import initialize as initialize_enrichment
+from .papers.identity import initialize as initialize_identity
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -32,11 +35,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = settings or get_settings()
         db.initialize(app.state.settings)
         initialize_sources(app.state.settings.database_path)
+        initialize_schedule(app.state.settings.database_path)
+        initialize_enrichment(app.state.settings.database_path)
+        initialize_identity(app.state.settings.database_path)
         # 当前部署按单应用进程运行；执行器只负责本进程内的来源任务。
         app.state.source_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="paperloom-sources")
+        app.state.source_scheduler = Scheduler(app)
+        app.state.source_scheduler.start()
         try:
             yield
         finally:
+            app.state.source_scheduler.stop()
             app.state.source_executor.shutdown(wait=True, cancel_futures=True)
 
     app = FastAPI(title="Paperloom API", version="0.1.0", lifespan=lifespan)

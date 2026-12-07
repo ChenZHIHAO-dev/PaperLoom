@@ -96,7 +96,7 @@ docker compose -f compose.dev.yaml exec backend python -m pytest -q -p no:cachep
 docker compose -f compose.dev.yaml exec frontend npm run build
 ```
 
-Exercise the changed real flow: login/logout, search, detail, saved papers, note refresh, export and source success/failure/duplicates/version protection. UI changes cover desktop/mobile, language/theme, long titles, empty results, keyboard and the scroll dock. The current baseline contains 21 backend tests; add tests that distinguish wrong behavior for new features.
+Exercise the changed real flow: login/logout, search, detail, saved papers, note refresh, export and source success/failure/duplicates/version protection. UI changes cover desktop/mobile, language/theme, long titles, empty results, keyboard and the scroll dock. See [progress](progress.md) for the latest verified backend test results; add tests that distinguish wrong behavior for new features.
 
 Production validation uses one image, rather than the Vite development server. Development binds API port 8091 by default; choose another `APP_PORT` for side-by-side production checks, using the production configuration's separate data volume:
 
@@ -249,3 +249,9 @@ Define the FR/task, I/O, file owner and acceptance first. Implement, run focused
 ## Before committing
 
 Check the affected flow, build/tests, progress and both language documents. Shared code, `AGENTS.md` and public design enter Git. Keep `.env.local`, keys, databases, logs, personal records and `.local/` ignored. Actual server operations are handed over in a separate private local guide.
+
+## Bounded catalog acceptance
+
+For a development reduction, disable both collection and automatic publication verification, finish active work and create a consistent SQLite recovery backup first. Preview `python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`; applying additionally requires `--apply --backup .local/catalog-before.sqlite3`. Under a write lock, records and dependent source rows selected for deletion must match the backup; stale snapshots with unchanged IDs but changed content are rejected. Backup paths support URI-reserved characters. All private library references are protected, source dependencies remain consistent, and old resumable scopes are archived. Re-enabling collection can grow the catalog again.
+
+Run `python tools/catalog_quality.py --database data/dev.sqlite3 --target 300` for integrity, aliases, idempotent deduplication, direction/source coverage and the frozen public bibliographic case set. This is acceptance of the named sample, not a global retrieval/association recall estimate. Long CLI containers must disable the image web health check so an autoheal service does not restart them.

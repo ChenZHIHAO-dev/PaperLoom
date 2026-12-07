@@ -73,6 +73,9 @@ def initialize(settings: Settings) -> None:
             ))
         # 只刷新未由来源同步过的样例；真实导入记录和独立用户记录保留。
         for paper in PAPERS:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='paper_aliases'").fetchone():
+                if db.execute('SELECT 1 FROM paper_aliases WHERE alias_id=?',(paper['id'],)).fetchone():
+                    continue  # 已归并的旧样例ID不得在重启时重新插入。
             db.execute("""INSERT INTO papers(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=
                 CASE WHEN json_extract(papers.data,'$.last_synced_at') IS NULL THEN excluded.data ELSE papers.data END""", (
                 paper["id"], json.dumps(paper, ensure_ascii=False),

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05",
-  "current_milestone": "image-retention-2026-12-05",
+  "updated_at": "2026-12-07",
+  "current_milestone": "data01-round1-2026-12-06",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -40,8 +40,8 @@
         "en": "Paper-source integration"
       },
       "scope": {
-        "zh-CN": "仅2个官方适配器、每轮各至多12条；持续增量、广覆盖、多源关联和质量筛选仍是核心任务。",
-        "en": "Only two official adapters, up to 12 records each per refresh; continuous ingestion, wider coverage, linking and quality filtering remain core work."
+        "zh-CN": "持久滚动计划、14个统一方向、各来源分页断点／版本保护、本地优先发表核验、来源异常持久冷却和保守跨源归并已实现，300篇开发样本验收通过。固定会议届次、真实IEEE密钥、全量覆盖评估和模糊身份复核仍有限制。",
+        "en": "Persisted rolling schedules, fourteen unified directions, native paging/checkpoints/version guards, local-first publication verification, provider cooldowns and conservative canonical identity are implemented and accepted on a 300-paper development sample. Fixed editions, a live IEEE key, population coverage and fuzzy identity review remain limitations."
       }
     },
     {
@@ -102,8 +102,8 @@
         "en": "Research interests"
       },
       "scope": {
-        "zh-CN": "预设主题与浏览器兴趣选择可用；自然语言方向、种子论文和账户同步待开发。",
-        "en": "Preset topics and browser interests work; natural-language interests, seed papers and account sync remain pending."
+        "zh-CN": "14个具体方向可用于筛选、采集和设备兴趣；旧汇总偏好兼容展开，账户同步与自然语言画像待开发。",
+        "en": "Fourteen concrete directions support filters, collection and device interests; legacy aggregate preferences expand compatibly, while account UI sync and natural-language profiles remain pending."
       }
     },
     {
@@ -150,8 +150,8 @@
         "en": "Basic search"
       },
       "scope": {
-        "zh-CN": "现有本地集合支持题名、作者、arXiv ID、摘要/标签关键词与主题筛选；DOI和复杂组合筛选后续增加。",
-        "en": "The local collection supports title, author, arXiv ID, abstract/tag keywords and topic filters; DOI and advanced filters are later extensions."
+        "zh-CN": "本地题名／作者／arXiv ID／摘要／标签文本检索支持分页、仅题名范围与命中片段；方法采用关系、DOI与语义检索待开发。",
+        "en": "Local title/author/arXiv-ID/abstract/tag text search supports paging, title-only scope and hit excerpts; method-adoption relations, DOI and semantic retrieval remain pending."
       }
     },
     {
@@ -180,14 +180,14 @@
     },
     {
       "id": "FR-09",
-      "status": "todo",
+      "status": "partial",
       "title": {
         "zh-CN": "机构与引用补全",
         "en": "Affiliation and citation enrichment"
       },
       "scope": {
-        "zh-CN": "机构、引用数及出处/冲突处理待开发。",
-        "en": "Affiliations, citation counts and field provenance/conflict handling remain pending."
+        "zh-CN": "发表书目补全已保留来源、时间与身份冲突；机构、引用数补全仍待开发。",
+        "en": "Publication bibliography enrichment retains source, time and identity conflicts; affiliation and citation-count enrichment remain pending."
       }
     },
     {
@@ -270,8 +270,8 @@
         "en": "Background jobs"
       },
       "scope": {
-        "zh-CN": "来源任务已有ID、状态、复用及重启中断标记；生成任务、取消和用量对账待开发。",
-        "en": "Source jobs have IDs, status, reuse and restart interruption handling; generation jobs, cancellation and usage accounting remain pending."
+        "zh-CN": "采集任务有冻结范围、分页断点、定时派发短租约、自动／手动续跑、分类计数与重启恢复；生成任务、取消和用量对账待开发。",
+        "en": "Collection jobs have frozen scopes, checkpoints, persisted leased schedules, automatic/manual resume, classified counters and restart recovery; generation jobs, cancellation and usage accounting remain pending."
       }
     },
     {
@@ -282,8 +282,8 @@
         "en": "Versions and publication links"
       },
       "scope": {
-        "zh-CN": "保留来源版本、阻止低版本覆盖、核对阅读卡版本；历史归档和正式出版关联待开发。",
-        "en": "Source versions, downgrade protection and card-version checks exist; version archives and publication linking remain pending."
+        "zh-CN": "版本保护、书目关联、保守跨源规范身份及旧ID别名已实现，原始来源／笔记／版本证据保留；冲突及模糊身份待人工决策，广覆盖另行扩展。",
+        "en": "Version protection, bibliography links, conservative cross-source canonical IDs and old-ID aliases preserve native evidence/private notes/versions. Conflicting or fuzzy identities require review; broad coverage is separate."
       }
     },
     {
@@ -518,8 +518,8 @@
   "work_items": [
     {
       "id": "DATA-01",
-      "status": "todo",
-      "assignee": null,
+      "status": "done",
+      "assignee": "Codex",
       "fr_ids": [
         "FR-07",
         "FR-09",
@@ -532,12 +532,12 @@
         "en": "Continuous ingestion and verification"
       },
       "deliverable": {
-        "zh-CN": "先扩展一个来源的时间窗、分页/断点和增量更新，保留ID/版本/字段出处，建立可回放解析样例与筛选规则。",
-        "en": "Extend one source with date windows, pagination/checkpoints and incremental updates; retain IDs, versions and field provenance, with replayable parser fixtures and filtering rules."
+        "zh-CN": "当前300篇开发样本：定时／手动增量、分页断点、14方向、来源异常持久冷却、本地优先发表核验、保守跨源归并／旧ID别名及质量工具。全量覆盖、额外届次与模糊身份决策属于后续扩展。",
+        "en": "Current 300-paper development scope: scheduled/manual increments, checkpoints, fourteen directions, persistent provider cooldowns, local-first publication checks, conservative canonical identity/aliases and quality tools. Population coverage, additional editions and fuzzy identity decisions are extensions."
       },
       "acceptance": {
-        "zh-CN": "多批次可续跑；重复和旧版本不覆盖新记录；网络失败保留旧数据；给出抓取/入库/过滤计数。",
-        "en": "Multiple batches resume; duplicates/older versions do not overwrite newer data; failures preserve records; report fetched/imported/filtered counts."
+        "zh-CN": "当前300篇开发范围通过：增量／冻结范围回归、来源异常分区与持久冷却、44个书目去重判例、28条实际归并及旧ID兼容、10个有数据来源／14方向、完整性与私人表保留。90篇预印本已检查，54篇可靠关联、36篇因部分来源查询未完成而待核验；不作为全量覆盖或全部发表状态已查明的声明。",
+        "en": "Accepted within the current 300-paper development scope: incremental/frozen-scope regressions, provider outcome partitions/persistent cooldowns, 44 identity cases, 28 actual merges with alias compatibility, ten populated sources/fourteen topics, integrity and private-table preservation. All 90 preprints have check records: 54 reliable links and 36 incomplete provider queries awaiting verification; this does not establish population coverage or every publication status."
       }
     },
     {
@@ -793,7 +793,7 @@
       "id": "image-retention-2026-12-05",
       "date": "2026-12-05",
       "status": "completed",
-      "source_ref": "main",
+      "source_ref": "0875554",
       "contributors": [
         "maintainer"
       ],
@@ -811,6 +811,93 @@
           "Added preview-first retention with running/current/rollback/release consistency checks, retaining current and previous stable images without force/global prune.",
           "Passed 11 maintenance tests covering V3/V2 retention, V1 removal decisions, other-container/tag protection, state-change rejection and idempotence; added read-only Maintenance checks workflow.",
           "Server preview/application recorded the existing two versions with no deletion candidates; metadata stays in release.json, with containers and volumes unchanged."
+        ]
+      }
+    },
+    {
+      "id": "data01-round1-2026-12-06",
+      "date": "2026-12-06",
+      "status": "completed",
+      "source_ref": "ooo1",
+      "contributors": [
+        "Codex"
+      ],
+      "title": {
+        "zh-CN": "DATA-01：多源持续采集与发表关联",
+        "en": "DATA-01: multi-source continuous collection and publication linkage"
+      },
+      "changes": {
+        "zh-CN": [
+          "加入冻结范围、分页预算、原子断点/计数、增量水位和手动续跑；区分降级feed与完整查询。",
+          "加入ICML/PMLR、AAAI/Crossref、IEEE元数据适配与密钥隔离；非arXiv来源为选定范围有界导入，IEEE尚无真实密钥验证。",
+          "增加采集配置、任务状态、分类统计和继续入口；完整DATA-01仍进行中。",
+          "54项后端测试、生产前端构建及进度视图检查通过；测试使用独立临时数据库。",
+          "独立容器中通过真实界面导入ICML 12条、AAAI 12条；arXiv每批5条，暂停/继续后累计10条，断点与统计一致。",
+          "检查桌面/手机、中英文/浅深色及退出后管理员控件隐藏；手机页面无横向溢出。IEEE真实API需密钥，尚未验证；未部署到现有服务。",
+          "已将验证过的改动接入原始Docker开发目录；热更新后来源API显示五个入口，55项后端测试和前端构建通过。兼容旧版任务：未记录的分类统计保持缺失，不误报为零。一致备份与逐表摘要校验确认原有账号/会话/收藏笔记/论文保留，原Dockerfile和私有配置保留；此次为开发环境接入。",
+          "增加具身智能父方向及八子方向的上游查询预设、多标签筛选和发表证据状态；已有书目/笔记不重写，跨来源录用核验仍待开发。",
+          "具身主题与发表信息改动通过81项后端测试和生产前端构建；官方arXiv有界查询10条候选中8条通过VLA规则筛选，原始目录热更新接入。",
+          "在当前开发数据中完成一次12条上限的具身预设采集：新增10条、未变化2条，任务按预算暂停；原有账号/会话/收藏笔记摘要一致且原论文ID保留。",
+          "真实页面验证具身总方向22篇、VLA方向6篇及详情中的发表状态说明；检查桌面/手机与中英文/浅深色显示，浏览器无错误日志，检查后恢复显示设置。",
+          "实现持久定时滚动计划、原有六方向及具身方向的多源查询映射；arXiv按方向分片，Crossref/AAAI按游标与更新时间增量，ICML/OSDI按完整目录快照续扫，IEEE按插入日期与偏移查询。",
+          "增加独立发表书目回填、Crossref/DBLP身份核对、登记PMLR目录回退和候选冲突状态；保留原始来源、首投年份及用户记录，页面分别显示正式会刊、年份、DOI和依据。",
+          "149项无网络后端测试及生产前端构建通过；真实默认范围五源各3条候选共15条，8条入库、7条过滤，无失败或降级；这是临时数据库探针，不是全源覆盖声明。",
+          "真实书目探针关联PagedAttention至SOSP2023及DOI、Speculative Decoding至官方PMLR的ICML2023；DBLP返回HTML挑战而非JSON，失败保留并采用许可的登记来源回退。",
+          "隔离管理员页面检查配置保存／载入、关闭计划时立即运行、双语／浅深色、手机无横向溢出及退出后管理控件隐藏。",
+          "已接入原始挂载目录并启用每360分钟的滚动计划，确认首次自动任务实际派发且分页计数增长；首批已有论文核验25篇、关联6篇，后续队列继续运行。备份后逐表摘要确认原账号／会话／收藏笔记／偏好不变且原论文ID保留；真实页面核对SOSP2023的DOI及ICML2023官方依据。",
+          "统一为14个具体方向与通用采集表单，删除平台分类输入及汇总方向入口；来源草稿可在采集运行时自由勾选，页头更新复用保存范围。发表字段按明确类型分别显示会议或期刊；兼容旧缓存、偏好和冻结任务。",
+          "统一配置与发表类型改动通过178项后端回归及前端生产构建。隔离慢采集页面确认运行时arXiv／OSDI可取消、仅选Crossref可保存、空来源提示校验；主页／兴趣无汇总项，会议与期刊标签正确，中英文／浅深色／手机布局及退出权限检查通过。",
+          "已将统一配置改动接入原始挂载目录；实际页面确认只剩14个具体方向，ICML记录显示会议、Nature/JMLR显示期刊，无浏览器错误。旧计划选择兼容展开并恢复原360分钟定时开关；原账号、会话、收藏笔记、偏好和774篇既有论文ID经一致备份摘要核对全部保留。",
+          "补齐发现／搜索列表分页、完整筛选总数和页码跳转；搜索标注实际命中字段及片段，增加仅题名范围，保留字面关键词语义，不将提及误判为采用方法。对公开材料的主题规则增加有界缓存，保留私人状态隔离。",
+          "分页与搜索解释通过201项无网络后端测试及前端生产构建。隔离139篇记录的真实界面核对发现／搜索跨页、末页、页码校验、筛选回首页和收藏保留页码；验证仅题名与摘要命中的区别、原文高亮、中英文／浅深色、手机无横向溢出及退出后管理员控件隐藏，浏览器无错误日志。",
+          "已将分页及命中解释接入原始Docker挂载目录，真实8147篇目录可翻到第2页；FlashAttention检索48篇、仅题名4篇，截图中的TensorLean／Softmax论文明确显示摘要原文命中。复用分类结果后连续翻页约1秒，改动前约4秒。原账号／会话／收藏笔记／偏好逐表摘要一致，8145篇备份记录ID全部保留；恢复原360分钟启用计划，采集继续增长。",
+          "新增CVPR2025／CoRL2025官方目录及ICLR2025／NeurIPS2025／TMLR的OpenReview公开已接受主题检索，沿用统一方向、分页预算、断点和日期语义；目录缺失摘要不补写，OpenReview不信任日期排序、不缓存账户字段。定时开关改为独立即时操作，保留保存范围、草稿、活动批次及用户数据；目前仅支持取消收藏，未实现全库删除。",
+          "本轮266项无网络后端回归通过，接受日期语义调整后相关34项重验通过，前端生产构建通过。五新源各3条真实候选的隔离探针抓取15、新增7、过滤8、失败0；非全源覆盖。隔离界面核对五源勾选、会议／期刊标签、活动租约下即时开关、空来源／非法间隔草稿不阻止关闭且保留、保存校验、中英文／浅深色／手机无横向溢出及退出后管理员控件隐藏，浏览器无错误日志。",
+          "已接入原始Docker热更新目录，共11个来源入口；五新增来源加入原有保存范围，保持14个研究方向及启用的360分钟间隔。已观察首轮自动取得44条CoRL记录，真实页面中π0.5显示会议CoRL2025，其他来源依次处理。8151篇备份记录ID全部保留，原账号／会话／收藏笔记／偏好逐表摘要一致；访客可见新增来源且无管理员开关，页面无浏览器错误。",
+          "按授权先对8376篇开发库制作完整备份并缩减至300篇，保留14方向及当前有数据来源，关闭定时并归档旧续跑范围。新增持久来源冷却／结果分区／本地书目优先、跨源规范身份及旧链接／收藏／导出兼容、私人内容恢复归档、机器人语境质量约束和冻结规则版本迁移；保留冲突而不猜测合并。",
+          "本轮361项后端测试、生产前端构建和44/44公开书目去重判例通过。真实300篇克隆库合并28条、保留6对标识冲突并从备份补足28篇；质量工具确认完整性正常、外键错误0、强证据重复0、28个旧ID均指向有效规范ID，10个有数据来源及14方向均保留。",
+          "真实核验覆盖样本内90篇预印本：54篇可靠关联（本轮28篇优先使用本地正式书目）、36篇最近查询未完成，其中5篇保留候选待核对。Crossref/PMLR可用，DBLP返回访问验证页并持久暂停；未绕过访问控制，也未把查询失败标为未发表。81篇缺少摘要的条目继续明确标注材料范围。",
+          "隔离界面检查中英文／浅深色、390px移动布局无横向溢出、管理员来源诊断和退出后控件隔离。已接入原始Docker热更新目录：实际保持300篇，6页各50篇且无重复；PruneNAS仅显示1篇、详情展示arXiv与Crossref的原始标识及正式发表依据，旧ID详情正常。账号／会话／收藏笔记／偏好与8376篇完整备份逐表一致，定时保持关闭且旧采集任务已归档。DATA-01当前300篇开发范围验收完成，广覆盖和模糊冲突复核属于扩展。",
+          "发表核验新增独立持久开关及默认7天、可设1～365天的未解决记录复查间隔，与论文采集解耦。开关绕过草稿校验，保存间隔只重排待核验日期；迁移保持关闭，已验证依据／来源冷却不变，排队自动回调启动前再次检查开关。387项后端回归及前端生产构建通过。",
+          "隔离真实界面确认采集关闭时可独立开启核验，0天／空来源草稿不阻止关闭且保留，保存14天后刷新仍保留且两个开关不变，再恢复7天。中英文／浅深色、390px手机无横向溢出及退出后管理控件隐藏通过，浏览器无错误日志；界面测试使用无外部请求的合成服务。",
+          "已接入原始Docker热更新目录：论文保持300篇，90篇核验依据及54篇可靠关联不变，36篇待核验日期改为最近检查后7天。论文、账号／会话／收藏笔记／偏好、采集计划与任务、来源计数、身份别名／原生书目和来源冷却逐表与迁移前一致备份相同；采集及自动发表核验两个开关均保持关闭。",
+          "2026-12-07 PR复审修复：作者核验要求名字或首字母兼容，拒绝明确姓名冲突；缩减在写锁内核对待删除书目及依赖行的备份内容，使用编码文件URI并关闭快照连接。新增14项回归，401项后端测试及前端生产构建通过；未部署生产。"
+        ],
+        "en": [
+          "Added frozen scopes, page budgets, atomic checkpoints/counters, incremental watermarks and manual resume; fallback feeds do not complete primary queries.",
+          "Added ICML/PMLR, AAAI/Crossref and IEEE metadata adapters with credential isolation; non-arXiv sources are bounded samples and live IEEE access remains unverified without a key.",
+          "Added scope configuration, task status, classified counters and resume controls; the full DATA-01 work item remains in progress.",
+          "54 backend tests, the production frontend build and progress synchronization passed against isolated temporary databases.",
+          "Real UI collection in isolated containers imported 12 ICML and 12 AAAI records; arXiv paused/resumed in batches of five to 10 records with consistent checkpoints/counters.",
+          "Checked desktop/mobile, Chinese/English, light/dark and administrator controls after logout; mobile had no horizontal overflow. Live IEEE access awaits a key; existing services were not deployed.",
+          "Integrated verified files into the original mounted Docker development tree. Hot reload exposes five source entries; 55 backend tests and the frontend build passed. Legacy jobs retain missing classified counts rather than inventing zeros. Consistent backup and per-table digests verified preservation of accounts, sessions, saved notes and papers; the existing Dockerfile/private configuration were retained. This is development-environment integration.",
+          "Added embodied parent/eight child upstream presets, multi-topic filters and publication-evidence states without rewriting stored bibliographies/notes; cross-source acceptance verification remains pending.",
+          "Embodied-topic and publication-evidence changes passed 81 backend tests and the production frontend build; a bounded official arXiv query returned 10 candidates, with 8 passing VLA rules, integrated into the original hot-reload tree.",
+          "Ran one embodied-preset collection with a 12-record run budget in the development database: 10 new and 2 unchanged, paused at its budget; account/session/saved-note digests matched and all original paper IDs remained.",
+          "Verified 22 embodied records, 6 VLA records and the publication-state explanation in the live UI. Checked desktop/mobile and Chinese/English light/dark displays with no browser error logs, then restored display settings.",
+          "Implemented persisted rolling schedules and native multi-source mappings for six computing directions plus embodied topics: partitioned arXiv queries, Crossref/AAAI update cursors, complete ICML/OSDI catalog snapshots and IEEE insertion-date/offset queries.",
+          "Added separate publication bibliography backfill with Crossref/DBLP identity checks, registered PMLR catalog fallback and candidate conflicts; acquisition, preprint dates and private records remain separate from venue/year/DOI/evidence display.",
+          "149 offline backend tests and the production frontend build passed. A live default-scope probe fetched 3 candidates from each of 5 sources: 15 fetched, 8 imported and 7 filtered, without failures/degradation, in a temporary database rather than a coverage claim.",
+          "Live probes linked PagedAttention to SOSP2023/DOI and Speculative Decoding to official PMLR ICML2023. DBLP returned an HTML challenge rather than JSON; failures are retained and permitted registered-source fallbacks are used.",
+          "An isolated administrator UI verified save/load, run-now while disabled, bilingual/light/dark states, mobile without horizontal overflow and hidden administrator controls after logout.",
+          "Integrated into the original mounted development tree and enabled a 360-minute rolling schedule; the first automatic job was observed dispatching with increasing page counters. The first existing-paper batch checked 25 and linked 6, with further queue processing continuing. Backup/table digests confirmed preservation of accounts, sessions, saved notes and preferences and all original paper IDs; live UI checks verified the SOSP2023 DOI and official ICML2023 evidence.",
+          "Unified fourteen concrete directions and one platform-neutral collection form, removed the category-code field and aggregate-topic entry, kept draft source selection editable during active work and made header refresh honor the saved scope. Publication labels use explicit conference/journal types with legacy cache/preference/frozen-job compatibility.",
+          "The unified-scope/publication-kind changes passed178 backend regressions and the production frontend build. A disposable slow-import UI verified arXiv/OSDI deselection during work, Crossref-only saving and empty-source validation; no aggregate topic remained in Discover/interests, conference/journal labels were correct, and bilingual/light/dark/mobile/logout checks passed.",
+          "Integrated the unified configuration into the original mounted development tree. Live UI showed fourteen concrete topics, conference labels for ICML and journal labels for Nature/JMLR with no browser errors. The legacy selection expanded compatibly and the original360-minute schedule was restored; consistent-backup digests confirmed accounts, sessions, saved notes/preferences and all774 existing paper IDs were retained.",
+          "Added Discover/search paging, full filtered totals and page jumps. Search exposes actual matched fields/excerpts and title-only scope while preserving literal keyword semantics rather than inferring method adoption. Added bounded public-material classification caching with private-state isolation.",
+          "Paging and search evidence passed 201 offline backend tests and the production frontend build. A disposable 139-record UI verified Discover/search navigation, last pages, jump validation, filter resets and page retention after saving; title-only versus abstract hits, verbatim highlights, bilingual/light/dark states, mobile without horizontal overflow and hidden administrator controls after logout passed with no browser error logs.",
+          "Integrated paging and match evidence into the original Docker-mounted tree. The live 8,147-record catalog reached page two; FlashAttention returned 48 metadata matches versus four title-only hits, with actual abstract excerpts for TensorLean and the Softmax paper. Reused topic classification reduced consecutive page requests to about one second from about four. Account/session/saved-note/preference table digests matched, all 8,145 pre-change paper IDs remained, and the enabled 360-minute schedule was restored with collection continuing.",
+          "Added official CVPR2025/CoRL2025 catalogs and public accepted OpenReview topic search for ICLR2025/NeurIPS2025/TMLR with shared directions, paging budgets/checkpoints and truthful dates. Missing catalog abstracts stay missing; OpenReview ordering is not trusted and raw account fields are not cached. Added an independent immediate schedule toggle preserving saved scope, drafts, active work and private data. Only bookmark removal exists; global catalog deletion remains unimplemented.",
+          "This iteration passed 266 offline backend regressions; 34 affected checks passed again after the acceptance-date clarification, and the production frontend build passed. An isolated live probe fetched three candidates from each new source: 15 fetched, seven new, eight filtered and no failures, without claiming broad coverage. A disposable UI verified five-source selection, conference/journal labels, immediate toggling with an active lease, retained empty-source/invalid-interval drafts, save validation, bilingual/light/dark/mobile layouts without horizontal overflow, hidden administrator controls after logout and no browser error logs.",
+          "Integrated into the original Docker hot-reload tree with eleven registered source entries. The five additions joined the existing saved scope while fourteen directions and the enabled 360-minute interval remained. The first automatic run acquired 44 CoRL records; the live π0.5 result displayed Conference: CoRL2025, with other sources queued in sequence. All 8,151 pre-change paper IDs remained, account/session/saved-note/preference table digests matched, and guest UI showed the sources without administrator toggles or browser errors.",
+          "Backed up and reduced the authorized 8,376-paper development catalog to 300 across fourteen directions/current sources, with scheduling off and old scopes archived. Added persisted provider cooldowns/outcome partitions/local-first evidence, canonical identities and alias-compatible detail/library/export, private recovery archives, robotics-context precision guards and frozen-rule revision migration; conflicts remain unmerged.",
+          "This iteration passed 361 backend tests, the production frontend build and 44/44 public-bibliography identity cases. The real 300-paper clone merged 28 duplicate records, retained six conflicting identifier pairs and refilled 28 from recovery. Quality checks found healthy SQLite integrity, zero foreign-key errors, no remaining strong-evidence duplicates, 28 valid aliases, ten populated sources and all fourteen topics.",
+          "Real verification checked all 90 preprints: 54 reliable links (28 local formal-bibliography matches in this run) and 36 incomplete latest queries, including five retained review candidates. Crossref/PMLR were available; DBLP returned an access challenge and is persistently paused. No access controls were bypassed and failures were not labelled unpublished. The 81 records without abstracts retain explicit material scope.",
+          "An isolated UI checked Chinese/English, light/dark, 390px mobile without horizontal overflow, administrator provider diagnostics and controls hidden after logout. Integrated into the original Docker hot-reload tree: exactly 300 papers, six distinct 50-paper pages, one PruneNAS result with arXiv/Crossref native IDs and formal evidence, and working old-ID detail. Accounts/sessions/library/preferences matched the full 8,376-paper recovery backup table-for-table. Scheduling remains off and old collection jobs are archived. The current 300-paper DATA-01 development scope is accepted; broad coverage and fuzzy-conflict review remain extensions.",
+          "Added an independent persisted publication-verification switch and a configurable 1–365-day unresolved retry interval, default seven, decoupled from collection. Toggles bypass draft validation; interval saves only reschedule pending checks. Migration remains disabled, evidence/provider cooldowns are retained and queued automatic callbacks recheck the switch before starting. All 387 backend regressions and the production frontend build passed.",
+          "An isolated real UI verified enabling publication checks while collection remained off, disabling despite retained zero-day/empty-source drafts, saving fourteen days across reload without changing either switch, then restoring seven. Chinese/English, light/dark, 390px mobile without horizontal overflow and hidden controls after logout passed with no browser errors; the UI service used synthetic data and disabled upstream calls.",
+          "Integrated into the original Docker hot-reload tree: 300 papers, all 90 verification evidence records and 54 reliable links retained; 36 pending deadlines moved to seven days after their last checks. Papers, accounts/sessions/library/preferences, collection schedule/jobs, source counts, identity aliases/native bibliographies and provider cooldowns matched the consistent pre-migration backup table-for-table. Collection and automatic publication verification both remain disabled.",
+          "2026-12-07 PR review fixes: require compatible author names/initials and reject explicit conflicts; validate backup content for deleted bibliographic/dependent rows under a write lock, encode file URIs and close snapshot connections. Added 14 regressions; 401 backend tests and production frontend build passed. No production deployment."
         ]
       }
     }

@@ -6,7 +6,7 @@ Reviewed on 2026-12-02. This document defines planned work and acceptance checks
 
 | Area | Existing foundation | Main remaining work |
 | --- | --- | --- |
-| Acquisition | Two bounded official-source adapters, cache, throttling, job state and version protection | Configurable coverage, continuous increments, checkpoints, completeness checks and publication linkage |
+| Acquisition | Configurable manual arXiv paging/increments/resume with version/field protection; bounded OSDI, ICML, AAAI and credentialed IEEE adapters | Completeness checks, additional editions, identity-conflict review and wider coverage |
 | Recommendation | Topic filters, basic list order and device-local interests | Profiles, retrieval, filtering/ranking, reading history, feedback and evaluation |
 | Analysis | Reading UI, editorial examples and one version-anchored excerpt card | Parsing, a real model provider, structured extraction, evidence review, cost and quality checks |
 | Operations | Web/API, accounts, bookmarks/notes, citation export, Docker development and images | Persistent tasks, migrations and observability for the core features |
@@ -27,6 +27,10 @@ These are references, not implemented PaperLoom features. arxiv-sanity-lite decl
 
 ## DATA-01: a reliable candidate collection
 
+Eight concrete embodied topic presets, existing-record filters and publication-evidence states are implemented as application keyword rules. Categories follow the [arXiv taxonomy](https://arxiv.org/category_taxonomy); Boolean queries and optional publication fields follow the [API manual](https://info.arxiv.org/help/api/user-manual.html). A separate cached Crossref/DBLP stage now links publication bibliographies with identity evidence and conflict states. When an existing ICML/year hint selects a registered PMLR 2023/2024/2025 catalog, the actual title/authors must match its official record; a hint alone is not evidence.
+
+Round one implements manual scoped ingestion, pagination/resume, classified counters, keyword rules and bounded platform integration; see [usage](usage.md). Persisted rolling schedules, per-source paging and publication linkage extend that foundation; a 300-paper development acceptance scope now covers provider resilience and conservative identity merging. Broad completeness and fuzzy identity resolution remain extensions.
+
 The [official arXiv API manual](https://info.arxiv.org/help/api/user-manual.html) documents queries, paging, versions and dates. Complete one selected scope before expanding coverage.
 
 1. **Scope and increments:** configure sources, categories/venues and date ranges. Persist cursors, watermarks and outcomes. Use overlapping scans with stable-ID/version merges and resume interrupted work. Keep submission, update, announcement and ingestion dates separate.
@@ -34,7 +38,7 @@ The [official arXiv API manual](https://info.arxiv.org/help/api/user-manual.html
 3. **Available material:** track metadata, abstract, HTML and PDF separately. Obtain permitted full text on demand; validate response type, signatures, size, identity and parsing quality. Keep bibliography/abstract access when full text is unavailable.
 4. **Serving candidates:** publish verified records and material states. Search and recommendation read local data; browsing does not fetch upstream material per paper.
 
-First checks cover new/duplicate records, older/newer versions, missing abstracts, cross-source duplicates, timeouts and interrupted jobs. Record accepted, duplicate, missing-field and failed counts. Continuous ingestion remains planned.
+First checks cover new/duplicate records, older/newer versions, missing abstracts, cross-source duplicates, timeouts and interrupted jobs. Record accepted, duplicate, missing-field and failed counts. Continuous polling is implemented for the configured scope while the container runs; full multi-edition coverage remains planned.
 
 ## REC-01: incremental recommendation
 

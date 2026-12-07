@@ -13,6 +13,7 @@ import { usePreferences } from "../settings/preferences";
 import { useAuth } from "../auth/AuthProvider";
 import { Dialog } from "../../shared/Dialog";
 import { Failure, Loading } from "../../shared/State";
+import { PublicationInfo } from "../../shared/PublicationInfo";
 import { loadPaper, saveNote } from "./api";
 export function PaperDetail({
   id,
@@ -128,6 +129,7 @@ export function PaperDetail({
                 ? " et al."
                 : ""}
             </p>
+            <PublicationInfo paper={paper} />
             <div className="detail-actions">
               <button
                 className={`button ${paper.saved ? "secondary is-saved" : "primary"}`}
@@ -371,6 +373,7 @@ export function PaperDetail({
                   )}{" "}
                   <ExternalLink size={14} />
                 </a>
+                <PublicationInfo paper={paper} details />
               </section>
             ) : (
               <section className="notes-panel">

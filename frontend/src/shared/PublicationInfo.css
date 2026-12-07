@@ -1,0 +1,130 @@
+.publication-info {
+  margin: 5px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.65;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.publication-source_record,
+.publication-verified {
+  color: var(--text);
+}
+.publication-details {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 22px;
+}
+.publication-details h2 {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+.publication-details dl {
+  margin: 0;
+}
+.publication-details dl > div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 14px;
+  padding: 8px 0;
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+.publication-details dt {
+  color: var(--muted);
+}
+.publication-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.publication-details > p {
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 12px 0 6px;
+}
+.publication-details a {
+  color: var(--accent);
+}
+.publication-details .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.8125rem;
+}
+.publication-evidence {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.publication-evidence a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.publication-lookups {
+  margin: 18px 0;
+  font-size: 0.8125rem;
+  line-height: 1.8;
+}
+.publication-lookups h3 {
+  font-size: 0.875rem;
+  margin: 0 0 8px;
+}
+.publication-lookups p {
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.publication-lookups ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.publication-lookups li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.publication-lookups strong {
+  font-weight: 600;
+}
+.publication-acquisitions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.publication-acquisitions li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.publication-acquisitions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.publication-native-id {
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.publication-acquisitions-note {
+  font-size: 0.75rem;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+@media (max-width: 760px) {
+  .publication-details dl > div {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 10px;
+  }
+}

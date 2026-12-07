@@ -11,6 +11,8 @@ from fastapi.responses import PlainTextResponse
 
 from ..auth.dependencies import require_user
 from ..papers.repository import list_papers
+from ..papers.identity import resolve_id
+from ..db import connect
 
 router = APIRouter(prefix="/export", tags=["export"])
 
@@ -29,6 +31,8 @@ def export(request: Request, format: Literal["bibtex", "ris"] = "bibtex", ids: s
         requested = set(ids.split(","))
         if len(requested) > 100:
             raise HTTPException(400, detail={"code": "too_many_items", "message": "Export up to 100 items."})
+        with connect(request.app.state.settings.database_path) as db:
+            requested={resolve_id(db,identifier) for identifier in requested}
         papers = [paper for paper in papers if paper["id"] in requested]
     else:
         papers = [paper for paper in papers if paper["saved"]]

@@ -1,0 +1,2044 @@
+{
+  "scope": "Frozen 300-paper development catalog identity acceptance; reviewed bibliographic decisions, not a population-level coverage claim.",
+  "reviewed_on": "2026-12-07",
+  "cases": [
+    {
+      "case_id": "catalog-pair-00",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.28964v1",
+        "https://doi.org/10.5244/c.40.9"
+      ],
+      "left": {
+        "id": "2611.28964",
+        "title": "PruneNAS: Constraint Aware Neural Architecture Search based Pruning",
+        "authors": [
+          "Sudhakar Sah",
+          "Nikhil Chhabra",
+          "Honnesh Rohmetra",
+          "Andy Li"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.28964",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.28964v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-d3f43f2b2861fa43e91ec64d",
+        "title": "PruneNAS: Constraint Aware Neural Architecture Search based Pruning",
+        "authors": [
+          "Sudhakar Sah",
+          "Nikhil chhabra",
+          "Honnesh Rohmetra",
+          "Andy Li"
+        ],
+        "doi": "10.5244/c.40.9",
+        "arxiv_id": "",
+        "venue": "Proceedings of the British Machine Vision Conference 2026",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.5244/c.40.9",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-01",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2603.07928v2",
+        "https://doi.org/10.1109/iros61738.2026.11776300"
+      ],
+      "left": {
+        "id": "2603.07928",
+        "title": "Omnidirectional Humanoid Locomotion on Stairs via Unsafe Stepping Penalty and Sparse LiDAR Elevation Mapping",
+        "authors": [
+          "Yuzhi Jiang",
+          "Yujun Liang",
+          "Junhao Li",
+          "Han Ding",
+          "Lijun Zhu"
+        ],
+        "doi": "10.1109/IROS61738.2026.11776300",
+        "arxiv_id": "2603.07928",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2603.07928v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-e49028b13c7ccda2f1b2ddef",
+        "title": "Omnidirectional Humanoid Locomotion on Stairs via Unsafe Stepping Penalty and Sparse LiDAR Elevation Mapping",
+        "authors": [
+          "Yuzhi Jiang",
+          "Yujun Liang",
+          "Junhao Li",
+          "Han Ding",
+          "Lijun Zhu"
+        ],
+        "doi": "10.1109/iros61738.2026.11776300",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776300",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-02",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.39407v1",
+        "https://doi.org/10.1109/iros61738.2026.11776977"
+      ],
+      "left": {
+        "id": "2611.39407",
+        "title": "A Multi-Level Multimodal Dialogue System for Humanoid Robots",
+        "authors": [
+          "Yifan Shen",
+          "Xiaoyu Mo",
+          "Peifeng Wu",
+          "Bertram E. Shi"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.39407",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.39407v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-43c86c9457a4b6093cf40a99",
+        "title": "A Multi-Level Multimodal Dialogue System for Humanoid Robots",
+        "authors": [
+          "Yifan Shen",
+          "Xiaoyu Mo",
+          "Peifeng Wu",
+          "Bertram E. Shi"
+        ],
+        "doi": "10.1109/iros61738.2026.11776977",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776977",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-03",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2601.07362v3",
+        "https://doi.org/10.1109/mra.2026.3734349"
+      ],
+      "left": {
+        "id": "2601.07362",
+        "title": "Large-Scale Autonomous Gas Monitoring for Volcanic Environments: A Legged Robot on Mount Etna",
+        "authors": [
+          "Julia Richter",
+          "Turcan Tuna",
+          "Manthan Patel",
+          "Takahiro Miki",
+          "Devon Higgins",
+          "James Fox",
+          "Cesar Cadena",
+          "Andres Diaz",
+          "Marco Hutter"
+        ],
+        "doi": "10.1109/MRA.2026.3734349",
+        "arxiv_id": "2601.07362",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2601.07362v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-fef0eda1883e05eba05d770e",
+        "title": "Large-Scale Autonomous Gas Monitoring for Volcanic Environments: A Legged Robot on Mount Etna",
+        "authors": [
+          "Julia Richter",
+          "Turcan Tuna",
+          "Manthan Patel",
+          "Takahiro Miki",
+          "Devon Higgins",
+          "James Fox",
+          "Cesar Cadena",
+          "Andres Diaz",
+          "Marco Hutter"
+        ],
+        "doi": "10.1109/mra.2026.3734349",
+        "arxiv_id": "",
+        "venue": "IEEE Robotics & Automation Magazine",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/mra.2026.3734349",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-04",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.25215v1",
+        "https://doi.org/10.1126/scirobotics.aee1549"
+      ],
+      "left": {
+        "id": "2611.25215",
+        "title": "Bridging vision-language reasoning and learned control for legged navigation in the wild",
+        "authors": [
+          "Takahiro Miki",
+          "Robin Schmid",
+          "Manthan Patel",
+          "Turcan Tuna",
+          "Julia Richter",
+          "Julian Nubert",
+          "Joonho Lee",
+          "Matthias Müller",
+          "Marco Hutter"
+        ],
+        "doi": "10.1126/scirobotics.aee1549",
+        "arxiv_id": "2611.25215",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.25215v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-08f93baeee8df99e2ffe765c",
+        "title": "Bridging vision-language reasoning and learned control for legged navigation in the wild",
+        "authors": [
+          "Takahiro Miki",
+          "Robin Schmid",
+          "Manthan Patel",
+          "Turcan Tuna",
+          "Julia Richter",
+          "Julian Nubert",
+          "Joonho Lee",
+          "Matthias Müller",
+          "Marco Hutter"
+        ],
+        "doi": "10.1126/scirobotics.aee1549",
+        "arxiv_id": "",
+        "venue": "Science Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1126/scirobotics.aee1549",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-05",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2606.21387v2",
+        "https://doi.org/10.1186/s40648-026-00363-4"
+      ],
+      "left": {
+        "id": "2606.21387",
+        "title": "Long-Distance Real-World Navigation of the Legged-Wheeled Robot Go2-W Using Deep Reinforcement Learning",
+        "authors": [
+          "Takaaki Matsuzawa",
+          "Kiyoshi Irie",
+          "Tomoaki Yoshida",
+          "Taro Suzuki",
+          "Yoshitaka Hara",
+          "Masahiro Tomono"
+        ],
+        "doi": null,
+        "arxiv_id": "2606.21387",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2606.21387v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-4eb3a3d3d86919ffeb630a28",
+        "title": "Long-distance real-world navigation of the legged-wheeled robot Go2-W using deep reinforcement learning",
+        "authors": [
+          "Takaaki Matsuzawa",
+          "Kiyoshi Irie",
+          "Tomoaki Yoshida",
+          "Taro Suzuki",
+          "Yoshitaka Hara",
+          "Masahiro Tomono"
+        ],
+        "doi": "10.1186/s40648-026-00363-4",
+        "arxiv_id": "",
+        "venue": "ROBOMECH Journal",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1186/s40648-026-00363-4",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-06",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2610.08650v3",
+        "https://doi.org/10.1109/trl.2026.3756270"
+      ],
+      "left": {
+        "id": "2610.08650",
+        "title": "Fast Non-Parametric Heteroscedastic Imitation Learning With Geometric Priors",
+        "authors": [
+          "Maximilian Mühlbauer",
+          "Arne Sachtler",
+          "Markus Knauer",
+          "Cem Küçükgenç",
+          "Yanlong Huang",
+          "Alin Albu-Schäffer",
+          "João Silvério"
+        ],
+        "doi": "10.1109/TRL.2026.3756270",
+        "arxiv_id": "2610.08650",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2610.08650v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-2ae6196804b3d026287d1a3e",
+        "title": "Fast Non-Parametric Heteroscedastic Imitation Learning With Geometric Priors",
+        "authors": [
+          "Maximilian Mühlbauer",
+          "Arne Sachtler",
+          "Markus Knauer",
+          "Cem Küçükgenç",
+          "Yanlong Huang",
+          "Alin Albu-Schäffer",
+          "João Silvério"
+        ],
+        "doi": "10.1109/trl.2026.3756270",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robot Learning",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/trl.2026.3756270",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-07",
+      "expected_merge": false,
+      "basis": "Different arXiv identifiers: require explicit version/republication evidence.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.40348v2",
+        "https://arxiv.org/abs/2511.15194v2"
+      ],
+      "left": {
+        "id": "2611.40348",
+        "title": "Eq.Bot: Model-Agnostic Canonicalization for Equivariant Robotic Manipulation",
+        "authors": [
+          "Jian Deng",
+          "Yuandong Wang",
+          "Yangfu Zhu",
+          "Tao Feng",
+          "Tianyu Wo",
+          "Zhenzhou Shao"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.40348",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.40348v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "2511.15194",
+        "title": "Eq.Bot: Model-Agnostic Canonicalization for Equivariant Robotic Manipulation",
+        "authors": [
+          "Jian Deng",
+          "Yuandong Wang",
+          "Yangfu Zhu",
+          "Tao Feng",
+          "Tianyu Wo",
+          "Zhenzhou Shao"
+        ],
+        "doi": null,
+        "arxiv_id": "2511.15194",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2511.15194v2",
+        "import_source": "arxiv",
+        "year": 2025
+      }
+    },
+    {
+      "case_id": "catalog-pair-08",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2603.04301v2",
+        "https://doi.org/10.1109/tro.2026.3758954"
+      ],
+      "left": {
+        "id": "2603.04301",
+        "title": "Compliant In-hand Rolling Manipulation Using Tactile Sensing",
+        "authors": [
+          "Huan Weng",
+          "Yifei Chen",
+          "Kevin M. Lynch"
+        ],
+        "doi": null,
+        "arxiv_id": "2603.04301",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2603.04301v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-221649df38b3d90b3a5eeeb8",
+        "title": "Compliant In-Hand Rolling Manipulation Using Tactile Sensing",
+        "authors": [
+          "Huan Weng",
+          "Yifei Chen",
+          "Kevin M. Lynch"
+        ],
+        "doi": "10.1109/tro.2026.3758954",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/tro.2026.3758954",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-09",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2510.05827v2",
+        "https://doi.org/10.1109/iros61738.2026.11777443"
+      ],
+      "left": {
+        "id": "2510.05827",
+        "title": "VCoT-Grasp: Grasp Foundation Models with Visual Chain-of-Thought Reasoning for Language-driven Grasp Generation",
+        "authors": [
+          "Haoran Zhang",
+          "Shuanghao Bai",
+          "Wanqi Zhou",
+          "Yuedi Zhang",
+          "Qi Zhang",
+          "Pengxiang Ding",
+          "Cheng Chi",
+          "Donglin Wang",
+          "Badong Chen"
+        ],
+        "doi": null,
+        "arxiv_id": "2510.05827",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2510.05827v2",
+        "import_source": "arxiv",
+        "year": 2025
+      },
+      "right": {
+        "id": "crossref-1dcbcb6e61540812ae5c72a3",
+        "title": "VCoT-Grasp: Grasp Foundation Models with Visual Chain-of-Thought Reasoning for Language-driven Grasp Generation",
+        "authors": [
+          "Haoran Zhang",
+          "Shuanghao Bai",
+          "Wanqi Zhou",
+          "Yuedi Zhang",
+          "Qi Zhang",
+          "Pengxiang Ding",
+          "Cheng Chi",
+          "Donglin Wang",
+          "Badong Chen"
+        ],
+        "doi": "10.1109/iros61738.2026.11777443",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11777443",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-10",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2602.20659v3",
+        "https://doi.org/10.1109/iros61738.2026.11776208"
+      ],
+      "left": {
+        "id": "2602.20659",
+        "title": "Recursive Belief Vision Language Action Models",
+        "authors": [
+          "Vaidehi Bagaria",
+          "Bijo Sebastian",
+          "Nirav Kumar Patel"
+        ],
+        "doi": null,
+        "arxiv_id": "2602.20659",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2602.20659v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-f8a620f58a75de8ae6ddc47e",
+        "title": "Recursive Belief Vision Language Action Models",
+        "authors": [
+          "Vaidehi Bagaria",
+          "Niravkumar Patel",
+          "Bijo Sebastian"
+        ],
+        "doi": "10.1109/iros61738.2026.11776208",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776208",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-11",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.15981v1",
+        "https://doi.org/10.1109/tro.2026.3758964"
+      ],
+      "left": {
+        "id": "2611.15981",
+        "title": "DexRemo: A Force-Sensing Hand Platform and Task Suite for Contact-Rich Removal Manipulation",
+        "authors": [
+          "Liman Wang",
+          "Hanyang Zhong",
+          "Sun Zhaole",
+          "Wenting Cao",
+          "Babar Jamil",
+          "Andy Tyrrell",
+          "Shan Luo",
+          "Jihong Zhu"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.15981",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.15981v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-693bcb2b2176f217e6287cec",
+        "title": "DexRemo: A Force-Sensing Hand Platform and Task Suite for Contact-Rich Removal Manipulation",
+        "authors": [
+          "Liman Wang",
+          "Hanyang Zhong",
+          "Zhaole Sun",
+          "Wenting Cao",
+          "Babar Jamil",
+          "Andy Tyrrell",
+          "Shan Luo",
+          "Jihong Zhu"
+        ],
+        "doi": "10.1109/tro.2026.3758964",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/tro.2026.3758964",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-12",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2603.05868v3",
+        "https://doi.org/10.1109/iros61738.2026.11776149"
+      ],
+      "left": {
+        "id": "2603.05868",
+        "title": "AnyCamVLA: Zero-Shot Camera Adaptation for Viewpoint Robust Vision-Language-Action Models",
+        "authors": [
+          "Hyeongjun Heo",
+          "Seungyeon Woo",
+          "Sang Min Kim",
+          "Junho Kim",
+          "Junho Lee",
+          "Yonghyeon Lee",
+          "Young Min Kim"
+        ],
+        "doi": null,
+        "arxiv_id": "2603.05868",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2603.05868v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-00e85f63d8bbf8b8c2bc4da8",
+        "title": "AnyCamVLA: Zero-Shot Camera Adaptation for Viewpoint Robust Vision-Language-Action Models",
+        "authors": [
+          "Hyeongjun Heo",
+          "Seungyeon Woo",
+          "Sang Min Kim",
+          "Junho Kim",
+          "Junho Lee",
+          "Yonghyeon Lee",
+          "Young Min Kim"
+        ],
+        "doi": "10.1109/iros61738.2026.11776149",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776149",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-13",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2410.07787v4",
+        "https://doi.org/10.1038/s41467-026-79571-w"
+      ],
+      "left": {
+        "id": "2410.07787",
+        "title": "Learning Beyond Rigid Manipulation with Hybrid Soft-Rigid Robots",
+        "authors": [
+          "Mariano Ramírez Montero",
+          "Ebrahim Shahabi",
+          "Giovanni Franzese",
+          "Jens Kober",
+          "Barbara Mazzolai",
+          "Cosimo Della Santina"
+        ],
+        "doi": null,
+        "arxiv_id": "2410.07787",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2410.07787v4",
+        "import_source": "arxiv",
+        "year": 2024
+      },
+      "right": {
+        "id": "crossref-5dff9867032b4df8c17ec493",
+        "title": "Learning beyond rigid manipulation with hybrid soft-rigid robots",
+        "authors": [
+          "Mariano Ramírez Montero",
+          "Ebrahim Shahabi",
+          "Giovanni Franzese",
+          "Jens Kober",
+          "Barbara Mazzolai",
+          "Cosimo Della Santina"
+        ],
+        "doi": "10.1038/s41467-026-79571-w",
+        "arxiv_id": "",
+        "venue": "Nature Communications",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1038/s41467-026-79571-w",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-14",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2605.19919v2",
+        "https://doi.org/10.1109/trl.2026.3753532"
+      ],
+      "left": {
+        "id": "2605.19919",
+        "title": "Beyond Action Residuals: Real-World Robot Policy Steering via Bottleneck Latent Reinforcement Learning",
+        "authors": [
+          "Dongjie Yu",
+          "Kun Lei",
+          "Zhennan Jiang",
+          "Jia Pan",
+          "Huazhe Xu"
+        ],
+        "doi": null,
+        "arxiv_id": "2605.19919",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2605.19919v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-ede643f53082f78ff2e8d170",
+        "title": "Beyond Action Residuals: Real-World Robot Policy Steering via Bottleneck Latent Reinforcement Learning",
+        "authors": [
+          "Dongjie Yu",
+          "Kun Lei",
+          "Zhennan Jiang",
+          "Jia Pan",
+          "Huazhe Xu"
+        ],
+        "doi": "10.1109/trl.2026.3753532",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robot Learning",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/trl.2026.3753532",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-15",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2601.09920v3",
+        "https://doi.org/10.1109/lra.2026.3752338"
+      ],
+      "left": {
+        "id": "2601.09920",
+        "title": "SyncTwin: Fast Digital Twin Construction and Synchronization for Safe Robotic Manipulation",
+        "authors": [
+          "Ruopeng Huang",
+          "Boyu Yang",
+          "Wenlong Gui",
+          "Jeremy Morgan",
+          "Erdem Biyik",
+          "Jiachen Li"
+        ],
+        "doi": null,
+        "arxiv_id": "2601.09920",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2601.09920v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-909a45b314ed6c9a9c13a9c0",
+        "title": "SyncTwin: Fast Digital Twin Construction and Synchronization for Safe Robotic Manipulation",
+        "authors": [
+          "Ruopeng Huang",
+          "Boyu Yang",
+          "Wenlong Gui",
+          "Jeremy Morgan",
+          "Erdem Bıyık",
+          "Jiachen Li"
+        ],
+        "doi": "10.1109/lra.2026.3752338",
+        "arxiv_id": "",
+        "venue": "IEEE Robotics and Automation Letters",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/lra.2026.3752338",
+        "import_source": "crossref",
+        "year": 2027
+      }
+    },
+    {
+      "case_id": "catalog-pair-16",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.09777v1",
+        "https://doi.org/10.1109/iros61738.2026.11777606"
+      ],
+      "left": {
+        "id": "2611.09777",
+        "title": "Autonomous Whole-body Loco-manipulation Using a Snake Robot",
+        "authors": [
+          "Adarsh Salagame",
+          "Henry Noyes",
+          "Haroon Hublikar",
+          "Alireza Ramezani"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.09777",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.09777v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-c5baff06b092db8d78533e76",
+        "title": "Autonomous Whole-body Loco-manipulation Using a Snake Robot",
+        "authors": [
+          "Adarsh Salagame",
+          "Henry Noyes",
+          "Haroon Hublikar",
+          "Alireza Ramezani"
+        ],
+        "doi": "10.1109/iros61738.2026.11777606",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11777606",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-17",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2606.24450v2",
+        "https://doi.org/10.1109/iros61738.2026.11776949"
+      ],
+      "left": {
+        "id": "2606.24450",
+        "title": "NoContactNoWorries: Estimating Contact through Vision and Proprioception for In-Hand Dexterous Manipulation",
+        "authors": [
+          "Soham Patil",
+          "Avirup Das",
+          "Sourabh Bhosale",
+          "Spandan Roy"
+        ],
+        "doi": null,
+        "arxiv_id": "2606.24450",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2606.24450v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-3dfc9ebe4180949ebaed93eb",
+        "title": "NoContactNoWorries: Estimating Contact through Vision and Proprioception for In-Hand Dexterous Manipulation",
+        "authors": [
+          "Soham Patil",
+          "Avirup Das",
+          "Sourabh Bhosale",
+          "Spandan Roy"
+        ],
+        "doi": "10.1109/iros61738.2026.11776949",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776949",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-18",
+      "expected_merge": false,
+      "basis": "Different arXiv identifiers: retain separate records pending identity review.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2504.08604v2",
+        "https://arxiv.org/abs/2611.28274v1"
+      ],
+      "left": {
+        "id": "2504.08604",
+        "title": "Neural Fidelity Calibration for Informative Sim-to-Real Adaptation",
+        "authors": [
+          "Youwei Yu",
+          "Lantao Liu"
+        ],
+        "doi": "10.1177/02783649261511970",
+        "arxiv_id": "2504.08604",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2504.08604v2",
+        "import_source": "arxiv",
+        "year": 2025
+      },
+      "right": {
+        "id": "2611.28274",
+        "title": "Neural Fidelity Calibration for Informative Sim-to-Real Adaptation",
+        "authors": [
+          "Youwei Yu",
+          "Lantao Liu"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.28274",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.28274v1",
+        "import_source": "arxiv",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-19",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.23930v1",
+        "https://doi.org/10.1109/tro.2026.3754505"
+      ],
+      "left": {
+        "id": "2611.23930",
+        "title": "A Hierarchical Onboard Vision-Language-Navigation Framework for Aerial Robots in Complex Environments",
+        "authors": [
+          "Yuze Wu",
+          "Mo Zhu",
+          "Xingxing Li",
+          "Yuheng Du",
+          "Zhaoqi Wang",
+          "Yuxin Fan",
+          "Wenjun Li",
+          "Kenghou Hoi",
+          "Zhichao Han",
+          "Xin Zhou",
+          "Fei Gao"
+        ],
+        "doi": "10.1109/TRO.2026.3754505",
+        "arxiv_id": "2611.23930",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.23930v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-95e7d73c877d5cccd41c1193",
+        "title": "A Hierarchical Onboard Vision-Language-Navigation Framework for Aerial Robots in Complex Environments",
+        "authors": [
+          "Yuze Wu",
+          "Mo Zhu",
+          "Xingxing Li",
+          "Yuheng Du",
+          "Zhaoqi Wang",
+          "Yuxin Fan",
+          "Wenjun Li",
+          "Kenghou Hoi",
+          "Zhichao Han",
+          "Xin Zhou",
+          "Fei Gao"
+        ],
+        "doi": "10.1109/tro.2026.3754505",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/tro.2026.3754505",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-20",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2609.40158v2",
+        "https://doi.org/10.1145/3871070"
+      ],
+      "left": {
+        "id": "2609.40158",
+        "title": "Intent Representation and Human Distraction Modulate the Effects of Legible Robot Motion in Hallway Navigation",
+        "authors": [
+          "Pranav Goyal",
+          "Andrew Stratton",
+          "Christoforos Mavrogiannis"
+        ],
+        "doi": null,
+        "arxiv_id": "2609.40158",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2609.40158v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-9d045126265dbcfa836f8c59",
+        "title": "Intent Representation and Human Distraction Modulate the Effects of Legible Robot Motion in Hallway Navigation",
+        "authors": [
+          "Pranav Goyal",
+          "Andrew Stratton",
+          "Christoforos Mavrogiannis"
+        ],
+        "doi": "10.1145/3871070",
+        "arxiv_id": "",
+        "venue": "ACM Transactions on Human-Robot Interaction",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1145/3871070",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-21",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.11978v1",
+        "https://doi.org/10.1016/j.inffus.2026.104937"
+      ],
+      "left": {
+        "id": "2611.11978",
+        "title": "CSG-Nav: Confidence-Aware Semantic-Geometric Fusion for Robust Exploration and Accurate Zero-Shot Object-Goal Navigation",
+        "authors": [
+          "Shoubin Chen",
+          "Rui Xu",
+          "Zehao Wu",
+          "Kai Zhang",
+          "Tao Huang",
+          "Zhou Liu",
+          "Qingquan Li"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.11978",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.11978v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-3bf07dc55a1108dc2f72340d",
+        "title": "CSG-Nav: confidence-aware semantic-geometric fusion for robust exploration and accurate zero-shot object-goal navigation",
+        "authors": [
+          "Shoubin Chen",
+          "Rui Xu",
+          "Zehao Wu",
+          "Kai Zhang",
+          "Tao Huang",
+          "Zhou Liu",
+          "Qingquan Li"
+        ],
+        "doi": "10.1016/j.inffus.2026.104937",
+        "arxiv_id": "",
+        "venue": "Information Fusion",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1016/j.inffus.2026.104937",
+        "import_source": "crossref",
+        "year": 2027
+      }
+    },
+    {
+      "case_id": "catalog-pair-22",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2511.07106v3",
+        "https://doi.org/10.1007/s11263-026-03078-6"
+      ],
+      "left": {
+        "id": "2511.07106",
+        "title": "HENet++: Hybrid Encoding and Multi-task Learning for 3D Perception and Planning in Autonomous Driving",
+        "authors": [
+          "Zhongyu Xia",
+          "Zhiwei Lin",
+          "Yongtao Wang",
+          "Ming-Hsuan Yang"
+        ],
+        "doi": "10.1007/s11263-026-03078-6",
+        "arxiv_id": "2511.07106",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2511.07106v3",
+        "import_source": "arxiv",
+        "year": 2025
+      },
+      "right": {
+        "id": "crossref-32938e4cf7eb05dda6b4d92d",
+        "title": "HENet++: Hybrid Encoding and Multi-task Learning for 3D Perception and Planning in Autonomous Driving",
+        "authors": [
+          "Zhongyu Xia",
+          "Zhiwei Lin",
+          "Yongtao Wang",
+          "Ming-Hsuan Yang"
+        ],
+        "doi": "10.1007/s11263-026-03078-6",
+        "arxiv_id": "",
+        "venue": "International Journal of Computer Vision",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1007/s11263-026-03078-6",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-23",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.40343v1",
+        "https://doi.org/10.1109/iros61738.2026.11777566"
+      ],
+      "left": {
+        "id": "2611.40343",
+        "title": "Frontier-as-Token: Structured Spatial Reasoning for Zero-shot Object Navigation",
+        "authors": [
+          "Mulang Shi",
+          "Mingyu Ding"
+        ],
+        "doi": "10.1109/IROS61738.2026.11777566",
+        "arxiv_id": "2611.40343",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.40343v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-080231958e21bc294add6f8c",
+        "title": "Frontier-as-Token: Structured Spatial Reasoning for Zero-shot Object Navigation",
+        "authors": [
+          "Mulang Shi",
+          "Mingyu Ding"
+        ],
+        "doi": "10.1109/iros61738.2026.11777566",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11777566",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-24",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2504.15129v3",
+        "https://doi.org/10.1109/rap.2026.3742712"
+      ],
+      "left": {
+        "id": "2504.15129",
+        "title": "AirGym: A Full-Stack Platform for Aerial Robot Reinforcement Learning and Sim-to-Real Transfer",
+        "authors": [
+          "Kangyao Huang",
+          "Hao Wang",
+          "Jingyu Chen",
+          "Jintao Chen",
+          "Yu Luo",
+          "Di Guo",
+          "Xiangkui Zhang",
+          "Xiangyang Ji",
+          "Huaping Liu"
+        ],
+        "doi": "10.1109/RAP.2026.3742712",
+        "arxiv_id": "2504.15129",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2504.15129v3",
+        "import_source": "arxiv",
+        "year": 2025
+      },
+      "right": {
+        "id": "crossref-56ae657bebde76b802c4910b",
+        "title": "AirGym: A Full-Stack Platform for Aerial Robot Reinforcement Learning and Sim-to-Real Transfer",
+        "authors": [
+          "Kangyao Huang",
+          "Hao Wang",
+          "Jingyu Chen",
+          "Jintao Chen",
+          "Yu Luo",
+          "Di Guo",
+          "Xiangkui Zhang",
+          "Xiangyang Ji",
+          "Huaping Liu"
+        ],
+        "doi": "10.1109/rap.2026.3742712",
+        "arxiv_id": "",
+        "venue": "IEEE Robotics and Automation Practice",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/rap.2026.3742712",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-25",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.18365v1",
+        "https://doi.org/10.1126/scirobotics.aef0894"
+      ],
+      "left": {
+        "id": "2611.18365",
+        "title": "Heavy Metal Acrobatics: Learning Dynamic Control for Skid-Steer Loaders",
+        "authors": [
+          "Pierre-Jean Lorentz",
+          "Pascal Egli",
+          "Edo Jelavic",
+          "Cliff Li",
+          "Ramitha Sundar",
+          "Harikrishnan Suresh",
+          "Paul Montgomery",
+          "Lee Redden",
+          "Matthias Müller",
+          "Ozan Sener",
+          "Vladlen Koltun",
+          "Marco Hutter"
+        ],
+        "doi": "10.1126/scirobotics.aef0894",
+        "arxiv_id": "2611.18365",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.18365v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-db37d51b966e7fb7dbda02ee",
+        "title": "Heavy metal acrobatics: Learning dynamic control for skid-steer loaders",
+        "authors": [
+          "Pierre-Jean Lorentz",
+          "Pascal Egli",
+          "Edo Jelavic",
+          "Cliff Li",
+          "Ramitha Sundar",
+          "Harikrishnan Suresh",
+          "Paul Montgomery",
+          "Lee Redden",
+          "Matthias Müller",
+          "Ozan Sener",
+          "Vladlen Koltun",
+          "Marco Hutter"
+        ],
+        "doi": "10.1126/scirobotics.aef0894",
+        "arxiv_id": "",
+        "venue": "Science Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1126/scirobotics.aef0894",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-26",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2508.12681v4",
+        "https://doi.org/10.1109/tro.2026.3758955"
+      ],
+      "left": {
+        "id": "2508.12681",
+        "title": "Adaptive Model-Predictive Control of a Soft Continuum Robot Using a Physics-Informed Neural Network Based on Cosserat Rod Theory",
+        "authors": [
+          "Johann Licher",
+          "Max Bartholdt",
+          "Henrik Krauss",
+          "Tim-Lukas Habich",
+          "Thomas Seel",
+          "Moritz Schappler"
+        ],
+        "doi": "10.1109/TRO.2026.3758955",
+        "arxiv_id": "2508.12681",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2508.12681v4",
+        "import_source": "arxiv",
+        "year": 2025
+      },
+      "right": {
+        "id": "crossref-d8db46dde13f14c7e4d7f793",
+        "title": "Adaptive Model-Predictive Control of a Soft Continuum Robot Using a Physics-Informed Neural Network Based on Cosserat Rod Theory",
+        "authors": [
+          "Johann Licher",
+          "Max Bartholdt",
+          "Henrik Krauss",
+          "Tim-Lukas Habich",
+          "Thomas Seel",
+          "Moritz Schappler"
+        ],
+        "doi": "10.1109/tro.2026.3758955",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/tro.2026.3758955",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-27",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.13204v1",
+        "https://doi.org/10.1109/lra.2026.3752000"
+      ],
+      "left": {
+        "id": "2611.13204",
+        "title": "Ground Reaction Force-Aware Model Predictive Control for Underactuated Upright Physical Assistance",
+        "authors": [
+          "Darren Biskup",
+          "Jeonghan Yu",
+          "Zibo Yu",
+          "Sunil K. Agrawal"
+        ],
+        "doi": "10.1109/LRA.2026.3752000",
+        "arxiv_id": "2611.13204",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.13204v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-51a04d9a447fa251ba7667cc",
+        "title": "Ground Reaction Force-Aware Model Predictive Control for Underactuated Upright Physical Assistance",
+        "authors": [
+          "Darren Biskup",
+          "Jeonghan Yu",
+          "Zibo Yu",
+          "Sunil K. Agrawal"
+        ],
+        "doi": "10.1109/lra.2026.3752000",
+        "arxiv_id": "",
+        "venue": "IEEE Robotics and Automation Letters",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/lra.2026.3752000",
+        "import_source": "crossref",
+        "year": 2027
+      }
+    },
+    {
+      "case_id": "catalog-pair-28",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2612.01389v1",
+        "https://doi.org/10.18653/2026.aacl-long.70"
+      ],
+      "left": {
+        "id": "2612.01389",
+        "title": "Less Random, More Incoherent: Greedy Hadamard Alignment for LLM Quantization",
+        "authors": [
+          "Yun Ye",
+          "Zhaoqi Wu",
+          "Xueshu Wang",
+          "Cong Zhang",
+          "Zhonghua Sun",
+          "Yongbo Zhu",
+          "Beryl Xu"
+        ],
+        "doi": "10.18653/2026.aacl-long.70",
+        "arxiv_id": "2612.01389",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2612.01389v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-090541d685970efac4123589",
+        "title": "Less Random, More Incoherent: Greedy Hadamard Alignment for LLM Quantization",
+        "authors": [
+          "Yun Ye",
+          "Zhaoqi Wu",
+          "Xueshu Wang",
+          "Cong Zhang",
+          "Zhu Yongbo",
+          "Zhonghua Sun",
+          "Beryl XU"
+        ],
+        "doi": "10.18653/2026.aacl-long.70",
+        "arxiv_id": "",
+        "venue": "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.18653/2026.aacl-long.70",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-29",
+      "expected_merge": true,
+      "basis": "Original title and author lists identify the same work across preprint and deposited formal bibliography; shared DOI when supplied.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.27620v1",
+        "https://doi.org/10.5244/c.40.329"
+      ],
+      "left": {
+        "id": "2611.27620",
+        "title": "Sketch2TikZ: Multi-Reward Reinforcement Learning for Converting Hand-Drawn Sketches to Executable TikZ",
+        "authors": [
+          "Shubham Paliwal",
+          "Arushi Jain",
+          "Monika Sharma",
+          "Manasi Patwardhan"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.27620",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.27620v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-a3b69ada9b94e0995cead19e",
+        "title": "Sketch2TikZ: Multi-Reward Reinforcement Learning for Converting Hand-Drawn Sketches to Executable TikZ",
+        "authors": [
+          "Shubham Paliwal",
+          "Arushi Jain",
+          "Monika Sharma",
+          "Manasi Patwardhan"
+        ],
+        "doi": "10.5244/c.40.329",
+        "arxiv_id": "",
+        "venue": "Proceedings of the British Machine Vision Conference 2026",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.5244/c.40.329",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-30",
+      "expected_merge": false,
+      "basis": "Conflicting deposited DOIs: exact title/authors cannot override the conflict.",
+      "evidence_urls": [
+        "https://doi.org/10.70917/ijcisim-2026-6111",
+        "https://doi.org/10.70917/ijcisim-2026-6102"
+      ],
+      "left": {
+        "id": "crossref-8cebdc52d59d7f3ddc4bf500",
+        "title": "Proactive TCN–Attention-LSTM Based MPPT Architecture for anticipating short-term irradiance and temperature variations for Photovoltaic System",
+        "authors": [
+          "Goraksha B Polade",
+          "Umesh Kute"
+        ],
+        "doi": "10.70917/ijcisim-2026-6111",
+        "arxiv_id": "",
+        "venue": "International Journal of Computer Information Systems and Industrial Management Applications",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.70917/ijcisim-2026-6111",
+        "import_source": "crossref",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-d2d1abb5acc6873900bab221",
+        "title": "Proactive TCN–Attention-LSTM Based MPPT Architecture for anticipating short-term irradiance and temperature variations for Photovoltaic System",
+        "authors": [
+          "Goraksha B Polade",
+          "Umesh Kute"
+        ],
+        "doi": "10.70917/ijcisim-2026-6102",
+        "arxiv_id": "",
+        "venue": "International Journal of Computer Information Systems and Industrial Management Applications",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.70917/ijcisim-2026-6102",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-31",
+      "expected_merge": false,
+      "basis": "Distinct language-edition DOIs: preserve the separate formal records.",
+      "evidence_urls": [
+        "https://doi.org/10.1002/ange.202409472",
+        "https://doi.org/10.1002/anie.202409472"
+      ],
+      "left": {
+        "id": "crossref-72460304e84b088ec79bb2a7",
+        "title": "The Use of Photocycloaddition Reactions to Drive Mechanical Motions Resembling Humanoid Movements",
+        "authors": [
+          "Yong Wang",
+          "Qiaoqiao Zhang",
+          "Qi Liu",
+          "Brendan F. Abrahams",
+          "Jian‐Ping Lang"
+        ],
+        "doi": "10.1002/ange.202409472",
+        "arxiv_id": "",
+        "venue": "Angewandte Chemie",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1002/ange.202409472",
+        "import_source": "crossref",
+        "year": 2024
+      },
+      "right": {
+        "id": "crossref-d52c32d09593024442557fae",
+        "title": "The Use of Photocycloaddition Reactions to Drive Mechanical Motions Resembling Humanoid Movements",
+        "authors": [
+          "Yong Wang",
+          "Qiaoqiao Zhang",
+          "Qi Liu",
+          "Brendan F. Abrahams",
+          "Jian‐Ping Lang"
+        ],
+        "doi": "10.1002/anie.202409472",
+        "arxiv_id": "",
+        "venue": "Angewandte Chemie International Edition",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1002/anie.202409472",
+        "import_source": "crossref",
+        "year": 2024
+      }
+    },
+    {
+      "case_id": "catalog-pair-32",
+      "expected_merge": false,
+      "basis": "Distinct proceedings DOIs: no explicit identity relation supplied.",
+      "evidence_urls": [
+        "https://doi.org/10.1109/iros61738.2026.11776571",
+        "https://doi.org/10.1109/iros61738.2026.11777175"
+      ],
+      "left": {
+        "id": "crossref-5df3a571ade100252fb21188",
+        "title": "ORIGAMI: Object Representation Inferred Geometrically for Articulated Manipulation",
+        "authors": [
+          "Yunfu Deng",
+          "Daniel N. Nikovski"
+        ],
+        "doi": "10.1109/iros61738.2026.11776571",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776571",
+        "import_source": "crossref",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-08b56c65e871fddfba69183a",
+        "title": "ORIGAMI: Object Representation Inferred Geometrically for Articulated Manipulation",
+        "authors": [
+          "Yunfu Deng",
+          "Daniel N. Nikovski"
+        ],
+        "doi": "10.1109/iros61738.2026.11777175",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11777175",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "catalog-pair-33",
+      "expected_merge": false,
+      "basis": "Distinct version-specific DOIs: preserve the publication version identity.",
+      "evidence_urls": [
+        "https://doi.org/10.7554/elife.111607",
+        "https://doi.org/10.7554/elife.111607.3"
+      ],
+      "left": {
+        "id": "crossref-9b5ff2b3eba65d7c02ad4d32",
+        "title": "Coordinated beak–tongue mechanics enable dexterous seed manipulation in songbirds",
+        "authors": [
+          "Maja Mielke",
+          "Falk Mielke",
+          "Nicholas W Gladman",
+          "Dan A Tatulescu",
+          "Anthony Herrel",
+          "Coen PH Elemans",
+          "Sam Van Wassenbergh"
+        ],
+        "doi": "10.7554/elife.111607",
+        "arxiv_id": "",
+        "venue": "eLife",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.7554/elife.111607",
+        "import_source": "crossref",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-da8709a0829f8946c5217bb6",
+        "title": "Coordinated beak–tongue mechanics enable dexterous seed manipulation in songbirds",
+        "authors": [
+          "Maja Mielke",
+          "Falk Mielke",
+          "Nicholas W Gladman",
+          "Dan A Tatulescu",
+          "Anthony Herrel",
+          "Coen PH Elemans",
+          "Sam Van Wassenbergh"
+        ],
+        "doi": "10.7554/elife.111607.3",
+        "arxiv_id": "",
+        "venue": "eLife",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.7554/elife.111607.3",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-00",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.28964v1",
+        "https://doi.org/10.1038/s41467-026-79571-w"
+      ],
+      "left": {
+        "id": "2611.28964",
+        "title": "PruneNAS: Constraint Aware Neural Architecture Search based Pruning",
+        "authors": [
+          "Sudhakar Sah",
+          "Nikhil Chhabra",
+          "Honnesh Rohmetra",
+          "Andy Li"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.28964",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.28964v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-5dff9867032b4df8c17ec493",
+        "title": "Learning beyond rigid manipulation with hybrid soft-rigid robots",
+        "authors": [
+          "Mariano Ramírez Montero",
+          "Ebrahim Shahabi",
+          "Giovanni Franzese",
+          "Jens Kober",
+          "Barbara Mazzolai",
+          "Cosimo Della Santina"
+        ],
+        "doi": "10.1038/s41467-026-79571-w",
+        "arxiv_id": "",
+        "venue": "Nature Communications",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1038/s41467-026-79571-w",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-01",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2603.07928v2",
+        "https://doi.org/10.1109/trl.2026.3753532"
+      ],
+      "left": {
+        "id": "2603.07928",
+        "title": "Omnidirectional Humanoid Locomotion on Stairs via Unsafe Stepping Penalty and Sparse LiDAR Elevation Mapping",
+        "authors": [
+          "Yuzhi Jiang",
+          "Yujun Liang",
+          "Junhao Li",
+          "Han Ding",
+          "Lijun Zhu"
+        ],
+        "doi": "10.1109/IROS61738.2026.11776300",
+        "arxiv_id": "2603.07928",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2603.07928v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-ede643f53082f78ff2e8d170",
+        "title": "Beyond Action Residuals: Real-World Robot Policy Steering via Bottleneck Latent Reinforcement Learning",
+        "authors": [
+          "Dongjie Yu",
+          "Kun Lei",
+          "Zhennan Jiang",
+          "Jia Pan",
+          "Huazhe Xu"
+        ],
+        "doi": "10.1109/trl.2026.3753532",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robot Learning",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/trl.2026.3753532",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-02",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.39407v1",
+        "https://doi.org/10.1109/lra.2026.3752338"
+      ],
+      "left": {
+        "id": "2611.39407",
+        "title": "A Multi-Level Multimodal Dialogue System for Humanoid Robots",
+        "authors": [
+          "Yifan Shen",
+          "Xiaoyu Mo",
+          "Peifeng Wu",
+          "Bertram E. Shi"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.39407",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.39407v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-909a45b314ed6c9a9c13a9c0",
+        "title": "SyncTwin: Fast Digital Twin Construction and Synchronization for Safe Robotic Manipulation",
+        "authors": [
+          "Ruopeng Huang",
+          "Boyu Yang",
+          "Wenlong Gui",
+          "Jeremy Morgan",
+          "Erdem Bıyık",
+          "Jiachen Li"
+        ],
+        "doi": "10.1109/lra.2026.3752338",
+        "arxiv_id": "",
+        "venue": "IEEE Robotics and Automation Letters",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/lra.2026.3752338",
+        "import_source": "crossref",
+        "year": 2027
+      }
+    },
+    {
+      "case_id": "distinct-work-03",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2601.07362v3",
+        "https://doi.org/10.1109/iros61738.2026.11777606"
+      ],
+      "left": {
+        "id": "2601.07362",
+        "title": "Large-Scale Autonomous Gas Monitoring for Volcanic Environments: A Legged Robot on Mount Etna",
+        "authors": [
+          "Julia Richter",
+          "Turcan Tuna",
+          "Manthan Patel",
+          "Takahiro Miki",
+          "Devon Higgins",
+          "James Fox",
+          "Cesar Cadena",
+          "Andres Diaz",
+          "Marco Hutter"
+        ],
+        "doi": "10.1109/MRA.2026.3734349",
+        "arxiv_id": "2601.07362",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2601.07362v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-c5baff06b092db8d78533e76",
+        "title": "Autonomous Whole-body Loco-manipulation Using a Snake Robot",
+        "authors": [
+          "Adarsh Salagame",
+          "Henry Noyes",
+          "Haroon Hublikar",
+          "Alireza Ramezani"
+        ],
+        "doi": "10.1109/iros61738.2026.11777606",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11777606",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-04",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.25215v1",
+        "https://doi.org/10.1109/iros61738.2026.11776949"
+      ],
+      "left": {
+        "id": "2611.25215",
+        "title": "Bridging vision-language reasoning and learned control for legged navigation in the wild",
+        "authors": [
+          "Takahiro Miki",
+          "Robin Schmid",
+          "Manthan Patel",
+          "Turcan Tuna",
+          "Julia Richter",
+          "Julian Nubert",
+          "Joonho Lee",
+          "Matthias Müller",
+          "Marco Hutter"
+        ],
+        "doi": "10.1126/scirobotics.aee1549",
+        "arxiv_id": "2611.25215",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.25215v1",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-3dfc9ebe4180949ebaed93eb",
+        "title": "NoContactNoWorries: Estimating Contact through Vision and Proprioception for In-Hand Dexterous Manipulation",
+        "authors": [
+          "Soham Patil",
+          "Avirup Das",
+          "Sourabh Bhosale",
+          "Spandan Roy"
+        ],
+        "doi": "10.1109/iros61738.2026.11776949",
+        "arxiv_id": "",
+        "venue": "2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/iros61738.2026.11776949",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-05",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2606.21387v2",
+        "https://arxiv.org/abs/2611.28274v1"
+      ],
+      "left": {
+        "id": "2606.21387",
+        "title": "Long-Distance Real-World Navigation of the Legged-Wheeled Robot Go2-W Using Deep Reinforcement Learning",
+        "authors": [
+          "Takaaki Matsuzawa",
+          "Kiyoshi Irie",
+          "Tomoaki Yoshida",
+          "Taro Suzuki",
+          "Yoshitaka Hara",
+          "Masahiro Tomono"
+        ],
+        "doi": null,
+        "arxiv_id": "2606.21387",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2606.21387v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "2611.28274",
+        "title": "Neural Fidelity Calibration for Informative Sim-to-Real Adaptation",
+        "authors": [
+          "Youwei Yu",
+          "Lantao Liu"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.28274",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.28274v1",
+        "import_source": "arxiv",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-06",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2610.08650v3",
+        "https://doi.org/10.1109/tro.2026.3754505"
+      ],
+      "left": {
+        "id": "2610.08650",
+        "title": "Fast Non-Parametric Heteroscedastic Imitation Learning With Geometric Priors",
+        "authors": [
+          "Maximilian Mühlbauer",
+          "Arne Sachtler",
+          "Markus Knauer",
+          "Cem Küçükgenç",
+          "Yanlong Huang",
+          "Alin Albu-Schäffer",
+          "João Silvério"
+        ],
+        "doi": "10.1109/TRL.2026.3756270",
+        "arxiv_id": "2610.08650",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2610.08650v3",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-95e7d73c877d5cccd41c1193",
+        "title": "A Hierarchical Onboard Vision-Language-Navigation Framework for Aerial Robots in Complex Environments",
+        "authors": [
+          "Yuze Wu",
+          "Mo Zhu",
+          "Xingxing Li",
+          "Yuheng Du",
+          "Zhaoqi Wang",
+          "Yuxin Fan",
+          "Wenjun Li",
+          "Kenghou Hoi",
+          "Zhichao Han",
+          "Xin Zhou",
+          "Fei Gao"
+        ],
+        "doi": "10.1109/tro.2026.3754505",
+        "arxiv_id": "",
+        "venue": "IEEE Transactions on Robotics",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1109/tro.2026.3754505",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-07",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2611.40348v2",
+        "https://doi.org/10.1145/3871070"
+      ],
+      "left": {
+        "id": "2611.40348",
+        "title": "Eq.Bot: Model-Agnostic Canonicalization for Equivariant Robotic Manipulation",
+        "authors": [
+          "Jian Deng",
+          "Yuandong Wang",
+          "Yangfu Zhu",
+          "Tao Feng",
+          "Tianyu Wo",
+          "Zhenzhou Shao"
+        ],
+        "doi": null,
+        "arxiv_id": "2611.40348",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2611.40348v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-9d045126265dbcfa836f8c59",
+        "title": "Intent Representation and Human Distraction Modulate the Effects of Legible Robot Motion in Hallway Navigation",
+        "authors": [
+          "Pranav Goyal",
+          "Andrew Stratton",
+          "Christoforos Mavrogiannis"
+        ],
+        "doi": "10.1145/3871070",
+        "arxiv_id": "",
+        "venue": "ACM Transactions on Human-Robot Interaction",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1145/3871070",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    },
+    {
+      "case_id": "distinct-work-08",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2603.04301v2",
+        "https://doi.org/10.1016/j.inffus.2026.104937"
+      ],
+      "left": {
+        "id": "2603.04301",
+        "title": "Compliant In-hand Rolling Manipulation Using Tactile Sensing",
+        "authors": [
+          "Huan Weng",
+          "Yifei Chen",
+          "Kevin M. Lynch"
+        ],
+        "doi": null,
+        "arxiv_id": "2603.04301",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2603.04301v2",
+        "import_source": "arxiv",
+        "year": 2026
+      },
+      "right": {
+        "id": "crossref-3bf07dc55a1108dc2f72340d",
+        "title": "CSG-Nav: confidence-aware semantic-geometric fusion for robust exploration and accurate zero-shot object-goal navigation",
+        "authors": [
+          "Shoubin Chen",
+          "Rui Xu",
+          "Zehao Wu",
+          "Kai Zhang",
+          "Tao Huang",
+          "Zhou Liu",
+          "Qingquan Li"
+        ],
+        "doi": "10.1016/j.inffus.2026.104937",
+        "arxiv_id": "",
+        "venue": "Information Fusion",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1016/j.inffus.2026.104937",
+        "import_source": "crossref",
+        "year": 2027
+      }
+    },
+    {
+      "case_id": "distinct-work-09",
+      "expected_merge": false,
+      "basis": "Different complete titles and author groups with no shared source identifier.",
+      "evidence_urls": [
+        "https://arxiv.org/abs/2510.05827v2",
+        "https://doi.org/10.1007/s11263-026-03078-6"
+      ],
+      "left": {
+        "id": "2510.05827",
+        "title": "VCoT-Grasp: Grasp Foundation Models with Visual Chain-of-Thought Reasoning for Language-driven Grasp Generation",
+        "authors": [
+          "Haoran Zhang",
+          "Shuanghao Bai",
+          "Wanqi Zhou",
+          "Yuedi Zhang",
+          "Qi Zhang",
+          "Pengxiang Ding",
+          "Cheng Chi",
+          "Donglin Wang",
+          "Badong Chen"
+        ],
+        "doi": null,
+        "arxiv_id": "2510.05827",
+        "venue": "arXiv",
+        "source": "arXiv",
+        "source_url": "https://arxiv.org/abs/2510.05827v2",
+        "import_source": "arxiv",
+        "year": 2025
+      },
+      "right": {
+        "id": "crossref-32938e4cf7eb05dda6b4d92d",
+        "title": "HENet++: Hybrid Encoding and Multi-task Learning for 3D Perception and Planning in Autonomous Driving",
+        "authors": [
+          "Zhongyu Xia",
+          "Zhiwei Lin",
+          "Yongtao Wang",
+          "Ming-Hsuan Yang"
+        ],
+        "doi": "10.1007/s11263-026-03078-6",
+        "arxiv_id": "",
+        "venue": "International Journal of Computer Vision",
+        "source": "Crossref",
+        "source_url": "https://doi.org/10.1007/s11263-026-03078-6",
+        "import_source": "crossref",
+        "year": 2026
+      }
+    }
+  ]
+}

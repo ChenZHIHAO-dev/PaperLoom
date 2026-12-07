@@ -40,7 +40,8 @@ def test_public_catalogue_and_curated_feed(client):
     assert all(paper["reading_scope"] == "editorial_demo" for paper in papers["items"] if paper["id"] != "2309.06180")
     assert all(not paper["saved"] and not paper["note"] for paper in papers["items"])
     moe = client.get("/api/v1/feed?topic=moe").json()
-    assert moe["items"] and all(paper["topic"] == "moe" for paper in moe["items"])
+    # 统一分类允许同一论文同时命中多个方向；主展示标签不必等于当前筛选项。
+    assert moe["items"] and all("moe" in paper["topic_ids"] for paper in moe["items"])
     recent = client.get("/api/v1/feed?sort=latest").json()["items"]
     assert [paper["published_at"] for paper in recent] == sorted((paper["published_at"] for paper in recent), reverse=True)
 
