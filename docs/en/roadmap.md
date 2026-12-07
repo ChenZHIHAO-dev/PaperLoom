@@ -6,20 +6,24 @@ This page owns stages, sequencing and acceptance. Checkboxes, ownership, current
 
 ## Current baseline
 
-The application foundation is runnable: responsive web, administrator login, discovery/search, metadata/original abstracts, curated reading examples, saved notes, citation export and selected conference dates. Two official-source adapters have bounded integration checks. Docker development and production builds/runtimes have also been checked.
+The application foundation is runnable: responsive web, administrator login, discovery/search, metadata/original abstracts, curated reading examples, saved notes, citation export and selected conference dates. Persisted rolling schedules and unified computing/embodied directions drive paged arXiv, fixed OSDI/ICML catalogs, Crossref/AAAI and credentialed IEEE. A separate cached stage links publication bibliographies. Docker development and production builds/runtimes have also been checked.
 
-The central data and intelligent-processing gaps remain: continuous paper acquisition, verification/filtering, personalized recommendation and automatic paper analysis. The next stages address them; see the [technical plan](technical-plan.md) for subproblems.
+The central data and intelligent-processing gaps remain: coverage evaluation, identity-conflict review, personalized recommendation and automatic paper analysis. The next stages address them; see the [technical plan](technical-plan.md) for subproblems.
 
 ## DATA-01: establish continuous, reliable paper data
+
+The current bounded development scope is accepted on 300 papers across ten populated sources and fourteen topics: persistent provider cooldowns, local-first publication evidence, conservative cross-source canonical identities/old-ID aliases and read-only quality checks. All 90 preprints have check records; 54 are reliably linked and 36 await completion of provider queries. DBLP remains externally challenged. Population recall, additional editions and fuzzy-conflict review are extensions; missing abstracts remain explicit.
 
 Related: FR-07, 09, 16, 17 and 36.
 
 | Work | Deliverable | Acceptance |
 | --- | --- | --- |
-| Incremental acquisition | One source with date windows, pagination/checkpoints and update rules | Multiple batches resume; failures retain existing records |
+| Incremental acquisition | Selected sources with date semantics, pagination/checkpoints and update rules | Multiple batches resume; failures retain existing records |
 | Fields and linking | IDs, versions, titles, abstracts, authors, venues and field provenance | Duplicates/older versions preserve newer data; conflicts have a state |
 | Screening | Explainable scope, date and material-quality rules | Record fetched/imported/filtered counts and reasons, with replay fixtures |
-| Source status | Jobs, latest outcomes, limits and actual channels | Browsing does not query upstream; failures can be located |
+| Source status | Jobs, provider diagnostics/cooldowns, latest outcomes, limits and actual channels | Browsing does not query upstream; failures can be located |
+
+Quality acceptance also checks canonical identities, old links, private-data preservation, every page and explicit material gaps. The 44 labelled identity pairs are a bounded regression set, not a population precision/recall estimate.
 
 Extend an existing adapter and create replayable examples before widening conference, journal or preprint coverage. Check each source's terms and field reliability.
 

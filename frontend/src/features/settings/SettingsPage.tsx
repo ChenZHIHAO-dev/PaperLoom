@@ -12,6 +12,7 @@ import { usePreferences } from "./preferences";
 import { useAuth } from "../auth/AuthProvider";
 import { api } from "../../shared/api";
 import type { Topic, Theme } from "../../shared/types";
+import { visibleTopics } from "../../shared/topics";
 export function SettingsPage() {
   const { locale, theme, setLocale, setTheme, interests, setInterests, tr } =
     usePreferences();
@@ -20,7 +21,7 @@ export function SettingsPage() {
   const [message, setMessage] = useState("");
   useEffect(() => {
     api<Topic[]>("/topics")
-      .then(setTopics)
+      .then((value) => setTopics(visibleTopics(value)))
       .catch(() => {});
   }, []);
   function toggle(id: string) {

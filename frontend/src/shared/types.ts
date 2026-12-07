@@ -11,6 +11,12 @@ export interface Topic {
   id: string;
   label_zh: string;
   label_en: string;
+  group?: string;
+  parent_id?: string | null;
+  acquisition_preset?: {
+    categories: string[];
+    keywords: string[];
+  };
 }
 export interface Paper {
   id: string;
@@ -21,6 +27,8 @@ export interface Paper {
   year: number;
   venue: string;
   topic: string;
+  topic_ids?: string[];
+  topic_assignment?: string;
   topic_label_zh: string;
   topic_label_en: string;
   abstract: string;
@@ -34,7 +42,55 @@ export interface Paper {
   note: string;
   reading_scope: string;
   source: string;
+  acquisition_sources?: {
+    source_id: string;
+    native_id: string;
+    url: string;
+    channel: string;
+    name: string;
+  }[];
   published_at: string;
+  doi?: string;
+  author_reported_publication?: string;
+  publication?: {
+    status:
+      | "unknown"
+      | "author_reported"
+      | "source_record"
+      | "editorial_label"
+      | "verified"
+      | "review_required";
+    venue: string | null;
+    kind?: "conference" | "journal" | null;
+    doi: string | null;
+    source_url: string;
+    year?: number | null;
+    checked_at?: string | null;
+    warning?: string | null;
+    lookup_outcome?: "matched" | "no_match" | "incomplete" | "not_checked";
+    provider_outcomes?: {
+      provider: string;
+      status: string;
+      outcome: string;
+      error_code?: string | null;
+      retry_at?: string | null;
+    }[];
+    candidates?: {
+      title: string;
+      venue: string;
+      kind?: "conference" | "journal" | null;
+      year?: number | null;
+      doi?: string | null;
+      provider: string;
+      source_url: string;
+    }[];
+    evidence?: {
+      provider: string;
+      url: string;
+      method?: string;
+      checked_at?: string;
+    }[];
+  };
   abstract_is_excerpt?: boolean;
   bibliography_only?: boolean;
   source_url?: string;
@@ -59,10 +115,20 @@ export interface Paper {
   };
   review_scope_zh?: string;
   review_scope_en?: string;
+  search_match?: {
+    fields: string[];
+    field: string;
+    snippet: string;
+    terms: string[];
+  };
 }
 export interface PaperList {
   items: Paper[];
   total: number;
+  offset?: number;
+  limit?: number;
+  has_more?: boolean;
+  next_offset?: number | null;
 }
 export interface Conference {
   id: string;
@@ -122,19 +188,118 @@ export interface SourceRecord {
   primary_url?: string;
   fetch_url?: string;
   channel?: string;
+  scope?: string;
+  pagination?: string;
+}
+export interface IngestionConfig {
+  sources: string[];
+  mode: "incremental" | "backfill";
+  categories?: string[];
+  date_from?: string;
+  date_to?: string;
+  page_size: number;
+  max_pages: number;
+  keywords: string[];
+  exclude_keywords: string[];
+  research_topics?: string[];
+}
+export interface IngestionStats {
+  fetched: number;
+  inserted: number;
+  updated: number;
+  unchanged: number;
+  older_skipped: number;
+  filtered: number;
+  invalid: number;
+  missing_abstract: number;
+  pages: number;
+  failed: number;
+}
+export interface IngestionCheckpoint {
+  offset: number;
+  pages: number;
+  total?: number | null;
+  complete: boolean;
+  channel?: string;
+  reason?: string;
+  coverage?: string;
+  filter_reasons?: Record<string, number>;
+}
+export interface SourceJob {
+  id: string;
+  status: string;
+  started_at?: string;
+  finished_at?: string;
+  imported: number;
+  errors: string[];
+  config?: IngestionConfig | null;
+  stats?: IngestionStats | null;
+  checkpoints?: Record<string, IngestionCheckpoint>;
+  resumable?: boolean;
+  window_start?: string;
+  window_end?: string;
 }
 export interface SourceStatus {
   sources: SourceRecord[];
-  job: {
-    id: string;
-    status: string;
-    started_at?: string;
-    finished_at?: string;
-    imported: number;
-    errors: string[];
-  } | null;
+  job: SourceJob | null;
   total_records: number;
   seed_records: number;
   live_records: number;
   refresh_available: boolean;
+  retry_after?: number;
+}
+
+export interface CollectionSchedule {
+  enabled: boolean;
+  interval_minutes: number;
+  config: IngestionConfig;
+  next_run_at: string | null;
+  last_run_at?: string | null;
+  last_job_id?: string | null;
+  last_error?: string | null;
+  running?: boolean;
+  updated_at?: string | null;
+}
+
+export interface PublicationVerificationSchedule {
+  enabled: boolean;
+  retry_interval_days: number;
+  updated_at: string;
+  next_check_at: string | null;
+}
+
+export interface PublicationBackfillStatus {
+  schedule?: PublicationVerificationSchedule;
+  eligible?: number;
+  eligible_ready?: number;
+  eligible_blocked?: number;
+  lookup_outcomes?: {
+    matched: number;
+    no_match: number;
+    incomplete: number;
+    not_checked: number;
+  };
+  providers?: {
+    id: string;
+    name: string;
+    status: "ready" | "cooldown" | "blocked";
+    last_outcome?: string | null;
+    error_code?: string | null;
+    message?: string | null;
+    retry_at?: string | null;
+    cooldown_seconds?: number;
+    requests?: number;
+    successes?: number;
+    no_matches?: number;
+    failures?: number;
+    skipped?: number;
+  }[];
+  total: number;
+  linked: number;
+  pending: number;
+  checked: number;
+  last_run_at?: string | null;
+  last_stats?: Record<string, number> | null;
+  last_error?: string | null;
+  running: boolean;
 }

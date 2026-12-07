@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Locale, Theme } from "../../shared/types";
+import { expandTopicIds } from "../../shared/topics";
 interface Prefs {
   locale: Locale;
   theme: Theme;
@@ -24,9 +25,19 @@ export function PreferencesProvider({
 }) {
   const [locale, setLocale] = useState<Locale>(() => stored("pl.locale", "zh"));
   const [theme, setTheme] = useState<Theme>(() => stored("pl.theme", "system"));
-  const [interests, setInterests] = useState<string[]>(() =>
-    stored("pl.interests", []),
+  const [interests, updateInterests] = useState<string[]>(() =>
+    expandTopicIds(stored("pl.interests", [])),
   );
+  useEffect(() => {
+    // 热更新会保留组件状态，因此已打开页面中的旧选择也需要迁移。
+    updateInterests((current) => {
+      const next = expandTopicIds(current);
+      return next.length === current.length &&
+        next.every((id, index) => id === current[index])
+        ? current
+        : next;
+    });
+  }, []);
   useEffect(() => {
     localStorage.setItem("pl.locale", JSON.stringify(locale));
     document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
@@ -52,7 +63,7 @@ export function PreferencesProvider({
         interests,
         setLocale,
         setTheme,
-        setInterests,
+        setInterests: (value) => updateInterests(expandTopicIds(value)),
         tr: (zh, en) => (locale === "zh" ? zh : en),
       }}
     >

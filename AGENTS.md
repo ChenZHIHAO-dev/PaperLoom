@@ -5,8 +5,8 @@ These version-controlled instructions are shared by human contributors and codin
 ## Product and scope
 
 - Start with [the language index](docs/README.md), [handoff](docs/en/handoff.md), the single progress source `docs/progress.json`, and the target module. Read [requirements](docs/en/requirements.md), [architecture](docs/en/architecture.md), [technical plan](docs/en/technical-plan.md) and [roadmap](docs/en/roadmap.md) for scope. Keep implemented behavior separate from planned work.
-- PaperLoom is a bilingual desktop/mobile web application for discovering and reading research papers. The current feed combines curated records with bounded official-source imports and topic/time ordering.
-- Registration is closed. Administrator credentials come from environment configuration. Continuous/wide-coverage ingestion, screening, personalized ranking, automatic analysis and training remain separate work until implemented and verified. Current official-source imports are bounded examples.
+- PaperLoom is a bilingual desktop/mobile web application for discovering and reading research papers. The current feed combines curated records, resumable manual/scheduled collection, platform-specific paging and publication bibliography links with topic/time ordering.
+- Registration is closed. Administrator credentials come from environment configuration. Persisted schedules use unified directions and bounded paging; fixed catalogs cover registered editions. Conservative cross-source canonical IDs preserve native bibliographies and old links. Development acceptance uses an explicitly reduced 300-paper sample with collection off; broad population coverage, fuzzy identity resolution, personalized ranking, automatic analysis and training remain separate work.
 
 ## Functional boundaries
 

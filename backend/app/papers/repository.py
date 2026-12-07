@@ -7,6 +7,9 @@ import json
 from pathlib import Path
 
 from ..db import connect
+from .presentation import present_papers
+from .enrichment import with_publication_records
+from .identity import resolve_id, native_bibliographies
 
 READING_CARDS = Path(__file__).with_name("reading_cards.json")
 
@@ -49,14 +52,37 @@ def list_papers(path: Path, user_id: int | None = None) -> list[dict]:
             FROM papers p LEFT JOIN library l ON l.paper_id=p.id AND l.user_id=?
             ORDER BY p.rowid
         """, (user_id,)).fetchall()
-    return apply_reading_cards([{**json.loads(row["data"]), "saved": bool(row["saved"]), "note": row["note"]} for row in rows])
+    papers = [{**json.loads(row["data"]), "saved": bool(row["saved"]), "note": row["note"]} for row in rows]
+    return with_acquisition_sources(path,present_papers(apply_reading_cards(with_publication_records(path, papers))))
 
 
 def get_paper(path: Path, paper_id: str, user_id: int | None = None) -> dict | None:
     """按稳定 ID 查询单篇论文；不存在返回 None，私人状态只取指定用户。"""
     with connect(path) as db:
+        paper_id=resolve_id(db,paper_id)
         row = db.execute("""
             SELECT p.data, COALESCE(l.saved,0) AS saved, COALESCE(l.note,'') AS note
             FROM papers p LEFT JOIN library l ON l.paper_id=p.id AND l.user_id=? WHERE p.id=?
         """, (user_id, paper_id)).fetchone()
-    return apply_reading_cards([{**json.loads(row["data"]), "saved": bool(row["saved"]), "note": row["note"]}])[0] if row else None
+    papers = [{**json.loads(row["data"]), "saved": bool(row["saved"]), "note": row["note"]}] if row else []
+    return with_acquisition_sources(path,present_papers(apply_reading_cards(with_publication_records(path, papers))))[0] if papers else None
+
+
+def with_acquisition_sources(path,papers):
+    """批量投影原始采集渠道，不公开私人归档或网络请求参数。"""
+    from ..sources.adapters import SOURCES
+    indexed=native_bibliographies(path,[paper['id'] for paper in papers])
+    for paper in papers:
+        unique={}
+        for entry in indexed.get(paper['id'],[]):
+            native=entry['data']
+            identifier=entry['source_id']
+            source=SOURCES.get(identifier,{})
+            value={'source_id':identifier,'native_id':entry['native_id'],
+                   'url':native.get('source_url') or native.get('url') or '',
+                   'channel':native.get('fetch_channel') or source.get('kind',''),
+                   'name':source.get('name') or native.get('source') or identifier}
+            unique[(value['source_id'],value['native_id'])]=value
+        paper['canonical_id']=paper['id']
+        paper['acquisition_sources']=list(unique.values())
+    return papers

@@ -1,21 +1,23 @@
 """执行来源获取、缓存、版本保护及任务状态管理。
 
 管理员刷新由应用内单工作线程处理；SQLite 保存任务和节流状态，
-网络失败后保留已有论文。当前没有跨机器任务队列或完整持续采集调度。
+网络失败后保留已有论文。持久计划由独立调度模块派发，当前没有跨机器任务队列。
 """
 
 import json
 import os
-import re
 import time
 import uuid
 from datetime import datetime, timezone
-from urllib.error import HTTPError
+from email.utils import parsedate_to_datetime
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from ..db import connect
 from .adapters import SOURCES, parse_arxiv, parse_usenix
+from .config import IngestionConfig
+from .platforms import PLATFORM_SOURCES, parse_platform, request_source, source_availability
 
 MAX_BYTES = 4 * 1024 * 1024
 MIN_INTERVAL = 3.2
@@ -61,6 +63,8 @@ def initialize(path):
                 db.execute(f"ALTER TABLE source_states ADD COLUMN {column} TEXT")
         if "request_url" not in {row["name"] for row in db.execute("PRAGMA table_info(source_cache)")}:
             db.execute("ALTER TABLE source_cache ADD COLUMN request_url TEXT")
+        from .ingestion import initialize as initialize_ingestion
+        initialize_ingestion(db)
         # 任务状态持久保存，但线程本身不会跨进程重启恢复；下次需重新触发。
         db.execute("UPDATE source_jobs SET status='interrupted',finished_at=? WHERE status IN ('queued','running')", (now(),))
         db.execute("UPDATE source_states SET status='error',error='The previous import was interrupted. Refresh to retry.' WHERE status='running'")
@@ -80,13 +84,16 @@ class OfficialRedirects(HTTPRedirectHandler):
     """把 HTTP 重定向限制在指定官方域名内，并继续遵守请求节流。"""
     max_redirections = 3
 
-    def __init__(self, path):
+    def __init__(self, path, private=False):
         super().__init__()
         self.path = path
+        self.private = private
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if self.private:
+            raise ValueError("Redirects are disabled for credentialed metadata requests.")
         parsed = urlparse(newurl)
-        if parsed.scheme != "https" or parsed.hostname not in {"export.arxiv.org", "arxiv.org", "rss.arxiv.org", "www.usenix.org", "usenix.org"}:
+        if parsed.scheme != "https" or parsed.hostname not in {"export.arxiv.org", "arxiv.org", "rss.arxiv.org", "www.usenix.org", "usenix.org", "api.crossref.org", "proceedings.mlr.press", "openaccess.thecvf.com", "api2.openreview.net"}:
             raise ValueError("The official source redirected outside the allowed source hosts.")
         reserve_request(self.path)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -97,10 +104,10 @@ def fetch(path, source):
 
     缓存只复用于同一实际 URL；校验响应类型、大小与超时，304 时读取已存响应。
     """
+    transport = request_source(source)
     with connect(path) as db:
-        cache = db.execute("SELECT * FROM source_cache WHERE source_id=?", (source["id"],)).fetchone()
-    # 主查询与 fallback 共用来源 ID，缓存校验头必须绑定实际 URL。
-    if cache and cache["request_url"] != source["url"]:
+        cache = db.execute("SELECT * FROM source_response_cache WHERE request_url=? AND source_id=?", (source["url"], source["id"])).fetchone()
+    if "private_request_url" in transport:
         cache = None
     headers = {"User-Agent": os.getenv("SOURCE_USER_AGENT", "Paperloom/0.1 (research paper metadata reader)"), "Accept-Encoding": "identity"}
     if cache:
@@ -108,130 +115,131 @@ def fetch(path, source):
             headers["If-None-Match"] = cache["etag"]
         if cache["last_modified"]:
             headers["If-Modified-Since"] = cache["last_modified"]
-    reserve_request(path)
     # 代理由本服务显式配置，默认不继承宿主机不相关的全局代理。
     proxy = os.getenv("SOURCE_PROXY_URL", "")
-    opener = build_opener(ProxyHandler({"http": proxy, "https": proxy} if proxy else {}), OfficialRedirects(path))
-    try:
-        with opener.open(Request(source["url"], headers=headers), timeout=20) as response:
-            content_type = response.headers.get("Content-Type", "").lower()
-            if source["id"] == "arxiv" and "xml" not in content_type:
-                raise ValueError("Expected an Atom/XML response from arXiv.")
-            if source["id"] != "arxiv" and "html" not in content_type:
-                raise ValueError("Expected an HTML proceedings page.")
-            # 多读 1 字节即可发现超限，避免无界下载。
-            body = response.read(MAX_BYTES + 1)
-            if len(body) > MAX_BYTES:
-                raise ValueError("The source response exceeded the 4 MB limit.")
-            return body, response.headers.get("ETag"), response.headers.get("Last-Modified")
-    except HTTPError as error:
-        if error.code == 304 and cache:
-            return cache["body"], cache["etag"], cache["last_modified"]
-        raise RuntimeError(f"Official source returned HTTP {error.code}.") from error
+    opener = build_opener(ProxyHandler({"http": proxy, "https": proxy} if proxy else {}), OfficialRedirects(path, private="private_request_url" in transport))
+    for attempt in range(3):
+        reserve_request(path)
+        try:
+            with opener.open(Request(transport.get("private_request_url", source["url"]), headers=headers), timeout=20) as response:
+                content_type = response.headers.get("Content-Type", "").lower()
+                if source["id"] == "arxiv" and "xml" not in content_type:
+                    raise ValueError("Expected an Atom/XML response from arXiv.")
+                json_source = source["id"] in {"aaai2025", "ieee_xplore", "crossref"} or source.get("response_type") == "json"
+                if json_source and "json" not in content_type:
+                    raise ValueError("Expected a JSON metadata response.")
+                if source["id"] != "arxiv" and not json_source and "html" not in content_type:
+                    raise ValueError("Expected an HTML proceedings page.")
+                # 固定CVPR目录约8MiB，单独登记12MiB上限；请求字典不能自行放宽。
+                max_bytes = SOURCES.get(source["id"], {}).get("max_bytes", MAX_BYTES)
+                body = response.read(max_bytes + 1)
+                if len(body) > max_bytes:
+                    raise ValueError(f"The source response exceeded its {max_bytes // (1024 * 1024)} MiB limit.")
+                return body, response.headers.get("ETag"), response.headers.get("Last-Modified")
+        except HTTPError as error:
+            if error.code == 304 and cache:
+                return cache["body"], cache["etag"], cache["last_modified"]
+            if attempt < 2 and error.code in {408, 429, 500, 502, 503, 504}:
+                retry_after = error.headers.get("Retry-After", "") if error.headers else ""
+                try:
+                    delay = int(retry_after) if retry_after.isdigit() else max(0, (parsedate_to_datetime(retry_after) - datetime.now(timezone.utc)).total_seconds()) if retry_after else 0
+                except (ValueError, TypeError, OverflowError):
+                    delay = 0
+                if delay > 30:
+                    raise RuntimeError(f"Official source returned HTTP {error.code}.") from error
+                time.sleep(max(2 ** attempt, delay))
+                continue
+            raise RuntimeError(f"Official source returned HTTP {error.code}.") from error
+        except (URLError, TimeoutError, OSError):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+
 
 
 def import_source(path, source):
-    """获取并解析一个来源，事务内更新书目、来源关联和缓存。
-
-    返回本轮接受的记录数，包含已有论文更新；不代表新增论文数量。
-    """
-    actual, warning = source, None
+    """兼容单批来源调用；与分页任务共用版本保护和分类统计。"""
+    from .ingestion import COUNTERS, cache_response, write_papers
+    actual = source
+    warning = None
     try:
         body, etag, modified = fetch(path, source)
-    except Exception as primary_error:
+    except Exception:
         if source["id"] != "arxiv":
             raise
-        # 只对 arXiv 使用预登记的官方 feed；状态中保留实际通道及日期语义。
         actual = {**source, "url": source["fallback_url"], "kind": "official_atom_feed"}
         body, etag, modified = fetch(path, actual)
-        reason = str(primary_error) if isinstance(primary_error, RuntimeError) and str(primary_error).startswith("Official source returned HTTP ") else "The query API was unavailable."
-        warning = reason + " Imported the official cs.DC Atom feed; dates are announcement dates."
-    papers = parse_arxiv(body) if source["id"] == "arxiv" else parse_usenix(body)
-    stamp = now()
-    imported = 0
-    # 网络请求和解析已结束，再持有写锁完成这一来源的整批更新。
+        warning = "Official cs.DC feed only; this does not complete the original query."
+    papers = parse_arxiv(body) if source["id"] == "arxiv" else parse_platform(source["id"], body) if source["id"] in PLATFORM_SOURCES else parse_usenix(body)
+    stats = dict.fromkeys(COUNTERS, 0)
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        for paper in papers:
-            previous = db.execute("SELECT data FROM papers WHERE id=?", (paper["id"],)).fetchone()
-            if paper["arxiv_id"] and previous:
-                stored = json.loads(previous["data"])
-                pattern = re.escape(paper["arxiv_id"]) + r"v(\d+)"
-                incoming_version = re.fullmatch(pattern, paper.get("source_version", ""))
-                stored_version = re.fullmatch(pattern, stored.get("source_version") or "")
-                # 两侧都有明确 v 编号时，拒绝旧版本覆盖新版本。
-                if incoming_version and stored_version and int(incoming_version[1]) < int(stored_version[1]):
-                    continue
-            paper.update({"last_synced_at": stamp, "import_source": source["id"], "fetch_url": actual["url"], "fetch_channel": actual["kind"]})
-            # 原位 UPDATE 保留稳定论文主键，收藏和笔记仍关联原记录。
-            db.execute("INSERT INTO papers VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", (paper["id"], json.dumps(paper, ensure_ascii=False)))
-            db.execute("INSERT OR IGNORE INTO source_items VALUES(?,?)", (source["id"], paper["id"]))
-            imported += 1
-        db.execute("INSERT INTO source_cache(source_id,body,etag,last_modified,fetched_at,request_url) VALUES(?,?,?,?,?,?) ON CONFLICT(source_id) DO UPDATE SET body=excluded.body,etag=excluded.etag,last_modified=excluded.last_modified,fetched_at=excluded.fetched_at,request_url=excluded.request_url", (source["id"], body, etag, modified, stamp, actual["url"]))
-        db.execute("UPDATE source_states SET status='ok',last_sync=?,error=NULL,fetch_url=?,channel=?,warning=? WHERE id=?", (stamp, actual["url"], actual["kind"], warning, source["id"]))
-    return imported
+        write_papers(db, papers, actual, stats)
+        cache_response(db, actual, body, etag, modified)
+        db.execute("UPDATE source_states SET status=?,last_sync=?,error=NULL,fetch_url=?,channel=?,warning=? WHERE id=?",
+            ("degraded" if warning else "ok", now(), actual["url"], actual["kind"], warning, source["id"]))
+    return stats["inserted"] + stats["updated"] + stats["unchanged"]
 
 
 def run_refresh(path, job_id):
-    """在线程中顺序更新来源，汇总接收量和已脱敏错误，再结束任务。"""
-    imported, errors = 0, []
-    with connect(path) as db:
-        db.execute("UPDATE source_jobs SET status='running' WHERE id=?", (job_id,))
-    for source_id, source in SOURCES.items():
-        with connect(path) as db:
-            db.execute("UPDATE source_states SET status='running',last_attempt=?,error=NULL WHERE id=?", (now(), source_id))
-        try:
-            imported += import_source(path, source)
-        except Exception as error:
-            # 公开错误只保留可操作信息，不回传代理地址、凭据或原始响应体。
-            message = "The official response could not be validated; the source may have changed." if isinstance(error, ValueError) else f"{type(error).__name__}: Source unavailable; check network and retry."
-            if isinstance(error, RuntimeError) and str(error).startswith("Official source returned HTTP "):
-                message = str(error)
-            errors.append(f"{source['name']}: {message}")
-            with connect(path) as db:
-                db.execute("UPDATE source_states SET status='error',error=? WHERE id=?", (message, source_id))
-    status = "completed" if not errors else "partial" if imported else "failed"
-    with connect(path) as db:
-        db.execute("UPDATE source_jobs SET status=?,finished_at=?,imported=?,errors=? WHERE id=?", (status, now(), imported, json.dumps(errors), job_id))
+    """保留执行器入口，分页流程由独立模块负责。"""
+    from .ingestion import run
+    run(path, job_id)
 
 
-def begin_refresh(app, force=False):
-    """创建或复用刷新任务，提交到应用执行器并返回任务 ID／状态。
-
-    活动任务直接复用；默认按上次结果冷却，force 由管理员接口显式传入。
-    """
+def begin_refresh(app, force=False, config=None):
+    """按规范化配置复用任务，冻结时间范围并建立分页检查点。"""
+    from .ingestion import COUNTERS, decode, window
+    if config is None:
+        # 页头的更新入口和定时任务共用已保存范围，避免悄悄恢复arXiv/OSDI默认值。
+        from .scheduler import get_schedule
+        config = IngestionConfig.model_validate(get_schedule(app.state.settings.database_path)["config"])
+    for source_id in config.sources:
+        if source_id in PLATFORM_SOURCES and not source_availability(source_id)["enabled"]:
+            from fastapi import HTTPException
+            raise HTTPException(422, detail={"code": "source_not_configured", "message": source_availability(source_id)["warning"]})
     path = app.state.settings.database_path
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        active = db.execute("SELECT id,status FROM source_jobs WHERE status IN ('queued','running') ORDER BY started_at DESC LIMIT 1").fetchone()
+        active = db.execute("SELECT * FROM source_jobs WHERE status IN ('queued','running') ORDER BY started_at DESC LIMIT 1").fetchone()
         if active:
+            if active["config_key"] != config.key():
+                from fastapi import HTTPException
+                raise HTTPException(409, detail={"code": "source_job_active", "message": "Another source configuration is already running."})
             return {"job_id": active["id"], "status": active["status"]}
-        recent = db.execute("SELECT id,status,finished_at FROM source_jobs WHERE finished_at IS NOT NULL ORDER BY started_at DESC LIMIT 1").fetchone()
-        cooldown = 900 if recent and recent["status"] == "completed" else 60
-        if recent and not force and (datetime.now(timezone.utc) - datetime.fromisoformat(recent["finished_at"])).total_seconds() < cooldown:
-            return {"job_id": recent["id"], "status": recent["status"], "cached": True}
+        recent = db.execute("SELECT * FROM source_jobs WHERE config_key=? ORDER BY started_at DESC LIMIT 1", (config.key(),)).fetchone()
+        if recent and not force:
+            job = decode(recent)
+            if job["resumable"]:
+                return {"job_id": recent["id"], "status": recent["status"], "cached": True, "resumable": True}
+            cooldown = 900 if recent["status"] == "completed" else 60
+            if recent["finished_at"] and (datetime.now(timezone.utc) - datetime.fromisoformat(recent["finished_at"])).total_seconds() < cooldown:
+                return {"job_id": recent["id"], "status": recent["status"], "cached": True}
+        start, end = window(db, config)
         job_id = uuid.uuid4().hex
-        db.execute("INSERT INTO source_jobs(id,status,started_at) VALUES(?,?,?)", (job_id, "queued", now()))
-    # queued 记录先提交，再交给线程，线程可以通过新连接读到该任务。
+        checkpoints = {source_id: {"offset": 0, "pages": 0, "complete": False, "reason": "queued"} for source_id in config.sources}
+        db.execute("INSERT INTO source_jobs(id,status,started_at,config,config_key,stats,checkpoints,window_start,window_end,topic_rules_version) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (job_id, "queued", now(), config.model_dump_json(), config.key(), json.dumps(dict.fromkeys(COUNTERS, 0)), json.dumps(checkpoints), start, end,config._rules_version))
     app.state.source_executor.submit(run_refresh, path, job_id)
     return {"job_id": job_id, "status": "queued"}
 
 
 def get_status(path, admin=False):
-    """汇总来源结果、关联记录数和最近任务；admin 只决定刷新操作权限标志。"""
+    """汇总公开来源计数和最近任务；只提供受控来源的配置，不包含凭据。"""
+    from .ingestion import decode
     with connect(path) as db:
         states = {row["id"]: dict(row) for row in db.execute("SELECT * FROM source_states")}
         counts = {row["source_id"]: row["n"] for row in db.execute("SELECT source_id,COUNT(*) AS n FROM source_items GROUP BY source_id")}
         total = db.execute("SELECT COUNT(*) FROM papers").fetchone()[0]
-        # 同一论文可被多个来源关联，总导入数按论文去重。
         live = db.execute("SELECT COUNT(DISTINCT paper_id) FROM source_items").fetchone()[0]
         row = db.execute("SELECT * FROM source_jobs ORDER BY started_at DESC LIMIT 1").fetchone()
-    job = dict(row) if row else None
-    if job:
-        job["errors"] = json.loads(job["errors"])
-    source_status = []
+    job = decode(row) if row else None
+    sources = []
     for source_id, source in SOURCES.items():
         state = states[source_id]
-        source_status.append({**source, **state, "url": state.get("fetch_url") or source["url"], "kind": state.get("channel") or source["kind"], "primary_url": source["url"], "records": counts.get(source_id, 0), "enabled": True})
-    return {"sources": source_status,
-            "job": job, "total_records": total, "seed_records": total-live, "live_records": live, "refresh_available": admin}
+        availability = source_availability(source_id) if source_id in PLATFORM_SOURCES else {"enabled": True, "configuration_required": False, "warning": None}
+        sources.append({**source, **state, "url": state.get("fetch_url") or source["url"], "kind": state.get("channel") or source["kind"],
+                        "primary_url": source["url"], "records": counts.get(source_id, 0), "enabled": availability["enabled"],
+                        "configuration_required": availability["configuration_required"], "warning": availability["warning"] or state.get("warning")})
+    return {"sources": sources, "job": job, "total_records": total, "seed_records": total-live,
+            "live_records": live, "refresh_available": bool(admin and (not job or job["status"] not in {"queued", "running"}))}

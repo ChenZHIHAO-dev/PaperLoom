@@ -14,13 +14,13 @@ flowchart LR
     P --> A[FastAPI: pages and API]
     A --> D[(SQLite: papers and user data)]
     A --> J[Source executor: one worker thread]
-    J --> S[Official arXiv / USENIX]
+    J --> S[arXiv / USENIX / PMLR / Crossref / IEEE]
     S --> J
     J --> D
     C[Bundled papers and curated reading examples] --> A
 ```
 
-Ordinary browsing reads the local database. An administrator explicitly triggers requests to registered sources. The application does not currently load models on the web server; generation, embeddings and reranking are future integrations.
+Ordinary browsing reads the local database. Feed/search filter the full local collection before bounded offset/limit pages and return filtered totals. Search preserves literal keyword behavior and exposes matched metadata fields/snippets; it does not infer method adoption. Pure topic classification uses a bounded public-material cache, excluding user state. Administrators trigger requests or enable persisted rolling schedules against registered sources. The application does not currently load models on the web server; generation, embeddings and reranking are future integrations.
 
 ## Feature boundaries
 
@@ -39,6 +39,8 @@ Frontend paths are relative to `frontend/src/`; backend paths are relative to `b
 
 ## Acquisition and reading records
 
+DATA-01 round one adds frozen scopes and atomic page checkpoints; see [usage](usage.md) for registered sources and limits. Replaced material is stored in `source_versions`; only completed source scopes advance their own `source_watermarks`. A lifecycle poller dispatches persisted due schedules through short leases and resumes budget-paused scopes.
+
 ```mermaid
 flowchart TD
     U[Administrator refresh] --> Q[Create or reuse job]
@@ -51,15 +53,17 @@ flowchart TD
     E --> R
 ```
 
-- arXiv first uses the official Atom query API. If unavailable, it uses the registered official `cs.DC` Atom feed. Each refresh accepts up to 12 records. Feed dates are announcement dates; the paper ID provides its first-submission year.
-- USENIX reads the first 12 paper links from the OSDI 2025 official technical-sessions page. This adapter currently supplies bibliographic data and does not infer abstracts or experiments from titles.
+- arXiv first uses the official Atom query API. If unavailable, it uses the registered official `cs.DC` Atom feed. Manual jobs use configurable page size/budgets and resumable checkpoints. Feed dates are announcement dates; the paper ID provides its first-submission year.
+- USENIX and PMLR page through a frozen official OSDI/ICML 2025 catalog snapshot; Crossref/AAAI and credentialed IEEE use native query paging and source-specific date windows. This adapter currently supplies bibliographic data and does not infer abstracts or experiments from titles.
 - Requests share a minimum 3.2-second interval and limits on wait time, response size and redirect hosts. Cache validators are bound to the actual request URL.
 - Stable IDs preserve user bookmarks and notes during upsert; older arXiv versions cannot replace newer records.
-- A single-thread executor runs source jobs. SQLite stores their state. After restart, unfinished jobs are marked interrupted and an administrator can retry.
+- A single-thread executor runs source jobs. SQLite stores their state. After restart, unfinished jobs are marked interrupted; enabled schedules recover and resume saved checkpoints after lease expiry, while administrators can also retry manually.
 
-This bounded import path is the current ingestion foundation. Continuous date-window acquisition, broader source coverage, paper screening and multi-source linking still need implementation.
+This bounded import path is the current ingestion foundation. Registered topic rules map the six computing directions and eight concrete embodied directions across sources. Bibliographic publication linkage runs as a separate cached stage against Crossref/DBLP and overlays public records without rewriting acquisition metadata or private notes. Cross-source canonical identities retain native bibliographies and old-ID aliases; provider failures have persisted cooldowns and successful no-match differs from incomplete lookup. Broader edition coverage and fuzzy identity decisions remain extensions.
 
 Reading states include `metadata_only`, `editorial_demo` and `source_grounded_excerpt`. Imports initially expose the material actually obtained. Editorial examples declare their scope. Reviewed cards can include field-level page links and experiment conditions and bind them to a source version. A mismatched version does not receive that curated card.
+
+Registered CVPR/CoRL catalogs join the finite-snapshot path. OpenReview uses public accepted-paper topic searches, validates exact public venue IDs and keeps true modification dates separate from acceptance dates. Native ordering is not trusted for early stopping; every frozen topic query must exhaust or remain incomplete. Its raw note payload is not persistently cached. The administrator schedule PATCH changes only the enabled flag, preserving scope, interval and active leases.
 
 ## Data and state
 
@@ -68,6 +72,8 @@ Reading states include `metadata_only`, `editorial_demo` and `source_grounded_ex
 | Papers | SQLite `papers` | Stable ID and JSON record with source/version fields |
 | Users and sessions | SQLite `users`, `sessions` | Password hashes, hashed session tokens and expiry |
 | Saved papers and notes | SQLite `library` | User–paper association, filtered by owner |
+| Schedule | SQLite `source_schedule` | Enabled state, rolling scope, next/last runs and short dispatch leases |
+| Publication links | SQLite `publication_*` tables | Bibliographic identity evidence, publication year, retry cache and batch state |
 | Source state, cache and jobs | SQLite `source_*` tables | Outcomes, cache validators, job state and failures |
 | Preference API | SQLite `preferences` | Backend API exists; the current UI still stores interests on the device |
 | Language, theme and UI interests | Browser localStorage | Device-level interface preferences |
@@ -87,3 +93,5 @@ The server entry point is `/opt/paperloom/README.md`, with active configuration 
 A small CPU host can provide the web/API/database entry. Future model services can run elsewhere through explicit interfaces. Measure data size, concurrent writes, job waiting time and model cost before replacing the database or execution model.
 
 Runtime credentials are injected by the operator. Databases, local logs, caches and personal configuration stay outside Git; shared `AGENTS.md`, code and public design documentation are version-controlled.
+
+Publication verification has its own `publication_check_schedule` flag and retry-day policy, independent of `source_schedule`. Collection completion only releases its lease. The idle scheduler checks the independent flag before queueing and again before an automatic callback starts; manual checks bypass that flag but retain per-paper/provider deadlines. Pending record deadlines migrate to seven days from their last check; interval saves reschedule only pending results.

@@ -9,7 +9,7 @@ Read this first, then start with [development](development.md). The product aims
 | Area | Available | Next work |
 | --- | --- | --- |
 | Application | Bilingual/themed web, administrator, search, saved papers, notes, citation export and date snapshot | Integrate real data and services |
-| Sources | Two fixed arXiv/OSDI adapters, up to 12 records each per refresh | DATA-01: continuous ingestion, verification, screening and coverage |
+| Sources | Persisted topic schedules, paged native sources/fixed catalogs and publication bibliography links | 300-paper acceptance, provider resilience and conservative aliases; broader editions/population evaluation remain extensions |
 | Recommendation | Topic filters, curated order and time order | REC-01: inputs/feedback, retrieval/ranking baseline and evaluation |
 | Analysis | Four-question UI, curated examples and selected v1 excerpt evidence | ANA-01: real model, material parsing, evidence and quality evaluation |
 | Engineering | Docker development/production configurations, shared AGENTS and basic tests | Preserve reproducibility and extend checks with each task |
@@ -59,7 +59,7 @@ Read AGENTS.md, docs/en/handoff.md, docs/progress.json
 and docs/en/technical-plan.md,
 then the target module's AGENTS.md and code.
 Explain existing behavior, gaps, I/O and file ownership before editing.
-Select one unassigned DATA-01/REC-01/ANA-01 task, propose its interface
+Select one unassigned work item from the progress source, propose its interface
 and file scope, then use the default Docker workflow for implementation.
 Do not mark UI examples, bounded imports or curated cards as a complete
 recommendation/automatic-analysis system.

@@ -36,8 +36,10 @@ def library(request: Request, user: dict = Depends(require_user)):
 @router.put("/{paper_id}")
 def save(paper_id: str, body: SaveInput, request: Request, user: dict = Depends(require_user)):
     path = request.app.state.settings.database_path
-    if not get_paper(path, paper_id):
+    paper=get_paper(path,paper_id)
+    if not paper:
         raise HTTPException(404, detail={"code": "paper_not_found", "message": "Paper not found."})
+    paper_id=paper['id']
     with connect(path) as db:
         db.execute("""
             INSERT INTO library(user_id,paper_id,saved) VALUES(?,?,?)
@@ -50,8 +52,10 @@ def save(paper_id: str, body: SaveInput, request: Request, user: dict = Depends(
 @router.patch("/{paper_id}/note")
 def note(paper_id: str, body: NoteInput, request: Request, user: dict = Depends(require_user)):
     path = request.app.state.settings.database_path
-    if not get_paper(path, paper_id):
+    paper=get_paper(path,paper_id)
+    if not paper:
         raise HTTPException(404, detail={"code": "paper_not_found", "message": "Paper not found."})
+    paper_id=paper['id']
     with connect(path) as db:
         db.execute("""
             INSERT INTO library(user_id,paper_id,saved,note) VALUES(?,?,1,?)
