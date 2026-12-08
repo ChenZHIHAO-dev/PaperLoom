@@ -36,6 +36,8 @@ SQLite位于独立命名卷，真实配置在镜像外。迁移中核对了38篇
     .env.previous    上一次工作版本的非秘密发布参数
     release.json     当前版本与部署记录
     retain_images.py 发布验证后的本地镜像保留工具
+    manage.sh        交互式维护入口（sudo执行）
+    manage_release.py 更新、回退、单份备份及事务恢复
   legacy/            root专用归档，不参与运行
     native-deployment.tar.gz  旧源码、环境、配置、数据库及服务单元
 
@@ -122,6 +124,33 @@ Docker Hub和GHCR都能保存镜像，运行Docker不要求使用Docker Hub。GH
 通常无需在本机手动`docker push`：合入main后的Actions已经负责构建、测试和上传。开发电脑执行`up --build`生成的是本机镜像；该操作既不上传GHCR，也不更新服务器。
 
 ## 服务器日常更新
+
+### 推荐：交互式维护脚本
+
+服务器维护入口可以在任意目录执行：
+
+```sh
+sudo /opt/paperloom/docker/manage.sh
+```
+
+菜单提供更新、回退、状态、旧镜像清理和未完成操作恢复。选择更新后，粘贴 **Actions 已发布成功的完整 main 提交 tag**，也可粘贴完整 GHCR 镜像名称，然后输入 `yes`。脚本自动拉取并核对镜像来源及 revision，再短暂停止 app 写入、备份数据库、轮换 `.env.previous`、切换容器，检查健康和首页后清理本项目旧镜像。无需手动编辑配置或先执行 pull；已手动拉取时可用 `--no-pull` 跳过下载。
+
+直接命令（将 `<完整提交tag>` 替换为实际版本）：
+
+```sh
+sudo /opt/paperloom/docker/manage.sh status
+sudo /opt/paperloom/docker/manage.sh update <完整提交tag>
+sudo /opt/paperloom/docker/manage.sh rollback
+sudo /opt/paperloom/docker/manage.sh cleanup
+```
+
+更新成功后保留当前镜像和上一工作镜像，`.env.previous` 只有一份；回退后两者交换。重复选择正在运行的版本会直接退出，不覆盖回退配置和备份。被其他容器引用、具有未核验共享标签的镜像会保留并提示，不为凑足“两份”强删。GHCR 历史镜像、生产数据卷、其他项目和 Caddy 均不在清理范围。
+
+日常数据库备份固定为 `/var/backups/paperloom/paperloom.sqlite3.pre-release`，使用 SQLite backup API 和完整性检查后原子替换，每次覆盖上一份更新前快照，不复制 Docker 环境。历史迁移基线和旧原生归档不参与日常轮换。
+
+**回退保留当前数据库**，不覆盖新增收藏、笔记和论文。数据库结构不兼容时，需要另行核对迁移并决定是否恢复快照；恢复旧快照会丢弃快照后的新写入。切换失败会尝试恢复原应用配置，不清理镜像。中断留下 `.release-transaction.json` 时，先选择“恢复未完成操作”或执行 `manage.sh recover`；事务完成后文件删除。`.release.lock` 用于阻止并发发布，不是备份。备份替换被中断时会标记快照归属待核对。
+
+脚本依赖主机 Python 3、Compose 和同目录 `retain_images.py`，使用 root 所有权和 sudo 执行。安装维护源码时不覆盖私有运行配置。修改后运行 `python -m unittest discover -s deploy/tests -v`。以下手动步骤保留为排查和恢复参考。
 
 以下步骤要求镜像发布成功且包已经公开。在服务器生产运行目录操作；实际SSH命令见私有说明。
 

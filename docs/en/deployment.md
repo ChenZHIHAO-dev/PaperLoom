@@ -36,6 +36,8 @@ Server pulls image → Compose updates app → Caddy serves the domain
     .env.previous    previous working release parameters; no secrets
     release.json     current release/deployment record
     retain_images.py local image retention after release verification
+    manage.sh        interactive sudo maintenance entry
+    manage_release.py update, rollback, single backup and recovery
   legacy/            root-only archive; not used at runtime
     native-deployment.tar.gz  old source, environment, config, database and unit
 
@@ -122,6 +124,29 @@ For a deliberate build after documentation-only changes, open Actions → Verify
 Manual local `docker push` is normally unnecessary: Actions builds, tests and uploads after merge. Local development `up --build` creates local images; it neither uploads to GHCR nor updates production.
 
 ## Routine server update
+
+### Interactive maintenance entry
+
+Run the host maintenance entry from any directory:
+
+```sh
+sudo /opt/paperloom/docker/manage.sh
+```
+
+The menu supports update, rollback, status, old-image cleanup and interrupted-operation recovery. Paste a full **successfully published main commit tag** or complete GHCR image reference and confirm with `yes`. It pulls and verifies source/revision labels before stopping app, creates one checked SQLite snapshot, rotates `.env.previous`, switches the container, checks health/homepage and removes eligible old PaperLoom images. Manual pulling is optional; `--no-pull` uses an already available, verified image.
+
+```sh
+sudo /opt/paperloom/docker/manage.sh status
+sudo /opt/paperloom/docker/manage.sh update <full-commit-tag>
+sudo /opt/paperloom/docker/manage.sh rollback
+sudo /opt/paperloom/docker/manage.sh cleanup
+```
+
+Keep the current and previous working image; rollback swaps those roles. Selecting the running version leaves backups unchanged. Other containers, shared/unverified tags, volumes, GHCR history, Caddy and other projects remain protected. The single routine snapshot is `/var/backups/paperloom/paperloom.sqlite3.pre-release`, atomically replaced after SQLite backup and integrity checks. It contains the database, not a Docker environment. Historical migration archives/baselines are separate.
+
+Rollback keeps the live database and new user records. Incompatible schema changes require a separate migration/snapshot-restore decision; restoring a snapshot discards later writes. Failed switches attempt to restore original application configuration without image cleanup. An interrupted `.release-transaction.json` blocks releases until `manage.sh recover` succeeds; completed transactions are removed. `.release.lock` serializes releases. A backup interrupted around replacement is recorded as requiring attribution checks.
+
+Use host Python 3, Compose and sibling `retain_images.py`, with root ownership and sudo execution. Do not overwrite private runtime configuration when installing scripts. Run `python -m unittest discover -s deploy/tests -v` after maintenance changes. Manual steps below remain available for diagnosis and recovery.
 
 These steps require successful publication and public package visibility. Run in the server production directory; actual SSH access is in the private guide.
 

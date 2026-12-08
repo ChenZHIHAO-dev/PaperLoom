@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-09",
-  "current_milestone": "conference-directory-2026-12-09",
+  "current_milestone": "release-manager-2026-12-09",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -930,7 +930,7 @@
       "id": "conference-directory-2026-12-09",
       "date": "2026-12-09",
       "status": "done",
-      "source_ref": "main",
+      "source_ref": "771998957f74d30f32d4ee7395f32d60af4073a2bf7d32f55d0cc9eb4592db26",
       "contributors": [],
       "title": {
         "zh-CN": "CCF会期目录、节点与每日校准",
@@ -948,6 +948,29 @@
           "Added persistent daily date caching, community public data and cross-checked official ICML pages; preserved precision, source timezones, abstract eligibility, concurrency/restart recovery, last-good data and conflicts.",
           "Venue UI filters by conference/journal, field, rank, name and status with 12-item pages; full timelines, local publication-evidence paper associations and DBLP links are connected.",
           "All 425 backend regressions and two additional API tests passed, along with the production frontend build and live community/ICML refresh. Browser checks covered filters, pagination, full milestones and 390px layouts. Independent review found a Chinese date-note fallback issue, now fixed. Production container deployment is separate."
+        ]
+      }
+    },
+    {
+      "id": "release-manager-2026-12-09",
+      "date": "2026-12-09",
+      "status": "done",
+      "source_ref": "main",
+      "contributors": [],
+      "title": {
+        "zh-CN": "交互式生产更新与回退",
+        "en": "Interactive production release maintenance"
+      },
+      "changes": {
+        "zh-CN": [
+          "新增主机维护菜单和命令行：自动拉取核验镜像、停止写入后生成单份SQLite快照、轮换配置、检查新容器，成功后定向清理旧镜像。普通回退保留当前数据库；同版本不轮换，失败恢复配置，中断事务可显式恢复。",
+          "25项维护测试在Linux服务器隔离目录全部通过，独立安全复查通过；实际状态、交互菜单、同版本无操作和备份quick_check通过。已安装维护入口，修正手动发布后的版本记录，清理3个旧镜像，仅保留当前与上一工作版本；应用、Caddy、其他服务和私有配置均未改变。",
+          "双语部署文档和私有服务器入口说明已同步；不自动还原数据库，不清理受其他容器引用或共享身份未核验的镜像。"
+        ],
+        "en": [
+          "Added a host menu and CLI for verified pulls, one stopped-write SQLite snapshot, configuration rotation, container checks and targeted image cleanup. Rollback keeps the live database; same-version updates preserve backups, failed switches restore configuration and interrupted transactions support explicit recovery.",
+          "All 25 maintenance tests passed in an isolated Linux directory, with independent safety review. Live status/menu, same-version no-op and backup quick_check passed. Installed the entry, reconciled manually changed release metadata and removed three old images, retaining current and previous versions without changing the app container, Caddy, other services or private settings.",
+          "Paired deployment docs and private host guidance are updated. Database restore is separate, and images referenced by other containers or unverified shared identities remain protected."
         ]
       }
     }
