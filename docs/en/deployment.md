@@ -264,3 +264,7 @@ The tool checks health, actual image, current `.env`, rollback `.env.previous` a
 Apply maintains image_retention inside the existing release.json with verified identities and cleanup results. Preserve that field when updating release records. No batch of extra state files is created. The tool is an explicit final step of a successful release, not an implicit pull hook or scheduled job; do not run concurrently with another deployment.
 
 References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/), [Compose up](https://docs.docker.com/reference/cli/docker/compose/up/), [GHCR authentication](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), [package visibility](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+
+## Conference refresh runtime
+
+Date sources are checked every 24 hours by default; refreshing the visible list does not force network access. `DEADLINES_AUTO_REFRESH=false` pauses automatic checks while saved snapshots remain available. Administrators can request a check through `POST /api/v1/deadlines/refresh`, protected by concurrency reservation and a one-minute cooldown. The derived `deadlines-cache.json` lives beside SQLite in the persistent named volume, contains no bookmarks/notes and can be rebuilt from registered sources. No separate cron service or reverse-proxy change is needed.

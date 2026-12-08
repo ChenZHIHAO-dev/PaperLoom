@@ -245,7 +245,7 @@ export function App() {
               revision={revision}
             />
           ) : route.view === "deadlines" ? (
-            <ConferencesPage />
+            <ConferencesPage onOpenPaper={openPaper} />
           ) : (
             <SettingsPage />
           )}

@@ -135,6 +135,25 @@ export interface Conference {
   name?: string;
   short_name?: string;
   title?: string;
+  full_name?: string;
+  kind?: "conference" | "journal";
+  ccf_rank?: string | null;
+  ccf_field_id?: string;
+  ccf_field_zh?: string;
+  ccf_field_en?: string;
+  classification_source?: string;
+  bibliography_url?: string;
+  source_kind?: string;
+  source_checked_at?: string;
+  community_checked_at?: string;
+  date_conflict?: boolean;
+  conflicting_events?: {
+    type: string;
+    official_date: string;
+    community_date: string;
+  }[];
+  date_status?: string;
+  next_deadline?: DeadlineEvent | null;
   field_zh?: string;
   field_en?: string;
   website?: string;
@@ -172,6 +191,34 @@ export interface DeadlineEvent {
   precision: "date" | "minute";
   source_url: string;
   verified_at?: string;
+  source_kind?: string;
+  is_deadline?: boolean;
+  requires_existing_abstract?: boolean;
+}
+
+export interface ConferenceField {
+  id: string;
+  label_zh: string;
+  label_en: string;
+}
+
+export interface DeadlineSync {
+  status?: string;
+  last_attempt?: string | null;
+  last_success?: string | null;
+  next_check?: string | null;
+  message?: string | null;
+  error?: string | null;
+  interval_hours?: number;
+}
+
+export interface ConferenceList {
+  items: Conference[];
+  total: number;
+  offset: number;
+  limit: number;
+  fields?: ConferenceField[];
+  sync?: DeadlineSync;
 }
 export interface SourceRecord {
   id: string;

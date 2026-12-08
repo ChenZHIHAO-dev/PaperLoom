@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-08. Current milestone: `ui-refresh-2026-12-08`; runtime version: `0.1.0`.
+Updated: 2026-12-09. Current milestone: `conference-directory-2026-12-09`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -84,9 +84,9 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-20 | ☐ | Stable links and sharing | **Partial**: Stable-ID detail links work; sharing controls, version links and previews remain pending. |
 | FR-21 | ☐ | CCF catalog | **Pending**: A versioned catalog with official sources and fields remains pending. |
 | FR-22 | ☐ | Publication type verification | **Pending**: Some examples have venue labels; systematic main-track/workshop/paper-type verification remains pending. |
-| FR-23 | ☑ | Selected conference dates and events | **Implemented**: Eight directory entries include six venues with 21 sourced date events; unknown dates are marked and the snapshot is maintained manually. |
-| FR-24 | ☐ | Time zones and expiry | **Partial**: Original zones, UTC, AoE and date precision are handled; user-zone switching and change history remain pending. |
-| FR-25 | ☐ | Conference following and ICS | **Pending**: Following, calendar download/subscription and event updates remain pending. |
+| FR-23 | ☑ | Selected conference dates and events | **Implemented**: The CCF 2026 directory covers 386 conference and 295 journal recommendations with AI A/B filters, 12-item pages, complete official ICML milestones and community annual dates. |
+| FR-24 | ☐ | Time zones and expiry | **Partial**: Original timezones,UTC,AoE,precision,daily source checks,failure retention and conflict indicators are implemented; user-zone switching and full change history remain planned. |
+| FR-25 | ☐ | Conference following and ICS | **Partial**: Conference events refresh daily; following and calendar download/subscription remain planned. |
 | FR-26 | ☐ | Notes and research questions | **Partial**: Free-form notes work; structured questions, experiment plans and daily goals remain pending. |
 | FR-27 | ☐ | Manual Zotero connection | **Partial**: BibTeX/RIS downloads are available; actual Zotero import compatibility still needs a verified example. |
 | FR-28 | ☐ | Authorized Zotero sync | **Pending**: Collection authorization, incremental sync, conflict handling and revocation remain pending. |
@@ -101,9 +101,18 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
+### conference-directory-2026-12-09 · CCF venue directory, milestones and daily checks
+
+2026-12-09 · Implemented · Contributors:  · Source ref: `main`
+
+- Imported 681 CCF 2026 seventh-edition recommendation rows cross-checked against the requested mirror and retained unranked MLSys; AI conferences include 7 A and 14 B venues, with classification and correction provenance.
+- Added persistent daily date caching, community public data and cross-checked official ICML pages; preserved precision, source timezones, abstract eligibility, concurrency/restart recovery, last-good data and conflicts.
+- Venue UI filters by conference/journal, field, rank, name and status with 12-item pages; full timelines, local publication-evidence paper associations and DBLP links are connected.
+- All 425 backend regressions and two additional API tests passed, along with the production frontend build and live community/ICML refresh. Browser checks covered filters, pagination, full milestones and 390px layouts. Independent review found a Chinese date-note fallback issue, now fixed. Production container deployment is separate.
+
 ### ui-refresh-2026-12-08 · Frontend layout, theme and interaction refresh
 
-2026-12-08 · Completed · Contributors:  · Source ref: `main`
+2026-12-08 · Completed · Contributors:  · Source ref: `e7c1274bda3bd566ce0a8e2eceb75a3798ff76b662dbc9890e9b32f3b0609916`
 
 - Added DESIGN.md and paired frontend design rules for white/neutral light, graphite dark, blue actions and natural Chinese spacing.
 - Moved collection into a sectioned modal, aligned responsive cards, exposed existing server-side any-topic filtering, kept paper identity/close and section navigation visible, and added conference detail dialogs with actual dates and sources.

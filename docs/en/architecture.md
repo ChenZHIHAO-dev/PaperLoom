@@ -32,7 +32,7 @@ Ordinary browsing reads the local database. Feed/search filter the full local co
 | Paper detail | `features/paper` | `papers`: metadata, material scope, curated cards and locators |
 | Saved papers and notes | `features/library`, notes in detail | `library`: owner-scoped records |
 | My and preferences | `features/settings` | The UI stores language/theme/interests locally; `topics` also exposes a preference API |
-| Conferences | `features/deadlines` | `deadlines`: checked official date snapshot |
+| Conferences | `features/deadlines` | `deadlines`: CCF directory, daily date cache, official adapters, state and pagination |
 | Citation export | Saved/detail entry points | `export`: BibTeX and RIS |
 
 Frontend paths are relative to `frontend/src/`; backend paths are relative to `backend/app/`. The entry composes routes and layout. Feature forms, validation, request state and styling stay within their feature. Shared infrastructure provides transport, types, security primitives, database connections and stable visual controls.
@@ -77,10 +77,10 @@ Registered CVPR/CoRL catalogs join the finite-snapshot path. OpenReview uses pub
 | Source state, cache and jobs | SQLite `source_*` tables | Outcomes, cache validators, job state and failures |
 | Preference API | SQLite `preferences` | Backend API exists; the current UI still stores interests on the device |
 | Language, theme and UI interests | Browser localStorage | Device-level interface preferences |
-| Conference dates | `deadlines/catalog.json` | Checked snapshot with track, zone, precision and source |
+| Conference dates | `deadlines/directory.json`, `catalog.json` and a persistent date cache | Classifications separate from annual events; track, zone, precision and provenance retained |
 | Curated reading cards | `papers/reading_cards.json` | Reviewed fields and locators applied to matching reading records |
 
-Conference events separate abstracts, full papers, notifications, supplementary material and camera-ready dates, including distinct regular/industry tracks. Date-only events keep that precision; unchecked dates remain unknown. The catalog currently requires manual maintenance.
+Conference events separate abstracts, full papers, notifications, supplementary material and camera-ready dates, including distinct regular/industry tracks. Date-only events keep that precision; unchecked dates remain unknown. Classifications remain versioned; annual dates are refreshed daily with official and community check times kept separate.
 
 ## Access and deployment
 
@@ -95,3 +95,7 @@ A small CPU host can provide the web/API/database entry. Future model services c
 Runtime credentials are injected by the operator. Databases, local logs, caches and personal configuration stay outside Git; shared `AGENTS.md`, code and public design documentation are version-controlled.
 
 Publication verification has its own `publication_check_schedule` flag and retry-day policy, independent of `source_schedule`. Collection completion only releases its lease. The idle scheduler checks the independent flag before queueing and again before an automatic callback starts; manual checks bypass that flag but retain per-paper/provider deadlines. Pending record deadlines migrate to seven days from their last check; interval saves reschedule only pending results.
+
+## Conference data and refresh
+
+`deadlines/directory.json` stores classifications and `catalog.json` checked official snapshots. A background refresher reads registered public date data, with a dedicated ICML official adapter for complete milestones. The derived cache lives beside the database in the persistent production data directory, separate from bookmarks and notes. Failed refreshes retain previous good data; list requests do not fetch upstream pages. APIs filter/sort before pagination and link indexed papers through publication-venue evidence.

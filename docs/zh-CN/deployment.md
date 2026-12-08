@@ -264,3 +264,7 @@ sudo docker system df
 `--apply`在现有`release.json`内维护`image_retention`，记录已核验镜像ID和本次清理结果，不新建一批状态文件。后续修改发布记录时保留该字段。工具不在pull或定时任务中隐式运行；它作为成功发布的最后一步执行，不与另一场发布并行。
 
 依据：[Compose pull](https://docs.docker.com/reference/cli/docker/compose/pull/)、[Compose up](https://docs.docker.com/reference/cli/docker/compose/up/)、[GHCR认证](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)、[包可见性](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)。
+
+## 会期更新的运行条件
+
+会期来源检查默认每24小时执行一次，普通列表刷新不会强制联网。`DEADLINES_AUTO_REFRESH=false` 可暂停自动校准，已有快照仍可浏览。管理员可调用 `POST /api/v1/deadlines/refresh` 请求校准，接口保留并发锁和一分钟冷却。派生缓存 `deadlines-cache.json` 位于SQLite数据库同一数据目录，随命名数据卷保留；不包含用户收藏或笔记，可从注册来源重建。升级镜像不需要另建cron服务，也不改反向代理配置。
