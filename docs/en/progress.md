@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-09. Current milestone: `conference-directory-2026-12-09`; runtime version: `0.1.0`.
+Updated: 2026-12-09. Current milestone: `release-manager-2026-12-09`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -101,9 +101,17 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
-### conference-directory-2026-12-09 · CCF venue directory, milestones and daily checks
+### release-manager-2026-12-09 · Interactive production release maintenance
 
 2026-12-09 · Implemented · Contributors:  · Source ref: `main`
+
+- Added a host menu and CLI for verified pulls, one stopped-write SQLite snapshot, configuration rotation, container checks and targeted image cleanup. Rollback keeps the live database; same-version updates preserve backups, failed switches restore configuration and interrupted transactions support explicit recovery.
+- All 25 maintenance tests passed in an isolated Linux directory, with independent safety review. Live status/menu, same-version no-op and backup quick_check passed. Installed the entry, reconciled manually changed release metadata and removed three old images, retaining current and previous versions without changing the app container, Caddy, other services or private settings.
+- Paired deployment docs and private host guidance are updated. Database restore is separate, and images referenced by other containers or unverified shared identities remain protected.
+
+### conference-directory-2026-12-09 · CCF venue directory, milestones and daily checks
+
+2026-12-09 · Implemented · Contributors:  · Source ref: `771998957f74d30f32d4ee7395f32d60af4073a2bf7d32f55d0cc9eb4592db26`
 
 - Imported 681 CCF 2026 seventh-edition recommendation rows cross-checked against the requested mirror and retained unranked MLSys; AI conferences include 7 A and 14 B venues, with classification and correction provenance.
 - Added persistent daily date caching, community public data and cross-checked official ICML pages; preserved precision, source timezones, abstract eligibility, concurrency/restart recovery, last-good data and conflicts.
