@@ -109,9 +109,15 @@ An official fallback feed is degraded material, not completed query coverage, an
 
 ## Conferences
 
-Filter selected conferences by existing research fields and open a card for details: locations, dates, submission events, official sources and checked dates. Tracks, abstracts, full papers and notifications are separate. Journal and CCF ranking controls show Coming soon; a complete directory is not connected yet.
+The directory follows the seventh CCF 2026 edition. Filter conferences/journals by A/B/C rank, research field, deadline status and name. The initial view shows upcoming AI A/B conferences in bounded pages, with A before B and the nearest actionable submission within each rank. All and Unannounced reveal entries without published edition dates. Unknown dates are not extrapolated from earlier years. Directory provenance and counts are in `backend/app/deadlines/data_provenance.json`.
 
-Times retain the conference's original zone. Date-only events do not invent a clock time, and unknown dates are marked. A full-paper deadline may remain open after abstract registration closes; check eligibility notes as well. This is a checked manual snapshot, without automatic updates, following or ICS subscriptions.
+Open a card for the complete timeline: suggested account creation, submission opening, abstract/full-paper deadlines, review-stage/final notifications and meeting dates. Preserve original timezones and precision. Expired submissions are marked; an expired abstract can make a still-open full-paper deadline unavailable to new submissions. Unknown clock times or timezones remain unknown instead of assuming midnight or AoE.
+
+An independent background task checks dates every 24 hours; ordinary browsing reads the local cache. Public CCFDDL data provides broad community-maintained coverage, while an official ICML 2027 Dates/CFP adapter cross-checks complete milestones. Official same-edition evidence takes priority. Parsing conflicts/failures preserve the previous good snapshot; attempts, successes and failures are separate. The application container must remain running; after downtime it checks when due. Successful community synchronization does not mean every conference website has been independently verified.
+
+Related papers lists locally indexed papers with matching publication-venue evidence and pagination. Empty results remain explicit, with bibliography/official links available. Opening the panel does not ingest a complete proceedings. Journals expose their ranking and bibliography; rolling submissions are not represented as annual conference deadlines. Following/reminders, ICS subscriptions and official adapters for every venue remain unimplemented.
+
+Sources: [2026 directory](https://ccf.atom.im/), [official CCF directory](https://www.ccf.org.cn/Academic_Evaluation/By_category/), [CCFDDL](https://github.com/ccfddl/ccf-deadlines), [official ICML dates](https://icml.cc/Conferences/2027/Dates).
 
 ## My, language and appearance
 

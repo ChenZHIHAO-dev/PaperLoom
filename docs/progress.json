@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08",
-  "current_milestone": "ui-refresh-2026-12-08",
+  "updated_at": "2026-12-09",
+  "current_milestone": "conference-directory-2026-12-09",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -354,8 +354,8 @@
         "en": "Selected conference dates and events"
       },
       "scope": {
-        "zh-CN": "8个目录入口中6项含21个官方日期事件；未知日期明确标记，仍为人工维护快照。",
-        "en": "Eight directory entries include six venues with 21 sourced date events; unknown dates are marked and the snapshot is maintained manually."
+        "zh-CN": "CCF2026目录覆盖386条会议、295条期刊；AI A/B筛选、每页12条、官方ICML完整节点与社区年度日期已接入。",
+        "en": "The CCF 2026 directory covers 386 conference and 295 journal recommendations with AI A/B filters, 12-item pages, complete official ICML milestones and community annual dates."
       }
     },
     {
@@ -366,20 +366,20 @@
         "en": "Time zones and expiry"
       },
       "scope": {
-        "zh-CN": "原时区、UTC、AoE与日期精度已处理；用户时区切换、延期/取消历史待开发。",
-        "en": "Original zones, UTC, AoE and date precision are handled; user-zone switching and change history remain pending."
+        "zh-CN": "原时区、UTC、AoE、日期精度、按日来源校准、失败保留及冲突提示已实现；用户时区切换与完整变更历史仍待开发。",
+        "en": "Original timezones,UTC,AoE,precision,daily source checks,failure retention and conflict indicators are implemented; user-zone switching and full change history remain planned."
       }
     },
     {
       "id": "FR-25",
-      "status": "todo",
+      "status": "partial",
       "title": {
         "zh-CN": "会期关注与ICS",
         "en": "Conference following and ICS"
       },
       "scope": {
-        "zh-CN": "关注、日历下载/订阅及事件更新待开发。",
-        "en": "Following, calendar download/subscription and event updates remain pending."
+        "zh-CN": "会期事件按日校准；关注、日历下载/订阅仍待开发。",
+        "en": "Conference events refresh daily; following and calendar download/subscription remain planned."
       }
     },
     {
@@ -905,7 +905,7 @@
       "id": "ui-refresh-2026-12-08",
       "date": "2026-12-08",
       "status": "completed",
-      "source_ref": "main",
+      "source_ref": "e7c1274bda3bd566ce0a8e2eceb75a3798ff76b662dbc9890e9b32f3b0609916",
       "contributors": [],
       "title": {
         "zh-CN": "前端布局、主题与交互重整",
@@ -923,6 +923,31 @@
           "Moved collection into a sectioned modal, aligned responsive cards, exposed existing server-side any-topic filtering, kept paper identity/close and section navigation visible, and added conference detail dialogs with actual dates and sources.",
           "Shared Coming soon feedback covers dedicated reading, intersections, year/venue, quality, CCF and journal-directory entries. Collection backend, personalized ranking and automatic date synchronization are unchanged.",
           "Production frontend build, Prettier, 58 catalog/search/account/topic/deadline API regressions, 210 relative documentation links and progress synchronization passed. Real-browser checks covered desktop/390px mobile, bilingual theme states, any-topic filters, modal close and keyboard focus. Independent UI review scored 8/10; panel wording, repeated help, preview weight and mobile excerpt length were revised. No production deployment."
+        ]
+      }
+    },
+    {
+      "id": "conference-directory-2026-12-09",
+      "date": "2026-12-09",
+      "status": "done",
+      "source_ref": "main",
+      "contributors": [],
+      "title": {
+        "zh-CN": "CCF会期目录、节点与每日校准",
+        "en": "CCF venue directory, milestones and daily checks"
+      },
+      "changes": {
+        "zh-CN": [
+          "按用户提供并与指定镜像逐行核对的CCF2026第七版目录导入681条推荐记录，另保留MLSys未分级关注条目；AI会议A7/B14，分类来源和纠错依据单独记录。",
+          "新增按日持久会期缓存、社区公开数据与ICML官网双页校准；日期精度、原时区、摘要资格、并发刷新、中断恢复、失败保留及来源冲突分别处理。",
+          "会期页面支持会议/期刊、领域、级别、名称、状态筛选与12条分页；完整节点时间线和基于可靠发表信息的本站论文关联已接入。",
+          "425项后端全量测试及后补2项接口测试通过，前端生产构建和真实社区／ICML双源刷新通过。浏览器验证筛选、分页、完整节点及390px布局；独立复查发现的中文日期回退已修正。生产部署另行更新容器。"
+        ],
+        "en": [
+          "Imported 681 CCF 2026 seventh-edition recommendation rows cross-checked against the requested mirror and retained unranked MLSys; AI conferences include 7 A and 14 B venues, with classification and correction provenance.",
+          "Added persistent daily date caching, community public data and cross-checked official ICML pages; preserved precision, source timezones, abstract eligibility, concurrency/restart recovery, last-good data and conflicts.",
+          "Venue UI filters by conference/journal, field, rank, name and status with 12-item pages; full timelines, local publication-evidence paper associations and DBLP links are connected.",
+          "All 425 backend regressions and two additional API tests passed, along with the production frontend build and live community/ICML refresh. Browser checks covered filters, pagination, full milestones and 390px layouts. Independent review found a Chinese date-note fallback issue, now fixed. Production container deployment is separate."
         ]
       }
     }

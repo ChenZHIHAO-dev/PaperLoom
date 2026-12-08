@@ -15,9 +15,39 @@
     "main_start_date": "2027-08-02",
     "main_end_date": "2027-08-04",
     "venue": "Riocentro",
-    "conference_source": "https://icml.cc/",
-    "source_checked_at": "2026-12-02T13:06:13Z",
+    "conference_source": "https://icml.cc/Conferences/2027/CallForPapers",
+    "source_checked_at": "2026-12-08T19:43:17Z",
     "events": [
+      {
+        "type": "account_creation",
+        "track": "main",
+        "date": "2026-12-31",
+        "time": null,
+        "timezone": "AoE (UTC-12:00)",
+        "precision": "date",
+        "utc": null,
+        "source_url": "https://icml.cc/Conferences/2027/Dates",
+        "source_kind": "official",
+        "confirmed": true,
+        "label_zh": "建议OpenReview账号注册截止",
+        "label_en": "Suggested OpenReview account creation",
+        "verified_at": "2026-12-08T19:43:17Z"
+      },
+      {
+        "type": "submission_open",
+        "track": "main",
+        "date": "2027-01-08",
+        "time": null,
+        "timezone": null,
+        "precision": "date",
+        "utc": null,
+        "source_url": "https://icml.cc/Conferences/2027/Dates",
+        "source_kind": "official",
+        "confirmed": true,
+        "label_zh": "投稿系统开放",
+        "label_en": "Submission opens",
+        "verified_at": "2026-12-08T19:43:17Z"
+      },
       {
         "type": "abstract",
         "track": "main",
@@ -25,12 +55,13 @@
         "time": "23:59",
         "timezone": "AoE (UTC-12:00)",
         "precision": "minute",
-        "utc": "2027-01-15T11:59:00.000Z",
+        "utc": "2027-01-15T11:59:00Z",
         "source_url": "https://icml.cc/Conferences/2027/CallForPapers",
+        "source_kind": "official",
         "confirmed": true,
         "label_zh": "摘要截止",
         "label_en": "Abstract",
-        "verified_at": "2026-12-02T13:06:13Z"
+        "verified_at": "2026-12-08T19:43:17Z"
       },
       {
         "type": "full",
@@ -39,15 +70,47 @@
         "time": "23:59",
         "timezone": "AoE (UTC-12:00)",
         "precision": "minute",
-        "utc": "2027-01-23T11:59:00.000Z",
+        "utc": "2027-01-23T11:59:00Z",
         "source_url": "https://icml.cc/Conferences/2027/CallForPapers",
+        "source_kind": "official",
         "confirmed": true,
         "label_zh": "全文截止",
         "label_en": "Full paper",
-        "verified_at": "2026-12-02T13:06:13Z"
+        "verified_at": "2026-12-08T19:43:17Z"
+      },
+      {
+        "type": "first_stage_notification",
+        "track": "main",
+        "date": "2027-02-23",
+        "time": null,
+        "timezone": null,
+        "precision": "date",
+        "utc": null,
+        "source_url": "https://icml.cc/Conferences/2027/Dates",
+        "source_kind": "official",
+        "confirmed": true,
+        "label_zh": "第一阶段拒稿通知",
+        "label_en": "First-stage rejection notification",
+        "verified_at": "2026-12-08T19:43:17Z"
+      },
+      {
+        "type": "notification",
+        "track": "main",
+        "date": "2027-05-03",
+        "time": null,
+        "timezone": null,
+        "precision": "date",
+        "utc": null,
+        "source_url": "https://icml.cc/Conferences/2027/Dates",
+        "source_kind": "official",
+        "confirmed": true,
+        "label_zh": "最终录用通知",
+        "label_en": "Final decisions",
+        "verified_at": "2026-12-08T19:43:17Z"
       }
     ],
-    "satellites": []
+    "satellites": [],
+    "submission_url": "https://openreview.net/group?id=ICML.cc/2027/Conference"
   },
   {
     "id": "iclr",

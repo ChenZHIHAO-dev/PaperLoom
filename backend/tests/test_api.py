@@ -139,7 +139,7 @@ def test_preferences_expiry_and_deadlines_state(client, settings):
     assert client.put("/api/v1/topics/preferences", json={"topics": ["moe", "unknown", "moe"]}).json() == {"topics": ["moe"]}
     assert client.get("/api/v1/topics/preferences").json() == {"topics": ["moe"]}
     venues = client.get("/api/v1/deadlines").json()["items"]
-    assert len(venues) == 8
+    assert venues and all(venue["ccf_field_id"] == "ai" and venue["ccf_rank"] in {"A", "B"} and venue["status"] == "upcoming" for venue in venues)
     assert all(venue["website"].startswith("https://") for venue in venues)
     assert all(event["source_url"].startswith("https://") and event["confirmed"] for venue in venues for event in venue.get("events", []))
     with connect(settings.database_path) as db:

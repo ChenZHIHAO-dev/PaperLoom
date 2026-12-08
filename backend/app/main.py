@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from . import db
 from .auth.routes import router as auth
 from .deadlines.routes import router as deadlines
+from .deadlines.service import DeadlineScheduler
 from .export.routes import router as exports
 from .feed.routes import router as feed
 from .library.routes import router as library
@@ -42,9 +43,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.source_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="paperloom-sources")
         app.state.source_scheduler = Scheduler(app)
         app.state.source_scheduler.start()
+        # 会期独立按日校准，列表请求只读本地快照；与论文采集开关互不影响。
+        app.state.deadline_scheduler = DeadlineScheduler(app.state.settings.database_path)
+        app.state.deadline_scheduler.start()
         try:
             yield
         finally:
+            app.state.deadline_scheduler.stop()
             app.state.source_scheduler.stop()
             app.state.source_executor.shutdown(wait=True, cancel_futures=True)
 

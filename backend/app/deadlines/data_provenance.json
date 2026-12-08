@@ -1,0 +1,91 @@
+{
+  "classification_source": "https://ccf.atom.im/",
+  "official_classification_source": "https://www.ccf.org.cn/Academic_Evaluation/By_category/",
+  "edition": "CCF 2026 seventh edition",
+  "checked_at": "2026-12-08T19:43:17Z",
+  "source_rows": 681,
+  "directory_records": 682,
+  "counts": {
+    "conference_A": 58,
+    "conference_B": 132,
+    "conference_C": 196,
+    "journal_A": 37,
+    "journal_B": 113,
+    "journal_C": 145
+  },
+  "fields": [
+    {
+      "id": "ds",
+      "label_zh": "计算机体系结构/并行与分布计算/存储系统",
+      "label_en": "Computer architecture, parallel/distributed computing and storage"
+    },
+    {
+      "id": "nw",
+      "label_zh": "计算机网络",
+      "label_en": "Computer networks"
+    },
+    {
+      "id": "sc",
+      "label_zh": "网络与信息安全",
+      "label_en": "Network and information security"
+    },
+    {
+      "id": "se",
+      "label_zh": "软件工程/系统软件/程序设计语言",
+      "label_en": "Software engineering, system software and programming languages"
+    },
+    {
+      "id": "db",
+      "label_zh": "数据库/数据挖掘/内容检索",
+      "label_en": "Databases, data mining and information retrieval"
+    },
+    {
+      "id": "ct",
+      "label_zh": "计算机科学理论",
+      "label_en": "Theoretical computer science"
+    },
+    {
+      "id": "cg",
+      "label_zh": "计算机图形学与多媒体",
+      "label_en": "Computer graphics and multimedia"
+    },
+    {
+      "id": "ai",
+      "label_zh": "人工智能",
+      "label_en": "Artificial intelligence"
+    },
+    {
+      "id": "hi",
+      "label_zh": "人机交互与普适计算",
+      "label_en": "Human-computer interaction and ubiquitous computing"
+    },
+    {
+      "id": "mx",
+      "label_zh": "交叉/综合/新兴",
+      "label_en": "Interdisciplinary and emerging areas"
+    }
+  ],
+  "source_sha256": "a6a2cfa469bde5cce8cda4bf41dac66aec1f20ca4f10fe4603dd2bfaccfdd2e5",
+  "web_table_sha256": "2177ac63c9cf3265ed4e1d95a309f6fbfa85272a87c69d994e27b4d0ce26110b",
+  "verification": {
+    "pasted_rows_match_live_table": true,
+    "official_page_check": "Official CCF search result confirms the 2026 seventh edition; direct official page retrieval was unavailable. Classifications are imported from the requested mirror, not independently re-audited against every PDF row.",
+    "duplicate_abbreviations": "Distinct venues and cross-field rows retain separate stable IDs. Same journal recommended in two fields remains represented in both fields.",
+    "mlsys": "Supplemental watched venue retained outside the CCF directory, rank null.",
+    "corrections": [
+      {
+        "id": "journal-www-mx",
+        "field": "full_name",
+        "mirror": "The Web Conference",
+        "value": "World Wide Web",
+        "source": "https://dblp.org/db/journals/www/"
+      }
+    ],
+    "official_dates_checked": [
+      "https://icml.cc/Conferences/2027/Dates",
+      "https://icml.cc/Conferences/2027/CallForPapers"
+    ],
+    "date_precision": "Only abstract/full submissions have official 23:59 AoE times. Other date-only events retain unknown times and, where not stated, unknown timezones.",
+    "other_editions": "Other existing snapshot checked_at values are preserved."
+  }
+}
