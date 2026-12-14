@@ -23,6 +23,7 @@ class IngestionConfig(BaseModel):
     date_to: date | None = None
     page_size: int = Field(default=50, ge=1, le=100, strict=True)
     max_pages: int = Field(default=3, ge=1, le=20, strict=True)
+    max_new_papers: int | None = Field(default=None, ge=1, le=10000, strict=True)
     keywords: list[str] = Field(default_factory=list, max_length=20)
     exclude_keywords: list[str] = Field(default_factory=list, max_length=20)
     # 保留旧“父方向＋全部子方向”的输入上限；新配置归一化后最多14个公开方向。
@@ -74,6 +75,9 @@ class IngestionConfig(BaseModel):
     def key(self, scope=False):
         """任务复用绑定所有参数；增量水位不绑定单轮预算或页长。"""
         value = self.model_dump(mode="json")
+        # 未配置上限的旧任务保留原哈希；总新增预算不改变增量范围和水位。
+        if value['max_new_papers'] is None or scope:
+            value.pop('max_new_papers')
         if not value["research_topics"]:
             value.pop("research_topics")  # 保留已有默认任务和水位的配置哈希。
         else:

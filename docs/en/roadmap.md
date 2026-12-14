@@ -40,18 +40,18 @@ Related: FR-02 through FR-06. Once data work supplies stable candidates, build a
 
 Use dwell time as an auxiliary signal. Store relevance, publication metadata and content evidence separately. Choose a default model after comparison.
 
-## ANA-01: evidence-grounded paper analysis
+## ANA-01: coherent paper analysis
 
-Related: FR-10 through FR-12, 16, 31 and 34. Integrate one real model API first, generate four-question/condition cards from obtained material, and retain curated examples as a comparison.
+Related: FR-10 through FR-12, 16, 31 and 34. The current target is one prompt-constrained bilingual request that produces four connected explanations from obtained material.
 
 | Work | Deliverable | Acceptance |
 | --- | --- | --- |
-| Provider adapter | Server configuration, timeout, model identity and structured output | One real API works; provider failure preserves the original abstract |
-| Material and evidence | Abstract/excerpt/full-text scope, version and locators | Each fact/number points to material; unreported details remain unknown |
-| Jobs and budget | Stable job IDs, reuse, cache, usage and limits | Repeated clicks do not regenerate; timeout/restart/quota states are defined |
-| Analysis quality | A human-reviewed set covering methods, systems and experimental papers | Record structural errors, missing evidence, incorrect numbers and failure categories |
+| Provider and prompt | Server-only API, versioned narrative system instruction, streaming and timeout | One complete response; failures preserve source material and usage |
+| Material and sources | Complete-body priority, explicit complete-abstract fallback and optional real locators | Correct scope and no invented source IDs |
+| Jobs and budget | One-call jobs, durable bilingual cache and shared actual-call allowance | Reading/locale/reopen cost no extra calls; failures do not silently retry |
+| Reading experience | Connected motivation, evidence, method and evaluation paragraphs | No claim cards; useful technical detail, bilingual layout and collapsed related sources |
 
-Begin with on-demand generation. Cache keys include paper version, material scope, language and model/strategy version. Expand batch processing after examples pass review.
+Catalog automation remains an independent server setting; the development round leaves it off. Preserve old successful readings, failed trials and billing history. Broader live-paper quality evaluation is useful follow-up, not an extra mandatory review request in each job. The interactive analysis panel stays deferred.
 
 ## Suggested two-person collaboration
 
@@ -81,3 +81,9 @@ This handoff may be completed on main. Subsequent features default to `feat/...`
 - Both language documents, the single progress source and a milestone entry stay synchronized.
 
 A course demonstration still needs a real model API, showing material acquisition, analysis, evidence checking and saving/export, plus failure fallback. Training/fine-tuning follows evaluation results. Slides, video and the submitted image must match the actual release.
+
+## Current ANA-01 delivery boundary
+
+The new narrative-v1 delivery targets one full-material bilingual generation, connected four-section prose, optional related sources, basic format checks and persistent read-only cache projection. Keep thinking/streaming/long-wait choices and the shared actual-call allowance. Do not add mandatory semantic review or claim strict correctness from the AI-generated marker.
+
+This code round uses offline mechanisms and page checks without a new paid request; record their actual outcome in [progress](progress.md). Broader real-paper quality sampling can follow when authorized. Old strict-review failures and source-corrected/cross-model successes stay preserved as their original history. Implementation details belong in [architecture](architecture.md), [technical plan](technical-plan.md) and [development](development.md).

@@ -36,6 +36,8 @@ Use the platform sans-serif stack, with `PingFang SC`, `Microsoft YaHei` and `No
 
 Use a 4/8px spacing rhythm, moderate rounding and whitespace grouping. Establish spacing and typography before adding borders; avoid repeated nested boxes. Retain readable line lengths and browser zoom.
 
+Technical reading keeps four section headings and continuous natural paragraphs. Remove visible Claim 1/2 labels, per-claim cards and repeated separators. Put related-source expansion once at the end of a section; preserve paragraph mapping for legacy fragment references. Keep readable line lengths, original-language quotations and keyboard-accessible source links. Omit the material-scope notice, AI-generation disclaimer and repeated abstract/source buttons beneath sections. The Abstract & sources tab and body-source links remain available; actual scope and AI provenance stay in backend metadata, without implying strict scientific verification.
+
 ## Components, icons and content
 
 Share stable buttons, dialogs, feedback and transport primitives; feature modules still own business forms and queries. Use Lucide icons, accessible icon-button names and touch targets of at least 44px. Saved state includes a graphic and readable state rather than color alone.

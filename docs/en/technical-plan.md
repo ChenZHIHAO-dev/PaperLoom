@@ -8,7 +8,7 @@ Reviewed on 2026-12-08. This document defines planned work and acceptance checks
 | --- | --- | --- |
 | Acquisition | Configurable manual arXiv paging/increments/resume with version/field protection; bounded OSDI, ICML, AAAI and credentialed IEEE adapters | Completeness checks, additional editions, identity-conflict review and wider coverage |
 | Recommendation | Topic filters, basic list order and device-local interests | Profiles, retrieval, filtering/ranking, reading history, feedback and evaluation |
-| Analysis | Reading UI, editorial examples and one version-anchored excerpt card | Parsing, a real model provider, structured extraction, evidence review, cost and quality checks |
+| Analysis | Full-text-first bilingual API, coherent four-section reading, basic checks and cache; qualified legacy results preserved | Broader live-paper sampling, visual figure/table understanding and richer interactions |
 | Operations | Web/API, accounts, bookmarks/notes, citation export, Docker development and images | Persistent tasks, migrations and observability for the core features |
 
 Recommendation and paper analysis are the two core tracks. Reliable acquisition and identity checks are shared prerequisites. Storage, tasks, budgets and evaluation support these tracks.
@@ -85,40 +85,36 @@ Plan an initial set of at least three research directions with at least twenty q
 
 ```mermaid
 flowchart TD
-    I[Paper ID and material revision] --> M[Acquire and inspect parsing]
-    M --> B[Sections / blocks / figures / tables / locators]
-    B --> G[Scoped structured generation]
-    G --> C[Schema and locator validation]
-    C --> H[Claims / numbers / conditions review]
-    H --> O[Reading card beside original material]
-    C -->|Insufficient material or failure| S[Original abstract and explicit state]
+    I[Paper identity and material revision] --> M[Acquire complete public body]
+    M -->|Unavailable| A[Complete abstract with fallback reason]
+    M -->|Available| G[System prompt plus one bilingual generation]
+    A --> G
+    G --> C[Complete JSON and required prose checks]
+    C --> P[Persist coherent four-section reading]
+    P --> O[Read cached Chinese or English with related sources]
+    C -->|Transport or format failure| F[Persist safe failure without automatic repeat]
 ```
 
-| Output | Question | Evidence to preserve |
-| --- | --- | --- |
-| Abstract overview | What is studied and contributed? | Abstract source/scope, separate from full-text analysis |
-| Problem/motivation | Why this problem, and what observation supports it? | Relevant paragraphs, motivating examples or figures |
-| Method | Core idea, components, inputs/outputs and operation | Method sections, algorithms, equations/figures and locators |
-| Experimental design | Models, data, hardware, workload, baselines and metrics | Settings/tables; proof or analysis for theoretical papers |
-| Results | What follows under which conditions, including ablations? | Values, units, comparison targets and sources |
-| Scope/limitations | What authors state and what the system infers | Original evidence and inference labels; unknowns retained |
+| Section | Narrative order |
+| --- | --- |
+| Motivation | Background → existing difficulty → reason for the work |
+| Problem evidence | Author-reported observation/analysis → exposed gap → design implications |
+| Method | Core idea → inputs/processing/output → mechanisms → assumptions and limits |
+| Evaluation | Tasks/setup → baselines/metrics → reported findings → limits/failures |
 
-The existing four-question UI can initially hold this information, separating design and results within evaluation. Agree on contracts and paper examples before adding new panels.
+Each section is planned and written as a connected explanation with natural paragraphs, no numbered atomic claims and no fixed paragraph/character quota. Experiment conditions belong in the explanation where useful; a separate structured conditions panel remains deferred. Preserve theory versus simulation versus deployment, experimental actors, comparison scope and uncertainty through the system instruction.
 
 ### Backend steps
 
-1. **Material:** record paper version, source hash and scope; extract stable block/section/figure/table IDs. Distinguish PDF indices from printed pages. Insufficient parsing stops further analysis at the available scope.
-2. **Provider:** connect one server-side model API with explicit material scope, schema and model/prompt revisions. Validate abstracts/excerpts before whole papers. Model execution can be separate from the web server.
-3. **Fields:** text, state and evidence IDs accompany facts. Numeric results retain metrics, units, baselines and conditions. Distinguish not fetched, not extracted, not reported and failed.
-4. **Checks:** validate schema, evidence IDs, version and text occurrence, then assess support. A matching quotation does not itself prove the claim.
-5. **Tasks:** cache by paper/material revision, language, depth and model/prompt revisions. Merge duplicates; record usage, budgets and failure. Bound retries and check existing task/billing state after timeouts.
-6. **UI:** link to the abstract or original block. Separate author reports, system explanations and personal notes. Retain sources and completed results on failure.
-
-During development, `nature-paper-card` can guide the problem/evidence/method/evaluation inventory and `nature-reader` can guide locators. Runtime providers, contracts and tasks still need product implementation.
+1. Freeze paper version, source hash, complete acquired text and actual HTML/PDF locators. Fall back only to an acquired complete abstract when body acquisition fails.
+2. Send one request using the versioned narrative system policy and all material as user data. Generate Chinese and equivalent English together; keep thinking and streaming options.
+3. Parse a complete JSON response and require all four bilingual prose fields. Resolve optional known source IDs to exact source text, dropping invalid references without dropping otherwise usable prose.
+4. Save the original response, safe diagnostics, usage and public result. No `facts` contract, automatic numerical/semantic gate, minimum length or mandatory second review applies to the narrative workflow.
+5. Project cached Chinese/English without new requests. Preserve successful legacy readings, old failures, private records and actual model-call ledgers.
 
 ### Analysis evaluation
 
-Plan roughly ten clearly sourced examples spanning systems, models, benchmarks, theory, missing abstracts, failed table extraction and version changes. Manually check problems/methods/evaluation, every displayed number, conditions and locators. Record evidence coverage, unsupported claims, misplaced citations, invented missing fields, tokens/cost and latency. Fix unsupported numbers and version mismatches in known regression examples before release. Update sample counts and outcomes as work is performed.
+Check coherent prose, useful method/evaluation detail, both language projections, truthful scope/fallback, source expansion, success/failure progress and persistence. Exercise complete-body and complete-abstract fixtures, missing fields, unknown references, transport interruption and budget exhaustion. A source-scope or format failure is still a failure. Known semantic examples guide the prompt rather than form a strict publication gate. Offline fixtures do not measure real model quality; live trials and their tokens/latency are reported only when actually authorized and run.
 
 ## Collaboration and interfaces
 
@@ -128,6 +124,12 @@ Plan roughly ten clearly sourced examples spanning systems, models, benchmarks, 
 | REC-01 | Independent recommendation service behind the existing feed | Interests, feedback, reasons and history | Reproducible strategy comparisons, fallback and revisit |
 | ANA-01 | Analysis/provider service, source blocks, validation/cache | Scope, progress, structured reading and locators | One real provider plus reviewed examples |
 
-New analysis/feedback APIs are proposed contracts. Agree on fields, states, errors and anonymous examples before implementation; retain existing feed, paper and source consumers. Rendering stays independent of the ranking model.
+The round-one analysis API is implemented as documented in architecture; feedback APIs remain proposed contracts. Agree on fields, states, errors and anonymous examples before implementation; retain existing feed, paper and source consumers. Rendering stays independent of the ranking model.
 
 Once DATA-01 has a minimal contract, REC-01 and ANA-01 can progress in parallel. Shared migrations, types and interfaces require compatible changes. Record outcomes and next steps in the single progress source; this document maintains technical design and acceptance checks.
+
+## ANA-01 runtime and migration boundary
+
+The default selector is `ANALYSIS_WORKFLOW=narrative`; explicit `legacy_review` keeps the old strict implementation and maintenance tools. An old AUTO_REVIEW=true does not turn a new narrative task into two requests. `narrative.py` hashes the actual `policies/narrative.md` system policy into cache identity. The returned contract has sections.problem/evidence/method/validation, each with text_zh/text_en and optional source_ids.
+
+Current acceptance is coherent bilingual reading with useful method/evaluation content and truthful material scope, not exhaustive programmatic factual judgment. Preserve existing same-material successful caches and original failure/charge records; changing the strategy cannot silently retry old failed work. Get/read/locale projection must stay charge-free. Operator setup is maintained in [development](development.md#ana-01-model-configuration); concrete storage/status contracts are in [architecture](architecture.md#ana-01-background-analysis-and-public-reading). The separately interactive analysis panel and broad real-paper quality evaluation remain extensions.

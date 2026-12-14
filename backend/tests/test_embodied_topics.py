@@ -198,6 +198,7 @@ def test_invalid_research_topics_are_rejected_and_empty_selection_preserves_lega
     config = IngestionConfig(research_topics=[])
     previous = config.model_dump(mode="json")
     previous.pop("research_topics", None)
+    previous.pop("max_new_papers", None)  # Legacy configurations did not include this optional budget.
     assert config.key() == hashlib.sha256(json.dumps(previous, sort_keys=True).encode()).hexdigest()
     for field in ("sources", "page_size", "max_pages"):
         previous.pop(field)

@@ -19,7 +19,7 @@ from .openreview import OPENREVIEW_SOURCES, openreview_filter_reason
 from ..papers.identity import route_ingest, record_ingest
 from ..topics.catalog import arxiv_query, arxiv_topic_scopes, topic_queries, matches_research_topics
 
-COUNTERS = ("fetched", "inserted", "updated", "unchanged", "older_skipped", "filtered", "invalid", "missing_abstract", "pages", "failed")
+COUNTERS = ("fetched", "inserted", "updated", "unchanged", "older_skipped", "filtered", "invalid", "missing_abstract", "pages", "failed", "deferred")
 ACTIVE = {"queued", "running"}
 RESUMABLE = {"paused", "degraded", "partial", "failed", "interrupted"}
 
@@ -40,6 +40,7 @@ def initialize(db):
         "config": "TEXT", "config_key": "TEXT", "stats": "TEXT NOT NULL DEFAULT '{}'",
         "checkpoints": "TEXT NOT NULL DEFAULT '{}'", "window_start": "TEXT", "window_end": "TEXT",
         "topic_rules_version": "TEXT NOT NULL DEFAULT 'unified-partitioned-2026-12-06-v2'",
+        "continuation_from_job_id": "TEXT",
     }.items():
         if name not in columns:
             db.execute(f"ALTER TABLE source_jobs ADD COLUMN {name} {declaration}")
@@ -70,6 +71,8 @@ def decode(row):
     # 旧任务没有分类计数；返回缺失，不能把历史接收量伪装成零新增。
     job["stats"] = {**dict.fromkeys(COUNTERS, 0), **job["stats"]} if job["config"] else None
     job["resumable"] = bool(job["config"] and job["status"] in RESUMABLE and any(not cp.get("complete") for cp in job["checkpoints"].values()))
+    limit = (job['config'] or {}).get('max_new_papers')
+    job['new_paper_limit_reached'] = bool(limit is not None and (job['stats'] or {}).get('inserted', 0) >= limit)
     return job
 
 
@@ -110,10 +113,12 @@ def cache_response(db, source, body, etag, modified):
     db.execute("DELETE FROM source_response_cache WHERE request_url IN (SELECT request_url FROM source_response_cache ORDER BY fetched_at DESC LIMIT -1 OFFSET 128)")
 
 
-def write_papers(db, papers, source, stats):
+def write_papers(db, papers, source, stats, max_new_papers=None):
     """原位合并，区分新增/更新/未变化；旧版本留档，私人记录不参与覆盖。"""
     acquired = stamp()
-    for paper in papers:
+    for index, paper in enumerate(papers):
+        if max_new_papers is not None and stats['inserted'] >= max_new_papers:
+            return len(papers) - index
         native={**paper,'import_source':source['id'],'fetch_channel':source['kind'],'fetch_url':source['url']}
         paper=route_ingest(db,paper,source)
         cross_source=paper['id']!=native['id']
@@ -165,6 +170,7 @@ def write_papers(db, papers, source, stats):
         db.execute("INSERT INTO papers VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data", (paper["id"], json.dumps(paper, ensure_ascii=False)))
         db.execute("INSERT OR IGNORE INTO source_items VALUES(?,?)", (source["id"], paper["id"]))
         record_ingest(db,native,source,canonical_id=paper['id'])
+    return 0
 
 
 def filter_reason(paper, config, job, degraded=False):
@@ -215,10 +221,11 @@ def commit_page(path, job, config, source, page, body, etag, modified, degraded=
             accepted.append(paper)
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        write_papers(db, accepted, source, stats)
+        deferred = write_papers(db, accepted, source, stats, max_new_papers=config.max_new_papers)
+        stats['deferred'] = stats.get('deferred', 0) + deferred
         cache_response(db, source, body, etag, modified)
         cp["channel"] = source["kind"]
-        if not degraded:
+        if not degraded and not deferred:
             cp["offset"] += page.raw_count
             cp["pages"] += 1
             cp["total"] = page.total
@@ -232,8 +239,13 @@ def commit_page(path, job, config, source, page, body, etag, modified, degraded=
                     db.execute("DELETE FROM source_catalog_snapshots WHERE job_id=? AND source_id=?", (job["id"], source["id"]))
                 else:
                     db.execute("INSERT OR IGNORE INTO source_catalog_snapshots VALUES(?,?,?)", (job["id"], source["id"], body))
-        else:
+        elif degraded:
             cp["reason"] = "fallback_does_not_cover_query"
+        else:
+            # 不能越过未入库的页尾；下一轮复读本页，已入库记录会去重且不占新增名额。
+            cp['reason'] = 'new_paper_limit'
+            if source['id'] in CATALOG_SOURCES:
+                db.execute('INSERT OR IGNORE INTO source_catalog_snapshots VALUES(?,?,?)', (job['id'],source['id'],body))
         db.execute("UPDATE source_states SET status=?,last_sync=?,fetch_url=?,channel=?,warning=? WHERE id=?",
             ("degraded" if degraded else "ok", stamp(), source["url"], source["kind"],
              "Official cs.DC feed only; the requested query remains incomplete." if degraded else None, source["id"]))
@@ -287,6 +299,8 @@ def run(path, job_id):
     with connect(path) as db:
         db.execute("UPDATE source_jobs SET status='running',finished_at=NULL,errors='[]' WHERE id=?", (job_id,))
     for source_id in config.sources:
+        if config.max_new_papers is not None and job['stats']['inserted'] >= config.max_new_papers:
+            break
         cp = job["checkpoints"][source_id]
         if cp["complete"]:
             continue
@@ -363,7 +377,7 @@ def run(path, job_id):
                 else:
                     page = parse_platform_page(source_id, body, config, cp)
                 commit_page(path, job, config, actual, page, body, etag, modified)
-                if cp["complete"]:
+                if cp["complete"] or (config.max_new_papers is not None and job['stats']['inserted'] >= config.max_new_papers):
                     break
         except Exception as error:
             # 回滚页内存状态，统计只反映已提交批次；随后保留一次失败事件。
@@ -377,7 +391,8 @@ def run(path, job_id):
                 db.execute("UPDATE source_states SET status='error',error=? WHERE id=?", (message, source_id))
                 save_progress(db, job)
     complete = all(cp["complete"] for cp in job["checkpoints"].values())
-    status = "completed" if complete else "degraded" if degraded else "partial" if errors and job["stats"]["pages"] else "failed" if errors else "paused"
+    limited = config.max_new_papers is not None and job['stats']['inserted'] >= config.max_new_papers
+    status = "completed" if complete else "limited" if limited else "degraded" if degraded else "partial" if errors and job["stats"]["pages"] else "failed" if errors else "paused"
     with connect(path) as db:
         db.execute("UPDATE source_jobs SET status=?,finished_at=?,errors=? WHERE id=?", (status, stamp(), json.dumps(errors), job_id))
 

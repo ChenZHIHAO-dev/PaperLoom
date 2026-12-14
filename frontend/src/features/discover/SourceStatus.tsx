@@ -308,12 +308,14 @@ function CollectionAutomation({
   topics,
   sources,
   onLoadConfig,
+  onChangeLimit,
   onChanged,
 }: {
   draftConfig: IngestionConfig;
   topics: Topic[];
   sources: Status["sources"];
   onLoadConfig: (value: IngestionConfig) => void;
+  onChangeLimit: (value: number | null) => void;
   onChanged: () => void;
 }) {
   const { locale, tr } = usePreferences();
@@ -441,6 +443,21 @@ function CollectionAutomation({
     if (action === "save" && !draftConfig.sources.length) {
       setError(
         tr("请至少选择一个论文来源。", "Select at least one paper source."),
+      );
+      return;
+    }
+    if (
+      action === "save" &&
+      draftConfig.max_new_papers != null &&
+      (!Number.isInteger(draftConfig.max_new_papers) ||
+        draftConfig.max_new_papers < 1 ||
+        draftConfig.max_new_papers > 10000)
+    ) {
+      setError(
+        tr(
+          "新增上限需为1至10000之间的整数，或留空不限制。",
+          "Use a whole-number new-paper limit from 1 to 10000, or leave it blank for no limit.",
+        ),
       );
       return;
     }
@@ -690,6 +707,10 @@ function CollectionAutomation({
             </div>
           </dl>
           <p className="ingestion-help">
+            {tr("已保存新增上限", "Saved new-paper limit")}:{" "}
+            {schedule.config.max_new_papers ?? tr("不限制", "No limit")}
+          </p>
+          <p className="ingestion-help">
             {tr("已保存来源", "Saved sources")}:{" "}
             {schedule.config.sources
               .map(
@@ -737,6 +758,32 @@ function CollectionAutomation({
         {tr(
           "保存使用“采集范围”分区中的来源、方向和预算，改为滚动增量，不保留手动日期。未完成范围自动续跑；发表核验由独立开关控制。",
           "Saving uses the sources, directions and budget in the Scope panel as rolling increments without fixed dates. Unfinished scopes resume automatically. Publication verification has its own switch.",
+        )}
+      </p>
+      <label className="automation-interval">
+        {tr(
+          "每轮最多新增论文数（全部来源）",
+          "New papers per cycle (all sources)",
+        )}
+        <input
+          type="number"
+          min={1}
+          max={10000}
+          step={1}
+          value={draftConfig.max_new_papers ?? ""}
+          placeholder={tr("留空不限制", "Blank for no limit")}
+          disabled={!!busy}
+          onChange={(event) =>
+            onChangeLimit(
+              event.target.value === "" ? null : Number(event.target.value),
+            )
+          }
+        />
+      </label>
+      <p className="ingestion-help">
+        {tr(
+          "新增上限跨全部来源及自动续跑批次累计；更新、重复和过滤不占名额。达到上限后等待采集间隔，下一轮从保留的进度继续。留空不限制；保存后生效，开关保持不变。",
+          "The new-paper limit spans all sources and continuation batches. Updates, duplicates and filtered records do not consume it. At the limit, collection waits for its interval, then continues from saved progress with a fresh allowance. Blank means no limit; saving applies the draft without changing the switch.",
         )}
       </p>
       <div className="automation-actions">
@@ -1147,6 +1194,10 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
       failed: ["采集失败", "Failed"],
       interrupted: ["任务中断，可继续", "Interrupted; can continue"],
       archived: ["已归档（开发样本）", "Archived (development sample)"],
+      limited: [
+        "已达新增上限，等待下一轮",
+        "New-paper limit reached; next cycle required",
+      ],
     };
     return names[status] ? tr(...names[status]) : status;
   }
@@ -1205,6 +1256,7 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
         ["缺少摘要", "Missing abstract", stats.missing_abstract],
         ["批次", "Batches", stats.pages],
         ["失败事件", "Failures", stats.failed],
+        ["因新增上限暂缓", "Deferred by new-paper limit", stats.deferred ?? 0],
       ]
     : [];
   return (
@@ -1391,6 +1443,12 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
                     setKeywords(value.keywords.join(", "));
                     setExcluded(value.exclude_keywords.join(", "));
                   }}
+                  onChangeLimit={(value) =>
+                    setConfig((previous) => ({
+                      ...previous,
+                      max_new_papers: value,
+                    }))
+                  }
                   onChanged={() => {
                     void read();
                     onUpdated();
@@ -1506,6 +1564,14 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
                       </div>
                     ))}
                   </dl>
+                  {job.config?.max_new_papers != null && (
+                    <p className="ingestion-help">
+                      {tr(
+                        `本轮新增 ${job.stats?.inserted ?? 0} / ${job.config.max_new_papers} 篇。达到上限后，本轮不再自动续跑；下一定时轮次继续剩余范围。`,
+                        `New this cycle: ${job.stats?.inserted ?? 0} / ${job.config.max_new_papers}. The limit stops this cycle's automatic continuation; the next scheduled cycle continues the remaining scope.`,
+                      )}
+                    </p>
+                  )}
                   {job.checkpoints &&
                     Object.entries(job.checkpoints).map(([id, cp]) => (
                       <p className="ingestion-checkpoint" key={id}>
@@ -1770,6 +1836,29 @@ export function SourceStatus({ onUpdated }: { onUpdated: () => void }) {
                           setConfig({
                             ...config,
                             max_pages: Number(e.target.value),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      {tr(
+                        "每轮最多新增论文数（全部来源）",
+                        "New papers per cycle (all sources)",
+                      )}
+                      <input
+                        type="number"
+                        min={1}
+                        max={10000}
+                        step={1}
+                        value={config.max_new_papers ?? ""}
+                        placeholder={tr("留空不限制", "Blank for no limit")}
+                        onChange={(event) =>
+                          setConfig({
+                            ...config,
+                            max_new_papers:
+                              event.target.value === ""
+                                ? null
+                                : Number(event.target.value),
                           })
                         }
                       />

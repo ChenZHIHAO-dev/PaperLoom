@@ -408,6 +408,13 @@ def _merge(db, canonical_id, other_id, reason):
                        (canonical_id, row["source_version"], row["data"], row["seen_at"]))
         db.execute("DELETE FROM source_versions WHERE paper_id=?", (other_id,))
     # 先迁移所有依赖再删除，外键始终开启；嵌套别名也压平到同一规范 ID。
+    if _exists(db, 'analysis_jobs'):
+        # 私人分析与原始材料版本保留；只迁移外键，不拼接或公开不同用户的结果。
+        db.execute('UPDATE analysis_jobs SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
+    if _exists(db, 'paper_analysis_jobs'):
+        db.execute('UPDATE paper_analysis_jobs SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
+    if _exists(db, 'paper_fulltexts'):
+        db.execute('UPDATE paper_fulltexts SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
     db.execute("UPDATE paper_aliases SET canonical_id=? WHERE canonical_id=?", (canonical_id, other_id))
     db.execute("UPDATE paper_identity_bibliographies SET paper_id=? WHERE paper_id=?", (canonical_id, other_id))
     for row in db.execute("SELECT * FROM paper_identity_archive WHERE paper_id=?", (other_id,)).fetchall():

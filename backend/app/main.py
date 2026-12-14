@@ -26,6 +26,10 @@ from .sources.service import initialize as initialize_sources
 from .sources.scheduler import Scheduler, initialize as initialize_schedule
 from .papers.enrichment import initialize as initialize_enrichment
 from .papers.identity import initialize as initialize_identity
+from .analysis.routes import router as analysis
+from .analysis.service import initialize as initialize_analysis
+from .analysis.materials import initialize as initialize_analysis_materials
+from .analysis.automatic import initialize as initialize_automatic_analysis, Scheduler as AnalysisScheduler
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -39,6 +43,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         initialize_schedule(app.state.settings.database_path)
         initialize_enrichment(app.state.settings.database_path)
         initialize_identity(app.state.settings.database_path)
+        initialize_analysis(app.state.settings.database_path)
+        initialize_analysis_materials(app.state.settings.database_path)
+        initialize_automatic_analysis(app.state.settings.database_path)
+        app.state.analysis_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='paperloom-analysis')
+        app.state.analysis_scheduler = AnalysisScheduler(app)
+        app.state.analysis_scheduler.start()
         # 当前部署按单应用进程运行；执行器只负责本进程内的来源任务。
         app.state.source_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="paperloom-sources")
         app.state.source_scheduler = Scheduler(app)
@@ -50,8 +60,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             app.state.deadline_scheduler.stop()
+            app.state.analysis_scheduler.stop()
             app.state.source_scheduler.stop()
             app.state.source_executor.shutdown(wait=True, cancel_futures=True)
+            app.state.analysis_executor.shutdown(wait=True, cancel_futures=True)
 
     app = FastAPI(title="Paperloom API", version="0.1.0", lifespan=lifespan)
 
@@ -71,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources):
+    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources, analysis):
         app.include_router(router, prefix="/api/v1")
 
     # 供容器和运维检查进程响应；来源服务状态由独立接口提供。

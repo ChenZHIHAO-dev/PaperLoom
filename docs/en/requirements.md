@@ -8,7 +8,7 @@ This table defines FR-01 through FR-36 and their acceptance scope. Current imple
 
 ## Current scope and core gaps
 
-The application foundation, administrator/personal records and curated reading examples are usable. Source integration supports persisted rolling schedules, unified computing/embodied directions, platform paging/checkpoints, fixed OSDI/ICML catalog snapshots and Crossref/DBLP publication bibliography links. Conservative cross-source identity merging, provider cooldowns and bounded development acceptance are implemented. Broad population coverage, fuzzy identity resolution, personalized recommendation and automatic analysis remain extensions.
+The application foundation, administrator/personal records and curated reading examples are usable. Source integration supports persisted rolling schedules, unified computing/embodied directions, platform paging/checkpoints, fixed OSDI/ICML catalog snapshots and Crossref/DBLP publication bibliography links. Conservative cross-source identity merging, provider cooldowns and bounded development acceptance are implemented. ANA-01 supports full-text-first automatic analysis, complete-abstract fallback and bounded backfill in the original four reading fields; broader fresh-paper model quality evaluation, broad coverage, fuzzy identity resolution, personalized recommendation and broad scientific-quality acceptance remain pending.
 
 The two principal technical workstreams are recommendation and paper analysis, both depending on reliable sources. See the [technical plan](technical-plan.md) for subproblems, interfaces and comparisons; near-term work uses DATA-01, REC-01 and ANA-01.
 
@@ -58,3 +58,13 @@ The two principal technical workstreams are recommendation and paper analysis, b
 3. Separate paper figures from application covers and export only available citation fields.
 4. Isolate private records per account and retain browsing when sources/models fail.
 5. Keep UI and data/model implementation separate; update status through the shared progress source.
+
+## ANA-01 acceptance scope
+
+The default narrative-v1 workflow uses one API request to generate coherent Chinese/English explanations for motivation, problem evidence, method and evaluation. Natural paragraphs should explain the actual mechanism and experiment-to-result relation; fixed paragraph counts, minimum characters and atomic claim lists are not required.
+
+Use complete acquired body text whenever available. Only body acquisition/parsing failure permits complete-abstract fallback, with visible scope and reason. Never use a model failure to replace a usable body with an abstract. Original titles, abstracts and quotations stay in their original language.
+
+System instructions constrain source faithfulness, experiment actors/conditions, quantities, uncertainty and JSON format. Publication requires complete parseable JSON and all four nonempty bilingual prose fields. Optional source IDs resolve to actual frozen text; invalid IDs are dropped privately. There is no mandatory second review, per-number/comparison gate or scientific-verification claim. The UI marks output AI-generated and presents connected paragraphs with related text collapsed per section.
+
+Acceptance checks coherent content, useful method/evaluation explanations, correct language selection, truthful material scope, source links, progress/failure states, persistence and zero new calls on refresh/reopen/language changes. Existing qualified same-material results, old failures, private data and actual-call ledgers are preserved. Offline tests establish mechanism only; this revision makes no new paid call and broader live-paper quality remains to be sampled. Current outcomes live in [progress](progress.md), program contracts in [architecture](architecture.md), and commands in [development](development.md#ana-01-model-configuration).

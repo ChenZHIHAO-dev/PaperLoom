@@ -11,7 +11,7 @@ Read this first, then start with [development](development.md). The product aims
 | Application | Bilingual/themed web, administrator, search, saved papers, notes, citation export and date snapshot | Integrate real data and services |
 | Sources | Persisted topic schedules, paged native sources/fixed catalogs and publication bibliography links | 300-paper acceptance, provider resilience and conservative aliases; broader editions/population evaluation remain extensions |
 | Recommendation | Topic filters, curated order and time order | REC-01: inputs/feedback, retrieval/ranking baseline and evaluation |
-| Analysis | Four-question UI, curated examples and selected v1 excerpt evidence | ANA-01: real model, material parsing, evidence and quality evaluation |
+| Analysis | Full-text-first single-call bilingual narrative, explicit complete-abstract fallback, durable cache and optional related text; legacy data isolated | ANA-01: coherent reading and mechanism checks; new live-paper quality remains to be sampled |
 | Engineering | Docker development/production configurations, shared AGENTS and basic tests | Preserve reproducibility and extend checks with each task |
 
 Collection size changes with refreshes. Accept working UI separately from complete data/algorithm capabilities. See the [technical plan](technical-plan.md) for the breakdown and upstream references.
@@ -73,3 +73,11 @@ and report only checks that actually ran.
 In the same progress source, record the milestone, contributors, task state, changes and verification. Leave clear inputs/outputs and next steps for unfinished work. Update both language documents in the same commit; avoid parallel final-version copies.
 
 Production runs the app image through Docker Compose behind Caddy. Public GHCR is the normal release channel: Actions verifies/uploads images and the server anonymously pulls/upgrades; archives remain for offline delivery/recovery; the retired native deployment is archived and original paths are removed. The maintainer shares actual server addresses, SSH access, unrelated-project boundaries and release operations in a separate private local guide; the public repository does not contain that configuration.
+
+## ANA-01 handoff
+
+Default `ANALYSIS_WORKFLOW=narrative` means one complete-material API request for four connected Chinese/English explanations. `narrative.py` loads `policies/narrative.md` into the actual system message and performs only basic JSON/nonempty checks. Optional known references resolve to frozen text; unknown references do not block prose. Output is AI-generated, not strictly verified. The old AUTO_REVIEW flag only applies to explicit legacy_review mode.
+
+Read `materials.py` → `automatic.py` → `narrative.py`/policy → `provider.py`, then `ReadingAnalysis.tsx`. Preserve full-body priority, explicit complete-abstract fallback, single-call accounting, zero-call cached language projection, private isolation and old successful/failed records. The UI uses natural paragraphs and one collapsed related-source region per section, including compatible rendering of legacy fragments.
+
+Keep catalog analysis off for controlled development. This revision makes no paid request; record actual offline/browser checks in the shared progress source before reporting implementation acceptance. Existing strict-review and source-correction history remains historical, not proof of new narrative quality. See [architecture](architecture.md#ana-01-background-analysis-and-public-reading) for the contract and [development](development.md#ana-01-model-configuration) for setup/one-paper operations.

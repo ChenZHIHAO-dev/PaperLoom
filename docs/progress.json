@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-14",
   "current_milestone": "release-manager-2026-12-09",
   "runtime_version": "0.1.0",
   "authoritative_note": {
@@ -64,8 +64,8 @@
         "en": "Paper analysis"
       },
       "scope": {
-        "zh-CN": "四问界面和人工样例已具备；自动解析、证据抽取、模型调用及质量评测待开发。",
-        "en": "The four-question UI and curated examples exist; parsing, evidence extraction, model calls and quality evaluation remain pending."
+        "zh-CN": "默认改为一次全文优先双语生成：系统提示词约束四项连贯正文，后端基本格式检查、可选相关原文与持久缓存；保留旧成功及失败账本。旧严格两阶段仅供显式历史模式，真实新流程内容质量仍待单篇采样。",
+        "en": "Default full-text-first bilingual reading now uses one prompt-constrained generation, basic format checks, optional related text and a persistent coherent four-section cache. Old successes and failure/billing audits remain; strict two-phase work is explicit legacy mode and new live quality awaits sampling."
       }
     },
     {
@@ -198,8 +198,8 @@
         "en": "Four-question reading cards"
       },
       "scope": {
-        "zh-CN": "阅读界面和人工示例已具备；自动LLM抽取与分析流水线待开发。",
-        "en": "The reading UI and editorial examples exist; automatic LLM extraction and analysis remain pending."
+        "zh-CN": "四项改为前后衔接的自然段，无逐论断编号；一次生成中英、基本格式检查和缓存。AI生成不等同严格核验，真实新流程质量仍待采样。",
+        "en": "Four sections use connected natural paragraphs without claim labels, generated bilingually in one request with basic checks and caching. AI-generated is not strictly verified; new live quality awaits sampling."
       }
     },
     {
@@ -210,8 +210,8 @@
         "en": "Experiment conditions"
       },
       "scope": {
-        "zh-CN": "选定PagedAttention节选卡提供条件和原文定位；通用提取待开发。",
-        "en": "A selected PagedAttention excerpt card includes conditions and source locators; general extraction remains pending."
+        "zh-CN": "新解读在方法／实验正文中说明可用设置，不再强制结构化条件与数量清单；旧记录保留，独立条件展示继续延期。",
+        "en": "New method/evaluation prose explains available setup without mandatory structured conditions/quantity lists. Old records remain; separate conditions presentation stays deferred."
       }
     },
     {
@@ -222,8 +222,8 @@
         "en": "Evidence locators"
       },
       "scope": {
-        "zh-CN": "支持来源链接及选定卡片的v1 PDF页定位；通用段落/图表锚点待开发。",
-        "en": "Source links and selected v1 PDF page locators work; general paragraph/figure anchors remain pending."
+        "zh-CN": "冻结文本编号、偏移、原文及HTML／PDF真实定位保留；新解读引用可选、无效编号舍弃，各栏目统一折叠来源，旧段落引用对应关系保留。",
+        "en": "Frozen IDs, offsets, original text and actual HTML/PDF locators remain. New references are optional, invalid IDs are dropped, sources collapse per section and legacy paragraph mapping is preserved."
       }
     },
     {
@@ -270,8 +270,8 @@
         "en": "Background jobs"
       },
       "scope": {
-        "zh-CN": "采集任务有冻结范围、分页断点、定时派发短租约、自动／手动续跑、分类计数与重启恢复；生成任务、取消和用量对账待开发。",
-        "en": "Collection jobs have frozen scopes, checkpoints, persisted leased schedules, automatic/manual resume, classified counters and restart recovery; generation jobs, cancellation and usage accounting remain pending."
+        "zh-CN": "采集有断点及恢复；公开新分析单次生成、共享逐次额度、持久双语缓存及安全失败。旧严格任务与私人分析隔离，失败不自动重发；取消与费用对账待扩展。",
+        "en": "Collection retains checkpoints/recovery; new public analysis uses one request, shared per-call allowances, persistent bilingual caches and safe failures. Legacy/private tasks stay isolated and failures do not auto-repeat; cancellation/billing reconciliation remain extensions."
       }
     },
     {
@@ -450,8 +450,8 @@
         "en": "Source, model and budget settings"
       },
       "scope": {
-        "zh-CN": "环境配置和固定来源可用；模型供应商、策略版本、预算与管理UI待开发。",
-        "en": "Environment settings and fixed sources exist; model providers, strategy versions, budgets and management UI remain pending."
+        "zh-CN": "统一来源管理及环境模型配置、策略版本和公私共享日调用预算已实现；模型配置／全库分析开关仍由后端环境控制，独立模型管理UI待开发。",
+        "en": "Unified sources, environment model settings, policy versions and shared private/public daily allowances exist. Model settings/catalog-wide analysis are still backend environment controls; a separate management UI remains pending."
       }
     },
     {
@@ -480,14 +480,14 @@
     },
     {
       "id": "FR-34",
-      "status": "todo",
+      "status": "partial",
       "title": {
         "zh-CN": "模型服务连接",
         "en": "Model service integration"
       },
       "scope": {
-        "zh-CN": "尚未接入真实生成API；需实现一种服务与失败回退。",
-        "en": "No live generation API is integrated; implement one provider and a failure fallback."
+        "zh-CN": "已接入OpenAI兼容API并在单篇完整正文上验证实际返回、失败诊断和持久缓存；单篇原文校对版验收通过，多论文自动质量与其他提供商兼容仍待验证。",
+        "en": "An OpenAI-compatible API has been exercised on a complete acquired paper, with real responses, failure diagnostics and persistence. A source-corrected single-paper reading passed; multi-paper automatic quality and additional providers still need validation."
       }
     },
     {
@@ -566,8 +566,8 @@
     },
     {
       "id": "ANA-01",
-      "status": "todo",
-      "assignee": null,
+      "status": "in_progress",
+      "assignee": "Codex",
       "fr_ids": [
         "FR-10",
         "FR-11",
@@ -577,16 +577,16 @@
         "FR-34"
       ],
       "title": {
-        "zh-CN": "带证据的论文分析",
-        "en": "Evidence-grounded paper analysis"
+        "zh-CN": "连贯的双语论文分析",
+        "en": "Coherent bilingual paper analysis"
       },
       "deliverable": {
-        "zh-CN": "接一种模型API；输入材料和版本明确，输出四问/条件与来源定位，校验结构并缓存任务结果。",
-        "en": "Integrate one model API with explicit material scope/version; return four-question/condition fields with locators, validate structure and cache job results."
+        "zh-CN": "全文优先的一次API双语四项解读，system规则约束逻辑／大致正确性／格式；基本JSON与非空检查、可选来源、连贯页面和持久缓存，旧任务及账本保留。",
+        "en": "One full-text-first API request for coherent bilingual four-section reading, with system constraints on logic/source faithfulness/format, basic JSON/nonempty checks, optional sources and durable cache; old jobs and ledgers remain."
       },
       "acceptance": {
-        "zh-CN": "一组人工核对样例验证数字与证据；摘要未报告的信息不补猜；超时、配额和供应商失败不影响原摘要阅读。",
-        "en": "Human-reviewed examples check numbers and evidence; absent abstract details stay unknown; timeout/quota/provider failures preserve original reading."
+        "zh-CN": "2026-12-14完成narrative-v1单次生成流程与连贯四项排版。1351项离线后端测试通过、1项跳过，前端生产构建通过；20个Chromium场景覆盖旧真实缓存、新格式样例、中英/深浅/桌面与390px手机、无引用、进度、格式失败和完整摘要回退，页面异常及分析写请求均为0。本轮未调用真实模型，不能据此声称新提示词已通过真实论文质量验收；历史成功、失败与账本保留，ANA-01继续进行。",
+        "en": "On2026-12-14 narrative-v1 single-call generation and coherent four-section layout passed1351 offline backend tests with1 skip and the production frontend build.20 Chromium scenarios covered a real legacy cache, new-shape fixtures, both languages/themes, desktop/390px mobile, optional references, progress, format failure and complete-abstract fallback, with0 page errors or analysis writes. No live model call was made; these checks do not establish new-prompt scientific quality. Historical successes, failures and ledgers remain; ANA-01 stays in progress."
       }
     },
     {
@@ -916,13 +916,71 @@
           "建立DESIGN.md与双语前端设计规范；统一白/中性灰浅色、石墨灰深色、蓝色操作与自然中文间距。",
           "来源与采集改为分区弹窗；对齐响应式卡片，增加服务端任一方向多选；论文详情固定题名、关闭与分区导航；会期卡片打开真实日期与来源详情。",
           "共享功能待完善提示保留独立阅读、交集、年份/发表场所、质量、CCF和期刊目录入口；未改采集后端、未接入个性化推荐或自动日期同步。",
-          "前端生产构建、Prettier、58项目录/搜索/账户/方向/会期接口回归、210个文档相对链接及进度同步通过。真实浏览器检查桌面/390px手机、中英深浅状态、任一方向筛选、弹窗关闭与键盘焦点；独立UI审查8/10，已修正分区文案、重复说明、预览权重与手机摘要长度。未进行生产部署。"
+          "前端生产构建、Prettier、58项目录/搜索/账户/方向/会期接口回归、210个文档相对链接及进度同步通过。真实浏览器检查桌面/390px手机、中英深浅状态、任一方向筛选、弹窗关闭与键盘焦点；独立UI审查8/10，已修正分区文案、重复说明、预览权重与手机摘要长度。未进行生产部署。",
+          "采集配置新增可选全来源每轮新增上限（1～10000，留空不限制），按跨源规范论文新增计数；同轮续跑共用额度，限额后等待正常间隔并携带冻结断点／目录快照到下一轮，页尾不丢失。416项无网络后端测试及前端生产构建通过；Windows浏览器窗口控制故障，管理表单保存回显和移动端本轮尚未完成实测。",
+          "新增上限已接入原始Docker挂载源码并确认API热更新；一致备份对照23张原表数据保留，论文仍300篇、两自动开关均关闭、360分钟间隔不变，新增上限保持留空。保留原Dockerfile改动和私有配置；进度同步及差异空白检查通过。",
+          "ANA-01第一轮：新增独立分析模块与私有任务表，管理员按需分析摘要／粘贴节选，四问／实验条件附块级逐字依据；版本缓存、原子每日请求预算、失败／中断显式重试及分析引用保护已实现。保持默认关闭；真实模型与人工科学质量验收待配置后完成。",
+          "ANA-01第一轮检查：464项无网络后端回归、前端生产构建通过；独立模拟服务的真实Chromium验证管理员登录、打开详情不触发模型、四问／未知项／引用展开、缓存、跨分区草稿、限流显式重试与错误引文拒绝，中英深浅和390px无横向溢出、退出隐藏及未配置状态均通过，无页面异常。模拟服务不构成真实模型科学质量验收。",
+          "ANA-01已接入原始Docker挂载源码；一致备份对照23张原表逐行保留，论文仍300篇、SQLite完整且无外键异常，仅新增空analysis_jobs表。实际API与Vite模块已热更新、游客手机详情正常无页面异常；采集／发表核验仍关闭，未配置模型且未创建真实分析任务。双语配置／使用／架构／计划与交接同步，进度和差异空白检查通过；未提交或发布生产。",
+          "按用户核验后的范围调整ANA-01：移除独立AI辅助分析表单，公共API摘要结果直接填四项技术解读；后台轮询自动处理新入库并有限补齐已有论文，独立公私任务表、双语缓存与共享预算、冻结材料检查、未发送队列恢复及显式后台重试。默认仍关闭，私人节选不公开，真实模型验收待配置。",
+          "自动四项解读验收：496项无网络后端回归与前端生产构建通过；独立模拟服务（加速后台轮询）的真实Chromium验证访客／管理员同一公开结果、四项原位展示与未知项、逐字引文／完整块、每项来源入口及键盘导航，反复打开未新增任务或模型调用。中英深浅和390px无横向溢出、未配置／无摘要／失败占位均通过，无页面异常或前端分析写请求。真实模型科学质量仍待配置。",
+          "自动四项已接入原始Docker热更新目录，旧独立表单源码移除。备份对照24张原表逐行不变，仍300篇；仅新增空paper_analysis_jobs表，SQLite完整且无外键异常。实际Vite访客手机页显示四项未配置占位，无分析写请求或页面异常；观察真实20秒轮询后仍零公开任务，原采集／发表核验保持关闭。配置、双语使用／架构／计划和进度已同步；未调用真实模型或发布生产。",
+          "按授权先精简开发库：300->205，移出14篇摘要节选和81篇无摘要；完整一致备份保留95篇及1条私人收藏／笔记关联，catalog_exclusions防初始化重新灌入。全文优先／完整摘要回退、真实范围说明及长文分段正在集成，真实模型尚未配置。",
+          "全文流程验收：542项无网络后端回归、含pypdf新依赖的镜像构建及前端构建通过。独立克隆真实取得2603.04301v2约99883字符HTML正文／384块，以及同篇PDF全部18页／81456字符，未调用模型。合成服务真实浏览器验证HTML/PDF范围、真实页链接、完整摘要回退原因、分段额度等待和四项占位，中英深浅/390px无横向溢出，无页面异常及分析写请求。真实模型语义质量仍待配置后验收。",
+          "已部署到原始开发挂载目录并用服务器现有docker-compose命令重建后端，确认pypdf依赖生效。迁移前后26张既有表逐行不变，仅新增全文缓存、分块与调用预留表；仍205篇，SQLite完整、外键无异常。实际开发库为一篇保留论文缓存了真实约10万字符HTML正文，手机页正确显示全文范围与原文链接，无页面异常；模型未配置、无模型调用，采集／发表核验仍关闭。完整恢复快照保留被移出的95篇及1条私人关联；未发布生产或提交Git。",
+          "完成一篇真实全文API联调（仅中文任务、全库自动开关关闭）：约99883字符／384块分5段，实际5次模型请求，输入54559／输出9105 tokens，保存四项结果及61条字段引文。修复真实响应暴露的引用省略、唯一定位错位及跨块／脚注格式，以严格原文覆盖规范化并复用已付费响应，未重发已返回段。重复命令与页面读取均零新增调用，205篇和两个数据开关不变；实际桌面／手机深浅、引文展开通过。新增单篇上限CLI和显式提供商选项，570离线测试通过；部分段落仍英文，科学语义及语言质量留待继续评估。私有模型配置只存本地，无密钥入库／Git，未发布生产。",
+          "默认一次生成依据共用的中英文，中文为规范缓存，界面英文GET只读投影同任务；CLI中英文也共用费用。输入／输出上限留空或0为整篇发送／省略两种Token字段，服务商和提取边界仍生效。严格分段语言／共享数字与依据验证、策略版本失效与旧混语占位已实现。596项既有及新增离线用例覆盖通过（初轮595通过、1项旧配置单测修正后31项复查）；实际响应发现完整代码围栏，兼容修正后53项定向通过，包含12项新格式用例，当前608项用例。前端生产构建、8个浏览器夹具场景及真实失败页中英／深浅／390px均通过，无页面异常或API写请求。原始Docker开发源码和私有配置已更新，全库分析仍关闭。",
+          "最新真实全文双语测试仅同篇新增1次模型调用：384块／99883字符完整单次发送，无max_tokens/max_completion_tokens，65.54秒，输入52181／输出4715 tokens。完整返回且中英文语言校验通过；部分引文改写未通过来源校验，离线去围栏／复核仍拒绝，未写成功内容，未重复收费。日额6已用6，关闭全库自动分析；205篇、26张非分析表逐行不变、完整性／外键正常。此测试未完成真实内容质量验收，ANA-01保持进行中。",
+          "本轮实现source-ids-v1逐论断双语证据协议、完整无重叠文字偏移覆盖、独立数字／单位／符号校验及有界失败诊断。实际原文384块99883字符转为421片段，不重复正文、不设应用输出Token上限；一次显式模型修正保留原始响应和失败记录。纯模型结果仍有引用及实验语义错误，未冒充自动合格。",
+          "同篇AI正文经显式原文校正发布：保留16条原有模型论断，调整12条定位并校正其中3条实验表述，区分接触力幅值／法向分量、闭式解实机／QP仿真、力旋量近似误差／轨迹误差。独立review审计保存原草稿、明确改动和材料摘要；页面标注AI生成及原文校正，不声称人类签字或独立科学验证。",
+          "验收：721项后端全套通过；新增7项未发送审计及1项LaTeX百分号回归后185项相关检查通过，当前729项；前端生产构建通过。22个浏览器模拟场景及4个真实桌面／手机主题场景通过，中英同事实、原文引文不翻译、刷新／重开／语言切换无模型写请求。后端重启前后31表及双语结果摘要相同，205篇、26个原非分析表和此前模型记录不变。全库分析／采集／发表自动核验仍关闭。",
+          "费用记录：本轮仅同篇实际HTTP模型请求4次（两次主请求、两次各自显式修正），合计输入289177／输出26756 tokens；日共享次数由6到10／上限10。另一次HTTP前断言失败经零发送证据审计，保留not_sent原记录并仅回退该未发送预留；所有真实失败调用仍计数。校对发布与随后验收零模型调用。原响应／恢复备份仅保存在忽略目录；原始Docker挂载源码已热更新，未提交或生产发布。",
+          "为后续论文固化全文优先skill、实际问题归因、原文／量值／实验上下文核对表和一次统一修正步骤；已安装个人Codex技能并保存项目副本。新增只读preflight完整核对包、v5原文章节／数量候选导航、单part收费前保护及完整摘要显式回退；结构通过初稿也可凭显式核对意见使用同一次修正，已发布校对版保护。技能不被API自动读取，也不承诺所有论文两次必过。",
+          "验证：本轮新增35项，当前764项后端用例覆盖，初次762通过／2项旧导航payload预期调整后343项分析回归全过；前端生产构建、skill校验及3个独立行为场景审阅通过。全程真实模型零调用；仅在已接受论文上执行只读诊断／页面缓存回归，205篇与31表数据摘要保留。深度分析及全库关闭配置不变，下一篇真实效果尚未验收。",
+          "实现仅API两阶段闭环、三份运行时规范、共享数量／条件、全claim审阅覆盖、私有初稿审计和attempt0/1预算／重启保护；UI展示两阶段与2/2、自动审查／原文校对标记分开。",
+          "新paper1703.01253v6完整HTML39210字符／109块／130片段，实际两次均深度分析、无输出Token参数，约359秒，输入54616／输出26670 tokens，日额0→2／上限10。自动审阅仍有来源与机制／基线错误，最终失败被拦截，无手改正文或第三次；纯自动内容验收未通过。",
+          "后续为未来新part预声明短引用registry，并保护终态／已付初稿跨rules变化不重费；旧未登记失败不retrofit。840后端全过、生产构建及浏览器阶段检查通过。短引用／更明确审阅规则仅离线验证，不虚报新真实成功；双语文档、skill和进度已同步。",
+          "ANA-01系统提示词／来源支撑审阅、显式新版本验收、16引用容错及确定性科学数量解析；2026-12-09补充验收：984项后端测试通过。保留原失败父任务f0f1a1afaa5f4fe5aca2c6bda82c2fa7；用户要求改进后，显式建立新版本验收e28ee5500bd248fd8e26a366467712dc。新轮两次均使用39210字符完整正文和深度分析，约412.41秒，输入61780／输出32280 tokens，日额2→4／10。15条正文在审阅后全部未变，引用ID问题已消失，但超过旧8引用限制、漏facts／比较符错误及实质语义问题仍在，未发布。独立原文检查发现训练步数与序列长度混淆、MNIST比较过度归因等，不能靠格式整理成为内容成功。随后按用户要求放宽引用和分段格式，并修解析误判，不追加收费；尚未获选定更换模型，纯自动内容验收仍未完成。旧校对版、205篇及其他数据保留。",
+          "ANA-01事实优先／最终HTTP来源顺序、私有安全错误码、响应阶段UI与一次性权限恢复；2026-12-09 Pro单篇验收准备：1067项后端测试与前端生产构建通过。服务器模型标识统一为openpangu-2.1-pro，全库分析保持false。1703.01253v6仍使用39210字符完整正文、130冻结片段、深度分析及无应用Token上限。首HTTP请求0.73秒被认证／权限拒绝，未取得Pro正文解读／token用量，未发第二次或盲重试。软件共享日额4→5／10保守保留该请求，不据此推断供应商账单。模型目录HTTP200只证明目录可读，不能证明推理权限。等待维护者确认预置服务、Key模型／IP白名单与区域；内容验收及成功四项展示尚未完成。旧205篇、旧结果、私人数据及历史账本保留；切换活动模型后旧模型解读按既有策略显示stale而不冒充Pro输出。",
+          "2026-12-09 Pro单篇后续：维护者确认权限后，同一1703.01253v6取得初稿，完整HTML正文39210字符／109块／130冻结片段，深度分析开启且无应用输出Token上限。初稿用时457.12秒，提供商报告输入25946／输出42613 tokens；原返回仅缺一个JSON根闭合符、conditions容器误置，无损整理后保留27条正文论断、3条条件论断和50条facts，文字／数字／来源未改。随后在同job仅续原定review，携带完整正文及14项程序诊断。该请求601.17秒未取得可用响应或用量，记录provider_connection，保持失败／1of2返回阶段，未发布初稿、未追加第三次。软件日额7／10包含此前一次权限拒绝，不能据此推断提供商账单。成功四项解读的内容和页面验收仍未完成；205篇、旧结果、私人记录及原请求账本保留，全库分析继续关闭。",
+          "本轮实现检查：1227项后端离线测试、前端生产构建通过；8个双语／主题／桌面与手机场景验证新增超时夹具和真实连接失败页面，未冒充成功内容验收。原始热更新代码已集成。205篇、旧表行、原始初稿及首轮费用记录保留，SQLite完整性和外键通过；页面读取与后端重启后逐表／响应哈希不变，日额保持7／10。新增SSE传输46项离线用例通过，但未追加真实请求验证；现有服务器仍保持全库关闭及原传输配置。",
+          "2026-12-09 DeepSeek单篇验收通过：用户换用deepseek-v4.1-flash-1017并指定流式／900秒，总库分析仍关闭。明确复用原Pro已付费初稿，仅新增一次完整来源审阅，无新生成请求；两次旧Pro请求及先前访问拒绝均原样保留，不能将本次跨模型追加冒充原两次预算内成功。输入仍为1703.01253v6全部39210字符HTML正文／109块／130片段，thinking开启、无应用输出Token参数。约3.281秒收到首段流数据（不等于完成内容），完整请求344.62秒，报告35747输入／47372输出tokens，日共享额度7→8／10。返回stop，但少一个根闭合符且review误放analysis内；程序只补根符／移动完整review容器，所有原文、数字、facts和来源ID不变。同job零API重校验通过：30条审阅检查、12项已修正问题、0未解决问题，四个主要栏目与条件均完成并持久化；原始响应和失败审计／账本保留。独立开发验收覆盖30条中英论断、51条facts、110处数字出现，未发现阻断事实错误；保留6项非阻断清晰度／定位上下文建议（含u／z术语指代，当前引用公式可消歧），没有手工改稿或人类签字。1316项后端测试与前端生产构建通过；真实桌面／手机、明暗主题、中英文四组场景通过引用展开、正文范围、缓存重开与刷新。读取及后端重启后的逐表／响应哈希一致，日额仍8／10；205篇、旧结果和私人数据未改。这是已存初稿的一次跨模型API审阅成功样本，尚不能代表更多新论文从零生成＋一次审阅的合格率；ANA-01整体继续进行。",
+          "2026-12-14完成narrative-v1单次生成流程与连贯四项排版。1351项离线后端测试通过、1项跳过，前端生产构建通过；20个Chromium场景覆盖旧真实缓存、新格式样例、中英/深浅/桌面与390px手机、无引用、进度、格式失败和完整摘要回退，页面异常及分析写请求均为0。本轮未调用真实模型，不能据此声称新提示词已通过真实论文质量验收；历史成功、失败与账本保留，ANA-01继续进行。"
         ],
         "en": [
           "Added DESIGN.md and paired frontend design rules for white/neutral light, graphite dark, blue actions and natural Chinese spacing.",
           "Moved collection into a sectioned modal, aligned responsive cards, exposed existing server-side any-topic filtering, kept paper identity/close and section navigation visible, and added conference detail dialogs with actual dates and sources.",
           "Shared Coming soon feedback covers dedicated reading, intersections, year/venue, quality, CCF and journal-directory entries. Collection backend, personalized ranking and automatic date synchronization are unchanged.",
-          "Production frontend build, Prettier, 58 catalog/search/account/topic/deadline API regressions, 210 relative documentation links and progress synchronization passed. Real-browser checks covered desktop/390px mobile, bilingual theme states, any-topic filters, modal close and keyboard focus. Independent UI review scored 8/10; panel wording, repeated help, preview weight and mobile excerpt length were revised. No production deployment."
+          "Production frontend build, Prettier, 58 catalog/search/account/topic/deadline API regressions, 210 relative documentation links and progress synchronization passed. Real-browser checks covered desktop/390px mobile, bilingual theme states, any-topic filters, modal close and keyboard focus. Independent UI review scored 8/10; panel wording, repeated help, preview weight and mobile excerpt length were revised. No production deployment.",
+          "Added an optional all-source new-paper allowance per cycle (1–10000, blank for unlimited), counting canonical insertions after cross-source identity resolution. Continuations share the allowance; limited cycles wait for the normal interval and carry frozen checkpoints/catalog snapshots forward without skipping page tails. All 416 offline backend tests and the production frontend build passed. Windows browser control failed; administrative form save/reload and mobile acceptance remain unverified in this cycle.",
+          "Integrated the new-paper allowance into the original Docker-mounted source and confirmed API reload. A consistent backup comparison preserved all 23 original tables; 300 papers, both automatic switches off, the 360-minute interval and an unset allowance remain. Existing Dockerfile edits and private configuration were preserved; progress synchronization and diff whitespace checks passed.",
+          "ANA-01 round one: added an independent analysis module/private job table, administrator-triggered abstract/excerpt analysis with four sections/conditions and block-level exact quotes, version caching, atomic daily request budgets, explicit failure/interruption retry and protected analysis references. Disabled by default; live-model and human scientific quality acceptance await configuration.",
+          "ANA-01 round-one checks: all 464 offline backend regressions and the production frontend build passed. Real Chromium against an isolated synthetic service verified administrator login, no model call on open, four sections/unknowns/quote expansion, cache, drafts across tabs, explicit rate-limit retry and rejected invalid quotes; bilingual theme states, 390px layouts without horizontal overflow, logout hiding and unconfigured states passed without page errors. Synthetic service results do not establish live-model scientific quality.",
+          "Integrated ANA-01 into the original Docker-mounted source. Consistent snapshots preserved all 23 original tables row-for-row, with 300 papers, healthy SQLite/no foreign-key errors and only an empty new analysis_jobs table. Live API/Vite modules reloaded and guest mobile detail had no page errors. Collection/publication verification remain off; no model is configured and no live analysis jobs were created. Paired configuration/usage/architecture/planning/handoff docs, generated progress and whitespace checks passed; no commit or production release.",
+          "Adjusted ANA-01 to the user-confirmed scope: removed the separate interactive panel and filled the four original reading fields from public abstract API results. Background polling processes new imports and bounded backfill with separate public/private tables, bilingual caches/shared budgets, frozen-material checks, unsent-queue recovery and explicit backend retries. Still disabled by default; private excerpts are never published and live-model acceptance awaits configuration.",
+          "Automatic four-field acceptance: all 496 offline backend regressions and the production frontend build passed. Real Chromium against an isolated synthetic service with accelerated background polling verified identical guest/admin public results, original four fields/unknowns, exact quotes/full blocks, per-field source links and keyboard navigation; reopening created no model calls or jobs. Bilingual theme states, 390px without overflow and missing-configuration/abstract/failure placeholders passed without page errors or analysis write requests. Live-model scientific quality still awaits configuration.",
+          "Integrated automatic four-field reading into the original Docker hot-reload tree and removed the old independent form source. Consistent backups preserved all 24 prior tables row-for-row with 300 papers, adding only empty paper_analysis_jobs; SQLite integrity and foreign keys passed. The actual Vite guest mobile page showed four unconfigured placeholders without analysis writes/page errors. Observing the real twenty-second poller created no public tasks; collection/publication checks remain off. Paired configuration/usage/architecture/planning and progress are synchronized; no live model calls or production release.",
+          "Authorized development filter reduced300 to205, removing fourteen excerpt abstracts and81 missing abstracts. Consistent recovery snapshots preserve95 papers and one private saved/note association; catalog_exclusions prevents seed resurrection. Full-text-first/complete-abstract fallback, visible scope and long-text chunks are being integrated; no live model is configured.",
+          "Fulltext acceptance:542 offline backend regressions, the image with pinned PDF dependency and frontend build passed. An isolated real-data clone acquired2603.04301v2 HTML with99883 characters/384 blocks and the same PDF with all18 pages/81456 characters, without model calls. Real-browser synthetic checks passed HTML/PDF scope, true page links, complete-abstract fallback reasons, chunk-budget waiting/placeholders and bilingual theme/390px layouts without overflow, page errors or analysis writes. Live-model semantic quality awaits configuration.",
+          "Integrated into the original mounted development tree and rebuilt the backend using the server existing docker-compose executable, verifying the PDF dependency. All26 preexisting tables matched row-for-row across migration; only body-cache/parts/call-reservation tables were added, with205 papers and healthy integrity/foreign keys. One retained paper now has real~100k-character HTML body cached in the actual development database; mobile correctly shows scope/source without page errors. No model is configured or called; collection/publication checks remain off. Recovery snapshots retain95 removed papers/one private association; no production release or Git commit.",
+          "Completed one real fulltext API trial with only a Chinese task and global automation off:99883 characters/384 blocks in5 parts,5 actual requests,54559 input/9105 output tokens, four fields and61 field quotes. Corrected real-response elisions, unique locator errors and cross-block/footnote formatting using strict source coverage, reusing paid responses without resending returned parts. Command/page cache reuse made zero new calls;205 papers and both data switches remain. Real desktop/mobile themes and quote expansion passed. Added fixed-cap one-paper CLI/provider options;570 offline tests passed. Some parts remain English; language/scientific semantic quality require further review. Secrets stay local/out of Git; no production release.",
+          "Public analysis now generates shared-evidence Chinese/English once, with canonical Chinese storage and a read-only English projection; CLI languages also share one charge. Blank/zero input/output limits send all acquired text and omit both token-limit fields, while provider/extraction bounds remain. Added strict paragraph-language/shared-number/evidence checks, policy invalidation and safe legacy placeholders.596 offline cases were covered (595 initial passes, one legacy configuration test corrected with31 focused passes); real-response JSON-fence compatibility then passed53 affected checks including12 new cases, bringing the current suite to608. The production frontend build, eight browser fixture scenarios and actual failure pages across languages/themes/390px passed without page errors/API writes. Original Docker development source/private configuration updated; catalog-wide analysis stays off.",
+          "The latest real whole-text bilingual trial added exactly one request on the same paper:384 blocks/99883 characters in one call without max_tokens/max_completion_tokens,65.54 seconds,52181 input/4715 output tokens. The response completed and both narrative languages passed, but paraphrased quotations failed strict source validation. Offline unwrapping/revalidation still rejected it without publishing content or repeating charges. Daily allowance6 is used6; global analysis remains off.205 papers and26 non-analysis tables match row-for-row, integrity/foreign keys pass. Live content-quality acceptance did not pass; ANA-01 remains in progress.",
+          "Implemented source-ids-v1 bilingual claim evidence, complete non-overlapping text offsets, per-claim numeric/unit/sign guards and bounded failure diagnostics. The actual384-block/99883-character body becomes421 units without duplicated text or application output-token limits. One explicit model repair preserves original responses/failures. Raw model results still had citation and experimental-semantic errors and were not presented as automatic success.",
+          "Published explicit source corrections to the same AI draft: retained its16 claims, adjusted12 evidence bindings and corrected3 evaluation claims, distinguishing contact-force magnitude/normal component, closed-form hardware/QP simulation, and wrench-approximation/trajectory error. A separate review audit retains the original draft, explicit edits and material digest. UI labels AI generation plus source corrections, without human sign-off or independent scientific verification claims.",
+          "Acceptance:721 full backend tests passed; after seven unsent-audit cases and one LaTeX-percent regression,185 affected checks passed, current suite729. Production frontend build passed.22 browser fixtures and four real desktop/mobile theme scenarios passed, with matching bilingual facts, untranslated source quotes and no model writes on refresh/reopen/language switches. All31 table digests and bilingual result hashes survived a backend restart;205 papers,26 original non-analysis tables and prior model records were retained. Catalog analysis, collection and automatic publication checks remain off.",
+          "Cost record: exactly four actual HTTP model requests on the same paper this round (two primary requests and their explicit repairs),289177 input/26756 output tokens; shared daily use rose from6 to10 against limit10. A separate pre-HTTP assertion failure was proven unsent, retained as not_sent and only its unsent reservation released; all actual failed calls remain counted. Source-correction publication and subsequent acceptance used no model calls. Raw responses/recovery backups remain ignored/private. Original Docker-mounted source is updated; no commit or production release.",
+          "Added a reusable fulltext-first skill, observed failure lessons, quantity/experiment-context checks and a single consolidated-repair runbook, installed personally and retained in the repository. Added read-only preflight packages, v5 source/quantity navigation, pre-charge single-part protection and explicit complete-abstract fallback. Structurally completed drafts may use the same one correction with explicit feedback; published source-corrected results are protected. APIs do not load skills automatically and universal two-call success is not claimed.",
+          "Validation:35 additions bring the backend suite to764;762 initial passes and two legacy navigation-payload expectation updates followed by343 passing analysis regressions. Production frontend build, skill validation and three independent behavioral scenarios passed. Zero live model calls; only read-only diagnosis/cache checks on the accepted paper, with205 papers and31 table digests retained. Deep-thinking/catalog-disabled settings are unchanged; the next paper has not yet passed live acceptance.",
+          "Implemented the API-only two-phase loop, three runtime policies, shared quantities/context, claim-complete review, private drafts and attempt0/1 budget/restart protection; UI exposes phases/2of2 and distinguishes automatic review from source correction.",
+          "New1703.01253v6 used all39210 HTML characters/109 blocks/130 units, two deep-thinking requests without output-token parameters, about359 seconds,54616 input/26670 output tokens, daily use0→2 against10. Reference/mechanism/baseline errors remain and publication was rejected, without agent prose editing or a third call; autonomous content acceptance failed.",
+          "Future parts predeclare readable reference registries; terminal/sent-draft jobs cannot regain charges through rules changes and old unmarked failures are not retrofitted.840 backend cases, production build and stage browser checks passed. Readable-reference/clearer-review changes have offline validation only, with no new live success claimed; paired docs, skill and progress are synchronized.",
+          "ANA-01 system/source-support review, explicit version acceptance, 16-reference tolerance and deterministic scientific-quantity parsing; Additional acceptance on 2026-12-09: 984 backend tests passed. Failed parent f0f1a1afaa5f4fe5aca2c6bda82c2fa7 remains immutable; the user-requested changed-rules run is e28ee5500bd248fd8e26a366467712dc. Both requests used the complete 39,210-character body with thinking, about 412.41 seconds, 61,780 input/32,280 output tokens, daily usage 2→4 against 10. All 15 narrative claims remained unchanged after review. Unknown IDs disappeared, but the old eight-reference limit, missing facts/wrong comparisons and semantic defects still prevented publication. Independent source checks found training-step/sequence-length confusion and overinterpretation of MNIST comparisons; formatting alone cannot make this content pass. Subsequent user-requested citation/paragraph tolerance and parser corrections add no model calls. A replacement model has not been selected; autonomous content acceptance remains open. The prior corrected output, 205 papers and other data remain.",
+          "ANA-01 fact-first/final HTTP source ordering, private safe provider codes, returned-phase UI and one-time access recovery; Pro single-paper preparation on 2026-12-09: 1067 backend tests and the production frontend build passed. The canonical model is openpangu-2.1-pro; catalog analysis stays false. 1703.01253v6 still uses the complete 39,210-character body/130 frozen units with thinking and no application token caps. The first HTTP request was rejected for authentication/access in 0.73 seconds, with no Pro reading or token usage and no second request/blind retry. The shared software allowance conservatively moved 4→5 against 10 without claiming provider billing. A model-directory HTTP 200 does not establish inference permission. Awaiting maintainer confirmation of model activation, key model/IP allowlists and matching region; content and successful four-section page acceptance remain open. The 205 papers, old results/private data/ledgers remain; historical-model prose is stale under the active new model rather than presented as Pro output.",
+          "Pro follow-up on 2026-12-09: after the maintainer confirmed access correction, the same1703.01253v6 returned a draft using all39,210 HTML characters/109 blocks/130 frozen units, thinking and no application output-token cap. The draft took457.12 seconds with provider-reported25,946 input/42,613 output tokens. One missing root JSON close and a misplaced conditions container were losslessly normalized, retaining27 narrative claims,3 condition claims and50 facts without rewriting prose, numbers or sources. Only the original unsent review was then continued in the same job with the complete body and14 program diagnostics. It ended after601.17 seconds without a usable response or usage, recorded as provider_connection and failed with1of2 returned phases. The draft was not published and no third call was sent. The shared software allowance is7/10, including the earlier access rejection, without inferring provider charges. Successful four-section content/page acceptance remains open;205 papers, previous results, private records and original ledgers remain, with catalog analysis off.",
+          "Implementation checks this round:1227 offline backend tests and the production frontend build passed. Eight bilingual/theme/desktop/mobile scenarios verified timeout fixtures and actual connection-failure pages, not successful content. Changes are integrated into original hot-reloaded source. The205 papers, old rows, raw draft and first ledger are preserved; SQLite integrity/foreign keys passed. Table/reading hashes stayed identical after browsing and backend restart, with allowance7/10. The optional SSE transport has46 offline cases but no extra live request; the server retains catalog-off and its original transport configuration.",
+          "DeepSeek single-paper acceptance passed on2026-12-09. The user selected deepseek-v4.1-flash-1017 with SSE/900 seconds; catalog analysis remains off. The paid Pro draft was explicitly reused for exactly one additional whole-source review, with no new generation. Both old Pro requests and the earlier access rejection remain unchanged; this cross-model addition is not a success inside the original two-request allowance. Input remains all39,210 HTML characters/109 blocks/130 units of1703.01253v6, thinking enabled and no application output-token parameters. First stream data arrived at3.281 seconds, not a completed reading; the whole request took344.62 seconds with35,747 input/47,372 output tokens and shared allowance7→8/10. The stop response lacked one root close and nested review under analysis. Only those containers were normalized, preserving every word, number, fact and source ID. Zero-model same-job final validation passed30 checks/12 resolved issues/0 unresolved, publishing the four primary sections and conditions with original raw/failure/billing audits retained. Independent development acceptance checked30 bilingual claims,51 facts and110 digit mentions without blocking factual errors; six nonblocking clarity/context notes remain, including u/z terminology disambiguated by the currently cited equations. No prose was manually edited and no human sign-off is implied. All1316 backend tests and the production frontend build passed. Four real desktop/mobile/light/dark scenarios checked both languages, quote expansion, body coverage, reopening and refresh. Table/reading hashes stayed identical after reads and backend restart, with8/10 allowance and all205 papers/old results/private data preserved. This is one successful API review of a stored cross-model draft, not a measured success rate for fresh-paper generation plus one review; ANA-01 remains in progress.",
+          "On2026-12-14 narrative-v1 single-call generation and coherent four-section layout passed1351 offline backend tests with1 skip and the production frontend build.20 Chromium scenarios covered a real legacy cache, new-shape fixtures, both languages/themes, desktop/390px mobile, optional references, progress, format failure and complete-abstract fallback, with0 page errors or analysis writes. No live model call was made; these checks do not establish new-prompt scientific quality. Historical successes, failures and ledgers remain; ANA-01 stays in progress."
         ]
       }
     },

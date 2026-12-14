@@ -293,3 +293,7 @@ References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/
 ## Conference refresh runtime
 
 Date sources are checked every 24 hours by default; refreshing the visible list does not force network access. `DEADLINES_AUTO_REFRESH=false` pauses automatic checks while saved snapshots remain available. Administrators can request a check through `POST /api/v1/deadlines/refresh`, protected by concurrency reservation and a one-minute cooldown. The derived `deadlines-cache.json` lives beside SQLite in the persistent named volume, contains no bookmarks/notes and can be rebuilt from registered sources. No separate cron service or reverse-proxy change is needed.
+
+## Analysis runtime configuration
+
+Production must carry the same server-side analysis environment as the selected source revision. The default is `ANALYSIS_WORKFLOW=narrative`: one whole-material bilingual request with basic format checks. Preserve existing model/key, thinking, streaming, timeout, allowance and enable choices; adding the new workflow does not authorize catalog processing or new paid tests. `ANALYSIS_AUTO_REVIEW` only affects explicit `legacy_review` mode. Update the private environment and recreate the app/backend container when environment values change; a source-only hot reload cannot refresh them. Preserve data volumes and the old failure/billing records. The AI-generated display is not a strict scientific-verification badge. Full configuration and controlled one-paper commands are in [development](development.md#ana-01-model-configuration).

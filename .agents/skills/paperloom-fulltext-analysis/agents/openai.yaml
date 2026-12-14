@@ -1,0 +1,4 @@
+interface:
+  display_name: "PaperLoom 全文技术解读"
+  short_description: "全文优先、单次API生成连贯双语四项解读，基本格式检查与持久缓存"
+  default_prompt: "使用 $paperloom-fulltext-analysis 开发或验收全文优先双语解读。默认采用系统提示词约束的单次narrative流程，四项用连贯自然段呈现，不要求逐论断事实表或第二次审阅。保留深度分析、真实材料范围、可选原文定位与零调用语言缓存。先只读预检，仅在已有授权内调用模型；如实报告离线和真实API验收，保留旧失败与调用账本。"

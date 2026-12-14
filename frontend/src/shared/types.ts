@@ -246,6 +246,7 @@ export interface IngestionConfig {
   date_to?: string;
   page_size: number;
   max_pages: number;
+  max_new_papers?: number | null;
   keywords: string[];
   exclude_keywords: string[];
   research_topics?: string[];
@@ -261,6 +262,7 @@ export interface IngestionStats {
   missing_abstract: number;
   pages: number;
   failed: number;
+  deferred?: number;
 }
 export interface IngestionCheckpoint {
   offset: number;

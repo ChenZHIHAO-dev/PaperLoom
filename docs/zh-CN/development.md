@@ -255,3 +255,55 @@ git log --oneline --decorate -5
 缩减开发库前先关闭定时采集及自动发表核验、等待活动任务完成，并制作一致SQLite恢复备份。预览：`python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`；执行还需`--apply --backup .local/catalog-before.sqlite3`。工具在写锁内核对将删除的书目及来源依赖行与备份一致；同ID但内容已变化的过期备份会被拒绝。备份路径支持URI保留字符。工具保护全部私人关联、保持来源依赖一致，并归档旧可续跑范围。重新开启采集后，目录数量可能再次增长。
 
 运行`python tools/catalog_quality.py --database data/dev.sqlite3 --target 300`，检查完整性、别名、去重幂等、方向／来源覆盖及固定公开书目对照集。这是指定样本的验收，不是全量检索／关联召回率评估。长时CLI容器应关闭镜像的Web健康检查，避免autoheal把它当成失效网页服务重启。
+
+## ANA-01模型配置
+
+在已有私有`.env.local`追加配置，保留管理员和数据库设置，不提交或输出密钥。`ANALYSIS_API_BASE_URL`填写Chat Completions基础地址，程序追加`/chat/completions`；非本机接口要求HTTPS。
+
+```dotenv
+ANALYSIS_ENABLED=false
+ANALYSIS_WORKFLOW=narrative
+ANALYSIS_BILINGUAL=true
+ANALYSIS_API_BASE_URL=https://your-provider.example/v1
+ANALYSIS_MODEL=your-model-name
+ANALYSIS_API_KEY=your-private-key
+ANALYSIS_JSON_MODE=prompt
+ANALYSIS_THINKING=true
+ANALYSIS_STREAM=true
+ANALYSIS_TIMEOUT_SECONDS=900
+ANALYSIS_MAX_CHARS=
+ANALYSIS_MAX_OUTPUT_TOKENS=
+ANALYSIS_DAILY_REQUESTS=30
+```
+
+默认选择`narrative`，即使旧环境仍有`ANALYSIS_AUTO_REVIEW=true`也一样。新的公开流程以一份完整材料、一次请求生成两种语言，由提示词约束内容，后端只做JSON／非空字段等基本检查。旧自动审阅开关仅在显式选择`ANALYSIS_WORKFLOW=legacy_review`后适用；不能通过切回旧模式忽视历史失败的已用调用次数和账本。
+
+```sh
+docker compose -f compose.dev.yaml config --quiet
+docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
+```
+
+仅安装独立Compose时改用`docker-compose`。环境修改需重建后端容器运行环境，源码热更新本身不会刷新环境变量；保留数据卷，单纯提示词或应用源码修改无需重建依赖镜像。`ANALYSIS_ENABLED=false`保持全库分析关闭，确实需要入库后分析及有限批量补齐时再开启；采集与发表核验开关独立。
+
+输入上限留空／0发送全部取得的文字，输出上限留空／0省略`max_tokens`和`max_completion_tokens`。连贯解读要求单份完整输入，显式输入上限若会导致分段，则收费前失败，不静默截文或增加请求。服务商上下文／输出限制和提取边界仍生效；正数输出上限仍作为显式服务商参数。超时接受5～3600秒，900秒是选定的长请求示例。SSE收到完整`stop`和`[DONE]`才保存展示；可见的中途返回仅作私有审计，思考字段丢弃，超时／不完整输出不自动重发。`ANALYSIS_JSON_MODE=prompt`省略接口格式参数，仍保留JSON提示；支持时可用`json_object`。可选`ANALYSIS_PROXY_URL`只用于模型调用，不继承系统代理或自动跟随重定向。
+
+`ANALYSIS_DAILY_REQUESTS`按UTC日累计公私共享实际模型请求，不是每篇额外额度或金额上限。正常一篇连贯解读一次调用，同时包含中英；已开始、失败或不确定中断的请求继续计数。提高日额不会自动重试失败，改日期、提示词或重新打开页面不能抹除旧账本。
+
+## 单篇API运行与费用控制
+
+受控测试保持全库分析关闭，替换实际论文ID与已有授权的共享日上限：
+
+```sh
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP --single-part --allow-abstract --run
+```
+
+首条只读预览不下载、不排队、不调用模型；第二条仅在本轮已授权的真实测试范围内执行，为指定公共论文准备材料并运行对应流程。全文专项验收省略`--allow-abstract`；该选项仅允许正文取得／解析失败后的完整摘要回退。已有同材料成功结果会复用，历史失败请求不静默重发。普通连贯解读没有第二次审阅或自动修正请求。本轮实施不调用真实API，离线样例不代表真实模型内容验收。
+
+运行时规则在`backend/app/analysis/policies/narrative.md`，由`narrative.py`写进实际system消息；生成行为应修改这些文件，模型不会自行读取仓库skill。论文文本继续作为不可信user数据。付费试验前，以离线提供商验证实际提示词和完整材料、单次额度、基本失败处理、无效引用容错、双语缓存与旧结果兼容。
+
+普通GET、刷新、切语言和重开只读且零调用。页面显示四项连贯正文和每项统一折叠的相关原文，旧分段引用保留对应关系。新结果标记AI生成，不标成严格核验通过；原响应／用量私有保存，公开失败使用固定安全错误码，不输出提供商正文或密钥。
+
+## 历史严格审阅维护
+
+原逐论断facts／checks／issues契约、强制生成加审阅流程及显式digest恢复工具，保留给历史任务和`legacy_review`模式，不再是默认连贯解读流程。不能用它们把旧失败响应改称新成功；原请求、原文校正、无人干预失败试验和费用记录保留。合格旧缓存仍可零调用读取。维护细节集中在仓库[分析运行步骤](../../.agents/skills/paperloom-fulltext-analysis/references/runbook.md#legacy-two-phase-maintenance)，维护意见不发送给模型充当系统指令。

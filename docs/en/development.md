@@ -239,7 +239,7 @@ Resolve skills by name from the installed catalog and read `SKILL.md` plus requi
 | UI and interaction | `frontend-design`, `ui-ux-pro-max` | Design baseline, actual screenshots and viewport/theme checks |
 | Source acquisition | `nature-literature-pipeline`, `nature-academic-search` | Official channels, ID/date semantics and limit/failure/version fixtures |
 | Metadata and citations | `nature-ref-verifier` | Field verification, incomplete authors and unknown values |
-| Paper analysis | `nature-paper-card`, `nature-paper-xray` | Material inventory, method/evaluation and evidence locators; required preparation/audit |
+| Paper analysis | `paperloom-fulltext-analysis`, `nature-paper-card`, `nature-paper-xray` | Material inventory, method/evaluation and evidence locators; required preparation/audit |
 | Bilingual/PDF/figures | `nature-reader`, `pdf:pdf` | Source mappings and page/section/figure/layout checks |
 | Browser verification | `playwright`, optional `web-design-guidelines` | Real flows, focus, empty states, responsiveness and recovery |
 | Diagrams and future Zotero | `codegen-diagram`/`drawio-skill`, `zotero:Zotero` | Diagrams match code; connections/sync require real checks |
@@ -255,3 +255,55 @@ Check the affected flow, build/tests, progress and both language documents. Shar
 For a development reduction, disable both collection and automatic publication verification, finish active work and create a consistent SQLite recovery backup first. Preview `python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`; applying additionally requires `--apply --backup .local/catalog-before.sqlite3`. Under a write lock, records and dependent source rows selected for deletion must match the backup; stale snapshots with unchanged IDs but changed content are rejected. Backup paths support URI-reserved characters. All private library references are protected, source dependencies remain consistent, and old resumable scopes are archived. Re-enabling collection can grow the catalog again.
 
 Run `python tools/catalog_quality.py --database data/dev.sqlite3 --target 300` for integrity, aliases, idempotent deduplication, direction/source coverage and the frozen public bibliographic case set. This is acceptance of the named sample, not a global retrieval/association recall estimate. Long CLI containers must disable the image web health check so an autoheal service does not restart them.
+
+## ANA-01 model configuration
+
+Append to the existing private `.env.local`; preserve administrator/database settings and never commit or print the key. `ANALYSIS_API_BASE_URL` is a Chat Completions base URL; the adapter appends `/chat/completions`. Non-loopback endpoints require HTTPS.
+
+```dotenv
+ANALYSIS_ENABLED=false
+ANALYSIS_WORKFLOW=narrative
+ANALYSIS_BILINGUAL=true
+ANALYSIS_API_BASE_URL=https://your-provider.example/v1
+ANALYSIS_MODEL=your-model-name
+ANALYSIS_API_KEY=your-private-key
+ANALYSIS_JSON_MODE=prompt
+ANALYSIS_THINKING=true
+ANALYSIS_STREAM=true
+ANALYSIS_TIMEOUT_SECONDS=900
+ANALYSIS_MAX_CHARS=
+ANALYSIS_MAX_OUTPUT_TOKENS=
+ANALYSIS_DAILY_REQUESTS=30
+```
+
+`narrative` is the default even if an old environment still contains `ANALYSIS_AUTO_REVIEW=true`. The new public workflow produces both languages in one whole-material request, with prompt constraints and basic JSON/nonempty-field checks. The old auto-review flag applies only after explicit selection of `ANALYSIS_WORKFLOW=legacy_review`. Do not switch to legacy mode just to continue old strict failures without considering their preserved attempts and allowance.
+
+```sh
+docker compose -f compose.dev.yaml config --quiet
+docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
+```
+
+Use `docker-compose` instead where standalone Compose is installed. Environment changes require backend recreation; source reload alone does not refresh environment variables. Preserve data volumes; no dependency/image rebuild is required for a prompt or application-source-only change. `ANALYSIS_ENABLED=false` keeps catalog generation off. Enable it only when automatic new-paper analysis and bounded backfill are desired; collection and publication-verification switches remain independent.
+
+Blank/zero input settings send all acquired text; blank/zero output limits omit `max_tokens` and `max_completion_tokens`. The narrative workflow requires a single whole-material input; an explicit finite input cap that would split it fails before charging instead of silently truncating or adding calls. Provider context/output limits and extraction bounds still apply. Positive output caps remain an explicit provider setting. Timeout accepts 5..3600 seconds; 900 seconds is the selected long-request example. SSE waits for complete `stop` and `[DONE]` before saving/publication. Partial visible responses remain private, thinking fields are discarded, and timeout/incomplete output does not auto-repeat the request. `ANALYSIS_JSON_MODE=prompt` omits the endpoint response-format parameter while retaining JSON instructions; use `json_object` where supported. Optional `ANALYSIS_PROXY_URL` applies only to model calls; global proxies and redirects are not inherited.
+
+`ANALYSIS_DAILY_REQUESTS` is a UTC-day allowance shared by actual public/private model requests, not a per-paper or money limit. One normal narrative job uses one request for both language versions. Started/failed/uncertain attempts remain counted. More allowance does not automatically retry a failure, and changing dates, prompt settings or reopening pages must not erase prior ledgers.
+
+## One-paper API run and cost control
+
+Keep catalog analysis off for a controlled test. Substitute actual paper ID and the already authorized shared daily cap:
+
+```sh
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP --single-part --allow-abstract --run
+```
+
+The first command is read-only and never downloads, queues or calls the model. Execute the second only within the current authorized test scope; it prepares the one selected public paper and runs its applicable workflow. Omit `--allow-abstract` for body-only acceptance; the option permits only a complete-abstract fallback after body retrieval/parsing failure. Existing same-material successes are reused, and historical failed attempts are not silently reissued. Normal narrative generation has no second review request or automatic repair request. This implementation round makes no live API call; offline fixtures are not real model acceptance.
+
+The runtime policy is `backend/app/analysis/policies/narrative.md`, loaded by `narrative.py` into the actual system message. Change these files for generation behavior; models do not independently read repository skills. Paper text remains untrusted user data. Verify the outgoing prompt/complete material, single-call budget, basic failure handling, unknown-reference tolerance, bilingual cache projection and legacy-result compatibility with offline providers before a charged trial.
+
+Reading GET, refresh, language changes and reopening remain read-only and call-free. The page shows connected four-section prose and one collapsed related-source area per section, preserving old paragraph-to-source associations. It labels new output AI-generated, not verified. Raw responses/usage stay private; public failures use fixed safe codes, not provider response bodies or credentials.
+
+## Legacy strict-review maintenance
+
+The former per-claim facts/checks/issues contract, mandatory generation-plus-review pipeline and explicit digest-bound recovery tools are retained for historical jobs and `legacy_review` mode. They are not the default narrative workflow and must not be used to reclassify an old failed response as a newly successful one. Original attempts, source corrections, failed unattended trials and charges stay immutable. Existing qualified legacy caches may be read without another call. Maintenance details are isolated in the repository [analysis runbook](../../.agents/skills/paperloom-fulltext-analysis/references/runbook.md#legacy-two-phase-maintenance); do not send its maintenance notes as model instructions.

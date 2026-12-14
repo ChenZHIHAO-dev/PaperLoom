@@ -29,13 +29,13 @@ The paper identity and close button remain fixed at the top while the body scrol
 
 | Area | Use |
 | --- | --- |
-| Technical reading | Inspect motivation, problem evidence, method and validation; check material scope/status first |
+| Technical reading | Inspect motivation, problem evidence, method and validation, with related original passages |
 | Abstract and source | Compare the original abstract/excerpt and open its source; records without an abstract remain bibliographic |
 | My notes | Sign in, edit/save your understanding and refresh to confirm persistence |
 | Original/PDF | Open source material; selected reviewed examples also have version-specific PDF page links |
 | Experiment conditions | Display models, hardware, workloads and metrics only when supported, with source links |
 
-Existing reading content includes curated examples. The PagedAttention card covers selected v1 sections with four locators, rather than a completed analysis of every paper. Imports can be marked awaiting analysis; there is no automatic LLM analysis service yet.
+Existing reading content includes curated examples. The PagedAttention card covers selected v1 sections with four locators, rather than a completed analysis of every paper. Imports can be marked awaiting analysis; the four Technical review fields display background full-text-first analysis with complete-abstract fallback. Curated records remain stored and are not presented as model output.
 
 ## Saving, notes and export
 
@@ -75,6 +75,8 @@ Refresh saved configuration in the header uses the server's stored scope. Start 
 ## Scheduled increments and publication backfill
 
 Administrator: expand Discover → Sources & collection → Scheduled incremental collection. Enable scheduled collection / Disable scheduled collection takes effect immediately on the saved scope, without saving or validating draft edits. Turning it off lets the current batch finish and stops further automatic batches. To change scope or interval, Load saved configuration, edit the shared form, then Save interval and scope below; saving preserves the switch. Run saved configuration now is independent of that switch. The default interval is 360 minutes, editable 15–10080. Schedules use rolling increments and omit manual historical dates. Closing the browser does not stop execution, but the backend container must run. Budget-paused work resumes after about one minute; completed scopes wait for the configured interval and failures retry after about five minutes. Papers, saves, notes and checkpoints remain available when disabled.
+
+New papers per cycle (all sources) is editable in Automation or Scope; both controls share one draft. Use a whole number from 1 to 10000, or leave it blank for no limit. Saving applies it to later jobs without changing either automatic switch. Only genuinely new canonical papers after cross-source identity resolution consume the allowance, shared by every source and one-minute continuations of the same cycle. Duplicates, updates and filters do not consume it. At the limit, wait for the normal collection interval; the next cycle receives a fresh allowance and carries the frozen range and checkpoints forward. An unfinished page is replayed without prematurely advancing the watermark. Candidate page size/page budgets still bound requests separately. There is no additional daily or weekly total cap.
 
 Publication metadata backfill has an independent Automatic publication verification switch, defaulting off on migration and fresh databases. Neither it nor collection controls the other. Enabling it checks existing preprint conference/journal evidence without importing papers. Previously unchecked records are processed when due in batches of at most 25. Unresolved records, review candidates and query failures use the saved whole-day retry interval: seven days by default, editable from 1 to 365. Reliable links normally retain thirty-day checks. Saving days reschedules pending records from their last check without changing either switch, collection scope or evidence. Immediate toggles neither validate nor save drafts; disabling lets the running batch finish and prevents unstarted automatic callbacks.
 
@@ -130,10 +132,24 @@ Saved papers/notes are stored under the server account. Sign out from My after u
 | Situation | Action |
 | --- | --- |
 | Registration is missing/blocked | Registration is closed; ask the maintainer for a configured account |
-| An import has no abstract/analysis | Only obtained material is shown; visit the source. The analysis pipeline remains pending |
+| An import has no abstract/analysis | Only obtained material is shown; visit the source. Missing abstracts retain a material status; interactive excerpt analysis is deferred |
 | Source refresh fails | Inspect state, retain the existing collection and retry later or contact the maintainer |
 | Mobile dock disappears | Scroll upward or return to the top; this is the shared scroll policy |
 | Interests differ across devices | Interests are browser-local; saved papers/notes are account records |
 | Data seems missing after restart | Developers should check the Compose project, data volume and DB path in the development guide |
 
 Continuous acquisition, recommendation and paper analysis follow the [technical plan](technical-plan.md) and progress. A UI entry does not establish completion of the corresponding planned service.
+
+## Automatic technical reading
+
+The existing motivation, problem evidence, method and evaluation sections show one cached API-generated bilingual reading. Each section is continuous prose with natural paragraphs; no numbered claim cards or per-claim separators appear. Related original text is collapsed once per section. Available references open the actual acquired text/page; a missing reference does not itself hide the generated explanation.
+
+Analysis uses complete acquired public HTML/PDF body text first. If retrieval or reliable parsing fails, it uses a complete stored abstract and retains the fallback reason in backend metadata. Missing or excerpt-only abstracts cannot stand in for a complete paper. Model failure does not replace an available body with the abstract. PDF extraction covers text, not guaranteed visual understanding of figures or tables.
+
+Chinese is the default. Change Interface language in My to read the already stored English version; original titles, abstracts and quotations retain their original language. Opening detail, refresh, reopening and language changes only read the cache, never submit model requests. Pending/failed jobs show progress and a safe reason rather than invented results. The reading view omits the material-scope and AI-generation notices and the repeated abstract/source buttons beneath sections. Use the Abstract & sources tab for the abstract; body-source links and related passages remain available. There is no separate select/paste/generate form in this round.
+
+The default narrative workflow calls the model once for both languages, guided by a system instruction about coherent writing, source faithfulness, experimental conditions and format. Basic JSON/required-field checks protect display and storage. The stored AI-generated provenance does not mean strict factual verification. Unknown source IDs are discarded; no per-number or comparison-word gate blocks otherwise displayable prose.
+
+Server settings separately control the model connection, daily actual-call allowance and catalog automation; see [development](development.md#ana-01-model-configuration). A normal new narrative job uses one request. Failed or interrupted requests are retained and not automatically repeated. Streaming and a 900-second wait remain available; blank output limits omit application token caps. Provider limits still apply. Development currently leaves catalog analysis off, and this code revision adds no paid model request.
+
+Existing successful bilingual readings remain available for the same acquired material, including earlier explicitly source-corrected and cross-model reviewed examples. Their original status/history is retained. Legacy failures are not converted into successful narrative results or retried by browsing. The 205-paper authorized development subset, private notes/bookmarks and billing audits remain; historical acceptance details live in [progress](progress.md).

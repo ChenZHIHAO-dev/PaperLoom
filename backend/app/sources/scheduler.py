@@ -142,11 +142,11 @@ def _claim(path, force=False):
     return token, IngestionConfig.model_validate_json(row["config"])
 
 
-def _release(path, token, error=None, continuation=False):
+def _release(path, token, error=None, continuation=False, limited=False):
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM source_schedule WHERE id=1").fetchone()
-        delay = 5 if error else 1 if continuation else row["interval_minutes"]
+        delay = row["interval_minutes"] if limited else 5 if error else 1 if continuation else row["interval_minutes"]
         next_run = (utcnow() + timedelta(minutes=delay)).isoformat() if row["enabled"] else None
         db.execute("""UPDATE source_schedule SET lease_token=NULL,lease_until=NULL,
             next_run_at=?,last_error=? WHERE id=1 AND lease_token=?""", (next_run, error, token))
@@ -159,7 +159,7 @@ def _finish_cycle(app, token, job_id):
     try:
         job = get_job(path, job_id)
         errors = job.get("errors") or []
-        _release(path, token, " ".join(errors)[:500] or None, job["resumable"])
+        _release(path, token, " ".join(errors)[:500] or None, job["resumable"], job["status"] == "limited")
     except Exception:
         _release(path, token, "Collection cycle could not finish; saved collection data is retained.")
 
