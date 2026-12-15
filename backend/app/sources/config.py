@@ -6,7 +6,7 @@ import re
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationInfo, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationInfo, field_validator, model_serializer, model_validator
 
 from .adapters import SOURCES
 from ..topics.catalog import TOPIC_LABELS, categories_for_topics, expand_topic_ids, TOPIC_RULES_VERSION, LEGACY_TOPIC_RULES_VERSION
@@ -23,11 +23,35 @@ class IngestionConfig(BaseModel):
     date_to: date | None = None
     page_size: int = Field(default=50, ge=1, le=100, strict=True)
     max_pages: int = Field(default=3, ge=1, le=20, strict=True)
+    # None is internal legacy mode, not a new public input. Old frozen jobs retain
+    # their original per-source page budget; new forms use one global allowance.
+    max_candidates: int | None = Field(default=150, ge=1, le=2000, strict=True)
     max_new_papers: int | None = Field(default=None, ge=1, le=10000, strict=True)
     keywords: list[str] = Field(default_factory=list, max_length=20)
     exclude_keywords: list[str] = Field(default_factory=list, max_length=20)
     # 保留旧“父方向＋全部子方向”的输入上限；新配置归一化后最多14个公开方向。
     research_topics: list[str] = Field(default_factory=list, max_length=15)
+
+    @model_validator(mode="before")
+    @classmethod
+    def compatible_budget(cls, value, info: ValidationInfo):
+        if isinstance(value, dict):
+            value = dict(value)
+            if "max_candidates" in value:
+                if value["max_candidates"] is None:
+                    raise ValueError("max_candidates must be an integer between 1 and 2000.")
+            elif ((info.context or {}).get("frozen_scope")
+                  or (info.context or {}).get("stored_schedule")
+                  or "page_size" in value or "max_pages" in value):
+                value["max_candidates"] = None
+        return value
+
+    @model_serializer(mode="wrap")
+    def public_config(self, handler):
+        value = handler(self)
+        if self.max_candidates is None:
+            value.pop("max_candidates", None)
+        return value
 
     @field_validator("research_topics")
     @classmethod
@@ -83,6 +107,10 @@ class IngestionConfig(BaseModel):
         else:
             value["topic_rules_version"] = self._rules_version
         if scope:
-            for key in ("sources", "page_size", "max_pages"):
-                value.pop(key)
+            for key in ("sources", "page_size", "max_pages", "max_candidates"):
+                value.pop(key, None)
+        elif self.max_candidates is not None:
+            # These compatibility fields do not control a global-budget job.
+            value.pop("page_size", None)
+            value.pop("max_pages", None)
         return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()

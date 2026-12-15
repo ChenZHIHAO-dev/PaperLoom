@@ -349,20 +349,6 @@ svg {
   margin-left: auto;
 }
 
-.sidebar-account {
-  margin-top: auto;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
-.sidebar-account > button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  text-align: left;
-  width: 100%;
-  padding: 4px 6px;
-}
 .avatar {
   width: 37px;
   height: 37px;
@@ -373,17 +359,6 @@ svg {
   color: var(--accent);
   font-weight: 650;
   flex-shrink: 0;
-}
-.sidebar-account strong {
-  font-size: 0.8125rem;
-  display: block;
-  font-weight: 600;
-}
-.sidebar-account small {
-  font-size: 0.7rem;
-  display: block;
-  color: var(--muted);
-  margin-top: 5px;
 }
 .avatar.tiny {
   width: 30px;
@@ -492,20 +467,6 @@ svg {
 }
 .heading-icon {
   color: var(--muted);
-}
-.collection-badge {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  font-size: 0.75rem;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.collection-badge > span {
-  width: 6px;
-  height: 6px;
-  background: var(--accent);
-  border-radius: 50%;
 }
 .site-footer {
   max-width: 1640px;
@@ -717,9 +678,6 @@ svg {
   .page-heading p {
     font-size: 0.8125rem;
     margin-top: 7px;
-  }
-  .collection-badge {
-    display: none;
   }
   .mobile-nav {
     position: fixed;
@@ -1023,11 +981,6 @@ html:lang(zh-CN) h1 {
 }
 .feature-notice .button {
   width: 100%;
-}
-.pending-label {
-  font-size: 0.75rem;
-  color: var(--muted);
-  font-weight: 400;
 }
 @media (max-width: 760px) {
   .topbar {

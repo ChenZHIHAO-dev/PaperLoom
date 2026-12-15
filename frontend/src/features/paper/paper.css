@@ -68,18 +68,6 @@
   padding: 27px 48px 30px;
   min-height: 300px;
 }
-.scope-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.8;
-  color: var(--muted);
-  margin-bottom: 25px;
-}
-.scope-note svg {
-  margin-top: 2px;
-}
 .reading-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -88,13 +76,6 @@
 .reading-section {
   position: relative;
   padding-top: 2px;
-}
-.reading-number {
-  font-size: 0.7rem;
-  color: var(--accent);
-  font-weight: 650;
-  display: block;
-  margin-bottom: 8px;
 }
 .reading-section h2 {
   font-size: 1rem;
@@ -105,19 +86,6 @@
   line-height: 1.85;
   color: var(--muted);
   margin-top: 10px;
-}
-.source-link {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  color: var(--accent);
-  font-size: 0.8125rem;
-  min-height: 44px;
-  padding: 0;
-  margin-top: 8px;
-}
-.source-link:hover {
-  text-decoration: underline;
 }
 .detail-tags {
   display: flex;
@@ -245,9 +213,6 @@
   .detail-body {
     padding: 23px 24px;
   }
-  .scope-note {
-    font-size: 0.8125rem;
-  }
   .reading-grid {
     grid-template-columns: 1fr;
     gap: 27px;
@@ -268,72 +233,6 @@
   }
   .notes-heading h2 {
     font-size: 1.05rem;
-  }
-}
-
-.reading-source-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-}
-.reading-pending {
-  padding: 35px 20px;
-  text-align: center;
-  background: var(--surface-alt);
-  border-radius: 12px;
-}
-.reading-pending > svg {
-  color: var(--muted);
-  margin-bottom: 15px;
-}
-.reading-pending h2 {
-  font-size: 1rem;
-}
-.reading-pending p {
-  font-size: 1rem;
-  line-height: 1.8;
-  color: var(--muted);
-  max-width: 580px;
-  margin: 12px auto 20px;
-}
-.experiment-conditions {
-  border-top: 1px solid var(--line);
-  padding-top: 24px;
-  margin-top: 28px;
-}
-.experiment-conditions h2 {
-  font-size: 1rem;
-  margin-bottom: 15px;
-}
-.experiment-conditions dl {
-  margin: 0;
-}
-.experiment-conditions dl > div {
-  display: grid;
-  grid-template-columns: 100px 1fr;
-  gap: 15px;
-  border-bottom: 1px solid var(--line);
-  padding: 12px 0;
-  font-size: 0.875rem;
-  line-height: 1.9;
-}
-.experiment-conditions dt {
-  color: var(--muted);
-}
-.experiment-conditions dd {
-  margin: 0;
-}
-.experiment-conditions .text-link {
-  margin-top: 12px;
-  font-size: 0.8125rem;
-}
-@media (max-width: 760px) {
-  .experiment-conditions dl > div {
-    grid-template-columns: 75px 1fr;
-    gap: 10px;
-  }
-  .experiment-conditions dd {
-    overflow-wrap: anywhere;
   }
 }
 
@@ -410,14 +309,6 @@
 .reading-section p {
   color: var(--text);
   line-height: 1.9;
-}
-.reading-number {
-  display: none;
-}
-.scope-note {
-  border-left: 3px solid var(--line);
-  padding-left: 12px;
-  line-height: 1.8;
 }
 .detail-authors {
   overflow-wrap: anywhere;

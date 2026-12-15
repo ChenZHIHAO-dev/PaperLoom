@@ -7,10 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.analysis import automatic, evidence, materials, provider, runtime, service, streaming
+from app.analysis import automatic, materials, provider, service, streaming
 from app.settings import Settings, get_settings
 from test_analysis_automatic import PAPER_ID, app, settings, offline, rows
-from test_analysis_api_pipeline import api_app, config, dump, public_material, rich_content, reviewed_content, assert_full_source
 
 
 PRIVATE_THOUGHT = "PRIVATE-STREAM-REASONING-NEVER-PERSIST"
@@ -187,38 +186,29 @@ def test_deadline_and_socket_timeout_keep_only_safe_partial_content(timeout):
 
 
 @pytest.mark.parametrize("limit", [None, 512])
-@pytest.mark.parametrize("phase", ["generate", "review"])
-def test_stream_flag_changes_only_transport_and_preserves_sources_fact_order_and_thinking(transport, monkeypatch, limit, phase):
-    monkeypatch.setenv("ANALYSIS_THINKING", "true")
-    monkeypatch.setenv("ANALYSIS_JSON_MODE", "prompt")
-    part = runtime.prepare_part(evidence.prepare_parts(public_material())[0])
-    draft = rich_content(runtime.request(part, "generate"))
-    wire = runtime.request(part, phase, draft=draft if phase == "review" else None, diagnostics=[])
-    settings = replace(transport.settings, analysis_max_output_tokens=limit, analysis_timeout_seconds=1800)
+def test_stream_flag_changes_only_transport_and_preserves_private_material_and_thinking(transport, monkeypatch, limit):
+    wire = transport.material
+    settings = replace(transport.settings, analysis_max_output_tokens=limit,
+                       analysis_timeout_seconds=1800, analysis_thinking=True, analysis_json_mode="prompt")
     transport.responses.extend([ByteResponse(stream_bytes('{"fixture":true}')),
                                 ByteResponse(json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": '{"fixture":true}'}}]}).encode(), content_type="application/json")])
     provider.generate(settings, wire, "zh")
     provider.generate(replace(settings, analysis_stream=False), wire, "zh")
-    stream, legacy = transport.requests
+    stream, plain = transport.requests
     assert stream["payload"]["stream"] is True and stream["payload"]["stream_options"] == {"include_usage": True}
-    assert legacy["payload"]["stream"] is False and "stream_options" not in legacy["payload"]
+    assert plain["payload"]["stream"] is False and "stream_options" not in plain["payload"]
     comparable = deepcopy(stream["payload"])
     comparable.pop("stream_options")
     comparable["stream"] = False
-    assert comparable == legacy["payload"]
+    assert comparable == plain["payload"]
     assert comparable["chat_template_kwargs"] == {"thinking": True}
     assert "response_format" not in comparable
     assert ("max_completion_tokens" in comparable) == (limit is not None) and "max_tokens" not in comparable
     if limit is not None: assert comparable["max_completion_tokens"] == limit
-    assert stream["timeout"] <= 60 and stream["timeout"] > 0
-    assert "text/event-stream" in next(value for name, value in stream["headers"].items() if name.lower() == "accept")
+    assert 0 < stream["timeout"] <= 60
     sent = json.loads(stream["payload"]["messages"][1]["content"])
-    assert list(sent)[-1] == "source_units"
-    if phase == "review": assert list(sent)[:3] == ["draft", "program_diagnostics", "diagnostic_targets"]
-    assert_full_source(public_material(), sent)
-    system = comparable["messages"][0]["content"]
-    assert system.index('"facts":') < system.index('"text_zh":')
-    assert "stream" not in provider.profile()
+    assert sent == wire
+    assert "stream" not in provider.profile(settings)
     assert automatic.policy_for(settings, "zh") == automatic.policy_for(replace(settings, analysis_stream=False), "zh")
 
 
@@ -252,57 +242,3 @@ def test_provider_never_retries_a_broken_stream_and_keeps_partial_audit_private(
     assert caught.value.code == code and len(transport.requests) == 1
     assert PRIVATE_THOUGHT not in json.dumps(getattr(caught.value, "raw_response", {}))
     assert PRIVATE_ERROR not in json.dumps(getattr(caught.value, "raw_response", {}))
-
-
-@pytest.mark.parametrize("failure", [None, "missing_done", "timeout", "initial_missing_done", "initial_timeout"])
-def test_real_offline_pipeline_has_only_two_phases_and_get_restart_or_locale_never_add_http(api_app, monkeypatch, transport, failure):
-    api_app.state.settings = replace(config(api_app), analysis_stream=True, analysis_timeout_seconds=1800)
-    monkeypatch.setattr(service, "generate", provider.generate)
-
-    def model_response(payload):
-        request = json.loads(payload["messages"][1]["content"])
-        phase = request["analysis_phase"]
-        content = rich_content(request) if phase == "generate" else reviewed_content(request)
-        text = json.dumps(content, ensure_ascii=False)
-        failed_phase = "generate" if failure and failure.startswith("initial_") else "review"
-        kind = failure.removeprefix("initial_") if failure else None
-        if phase == failed_phase and kind == "timeout":
-            return ByteResponse(b"", chunks=[event(delta(text[:40], reasoning=True))], fail_read=2)
-        return ByteResponse(stream_bytes(text, done=not (phase == failed_phase and kind == "missing_done"),
-                                         usage={"prompt_tokens": 100, "completion_tokens": 50}))
-
-    transport.responses.extend([model_response, model_response])
-    automatic.process_batch(config(api_app))
-    path = config(api_app).database_path
-    expected_phases = ["generate"] if failure and failure.startswith("initial_") else ["generate", "review"]
-    assert len(transport.requests) == len(expected_phases)
-    assert [json.loads(request["payload"]["messages"][1]["content"])["analysis_phase"] for request in transport.requests] == expected_phases
-    assert len(rows(path)) == 1 and len(rows(path, "paper_analysis_attempts")) == len(expected_phases)
-    assert len(rows(path, "analysis_call_reservations")) == len(expected_phases)
-    assert rows(path)[0]["status"] == ("completed" if failure is None else "failed")
-    assert PRIVATE_THOUGHT not in dump(path)
-    for language in ("zh", "en", "zh"):
-        result = automatic.reading_status(config(api_app), PAPER_ID, language)
-        assert result["analysis"]["id"] == rows(path)[0]["id"]
-        assert bool(result["analysis"]["result"]) is (failure is None)
-        assert PRIVATE_THOUGHT not in json.dumps(result)
-    automatic.initialize(path)
-    monkeypatch.setattr(service, "stamp", lambda: "2099-10-10T00:00:00+00:00")
-    before = dump(path)
-    assert automatic.process_batch(config(api_app)) == []
-    assert automatic.process_batch(replace(config(api_app), analysis_stream=False)) == []
-    assert len(transport.requests) == len(expected_phases) and dump(path) == before
-
-
-@pytest.mark.parametrize("stream_value,expected", [(None, False), ("false", False), ("true", True)])
-@pytest.mark.parametrize("timeout,expected_timeout", [(None, 45), ("1800", 1800), ("9999", 3600), ("1", 5)])
-def test_environment_stream_defaults_and_timeout_bounds(monkeypatch, stream_value, expected, timeout, expected_timeout):
-    import app.settings as module
-    monkeypatch.setattr(module, "load_dotenv", lambda *args, **kwargs: None)
-    monkeypatch.setenv("ADMIN_PASSWORD", "fixture-stream-settings-password")
-    if stream_value is None: monkeypatch.delenv("ANALYSIS_STREAM", raising=False)
-    else: monkeypatch.setenv("ANALYSIS_STREAM", stream_value)
-    if timeout is None: monkeypatch.delenv("ANALYSIS_TIMEOUT_SECONDS", raising=False)
-    else: monkeypatch.setenv("ANALYSIS_TIMEOUT_SECONDS", timeout)
-    settings = get_settings()
-    assert settings.analysis_stream is expected and settings.analysis_timeout_seconds == expected_timeout

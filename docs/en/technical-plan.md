@@ -109,7 +109,7 @@ Each section is planned and written as a connected explanation with natural para
 1. Freeze paper version, source hash, complete acquired text and actual HTML/PDF locators. Fall back only to an acquired complete abstract when body acquisition fails.
 2. Send one request using the versioned narrative system policy and all material as user data. Generate Chinese and equivalent English together; keep thinking and streaming options.
 3. Parse a complete JSON response and require all four bilingual prose fields. Resolve optional known source IDs to exact source text, dropping invalid references without dropping otherwise usable prose.
-4. Save the original response, safe diagnostics, usage and public result. No `facts` contract, automatic numerical/semantic gate, minimum length or mandatory second review applies to the narrative workflow.
+4. Save the original response, safe diagnostics, usage and owner-visible bilingual result. No `facts` contract, automatic numerical/semantic gate, minimum length or mandatory second review applies to the narrative workflow.
 5. Project cached Chinese/English without new requests. Preserve successful legacy readings, old failures, private records and actual model-call ledgers.
 
 ### Analysis evaluation
@@ -122,7 +122,7 @@ Check coherent prose, useful method/evaluation detail, both language projections
 | --- | --- | --- | --- |
 | DATA-01 | Sources, identity/version handling, persistent increments | Coverage and missing-field/job states | Resumable, traceable acquisition preserving user records |
 | REC-01 | Independent recommendation service behind the existing feed | Interests, feedback, reasons and history | Reproducible strategy comparisons, fallback and revisit |
-| ANA-01 | Analysis/provider service, source blocks, validation/cache | Scope, progress, structured reading and locators | One real provider plus reviewed examples |
+| ANA-01 | Personal analysis/provider service, source blocks and format/cache | Owner settings/tasks, progress, narrative reading and locators | Single-call bilingual persistence, isolated accounts and sampled real-provider quality |
 
 The round-one analysis API is implemented as documented in architecture; feedback APIs remain proposed contracts. Agree on fields, states, errors and anonymous examples before implementation; retain existing feed, paper and source consumers. Rendering stays independent of the ranking model.
 
@@ -130,6 +130,10 @@ Once DATA-01 has a minimal contract, REC-01 and ANA-01 can progress in parallel.
 
 ## ANA-01 runtime and migration boundary
 
-The default selector is `ANALYSIS_WORKFLOW=narrative`; explicit `legacy_review` keeps the old strict implementation and maintenance tools. An old AUTO_REVIEW=true does not turn a new narrative task into two requests. `narrative.py` hashes the actual `policies/narrative.md` system policy into cache identity. The returned contract has sections.problem/evidence/method/validation, each with text_zh/text_en and optional source_ids.
+`narrative-v1` is the single current generation path. `narrative.py` loads the actual `policies/narrative.md` system policy and hashes it into cache identity. The contract is `sections.problem/evidence/method/validation`, each with `text_zh`, `text_en` and optional `source_ids`. One request receives all acquired body text; only body acquisition/parsing failure permits complete-abstract fallback. Basic JSON/nonempty checks guide publication without claiming exhaustive factual judgment.
 
-Current acceptance is coherent bilingual reading with useful method/evaluation content and truthful material scope, not exhaustive programmatic factual judgment. Preserve existing same-material successful caches and original failure/charge records; changing the strategy cannot silently retry old failed work. Get/read/locale projection must stay charge-free. Operator setup is maintained in [development](development.md#ana-01-model-configuration); concrete storage/status contracts are in [architecture](architecture.md#ana-01-background-analysis-and-public-reading). The separately interactive analysis panel and broad real-paper quality evaluation remain extensions.
+My manages each owner's database-only API profile, allowance, independent automation, signed task actions and token statistics. Saved configuration applies immediately without environment changes; all new accounts start without a connection/key. Advanced output-parameter and model-proxy options are personal, and no system proxy is inherited. A preview binds configuration/task/material revisions and expires in ten minutes. Confirmed manual work survives allowance/switch edits; provider/material changes require a fresh authorized preview.
+
+Ownership filters apply before lookup, dispatch, cache reuse and accounting. Regeneration retains prior success until a new success exists. Reads and locale projection stay free of model calls and writes; failures are not silently retried. Existing successes, failures, private records and charges remain readable as data, without the retired strict executor or repair commands.
+
+Old deployment model variables can be frozen into personal profiles only through the explicit one-time upgrade tool; it preserves personal overrides and closed switches and creates no task or network call. Fresh deployments use the UI directly. Setup/upgrade procedures are in [development](development.md#ana-01-model-configuration) and [deployment](deployment.md#analysis-runtime-configuration); storage/status contracts are in [architecture](architecture.md#ana-01-background-analysis-and-public-reading). A separate paste-material reading panel and broader live-paper quality sampling remain extensions.

@@ -41,8 +41,10 @@ def prune_abstract_scope(path, *, backup_path=None, apply=False):
         if db.execute('SELECT running_until FROM publication_enrichment_state').fetchone()[0] > time.time():
             raise ValueError('Finish active publication verification first.')
         tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
-        for table in ('analysis_jobs', 'paper_analysis_jobs'):
-            if table in tables and db.execute("SELECT 1 FROM " + table + " WHERE status IN ('queued','running') LIMIT 1").fetchone():
+        if 'analysis_user_config' in tables and db.execute("SELECT 1 FROM analysis_user_config WHERE json_extract(data,'$.enabled')=1 LIMIT 1").fetchone():
+            raise ValueError('Disable personal automatic analysis before pruning.')
+        for table in ('analysis_jobs', 'paper_analysis_jobs', 'analysis_managed_tasks'):
+            if table in tables and db.execute("SELECT 1 FROM " + table + " WHERE status IN ('queued','running','preparing','budget_wait') LIMIT 1").fetchone():
                 raise ValueError('Finish or disable pending analysis before pruning.')
         db.execute('CREATE TEMP TABLE removed_papers(id TEXT PRIMARY KEY)')
         db.executemany('INSERT INTO removed_papers VALUES(?)', [(value,) for value in removed])

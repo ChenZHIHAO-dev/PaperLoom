@@ -6,9 +6,7 @@ live-provider quality. Polling and held callbacks have explicit time bounds.
 
 import json
 import sqlite3
-import threading
 import time
-from concurrent.futures import Future
 from contextlib import closing
 from copy import deepcopy
 from dataclasses import replace
@@ -48,7 +46,7 @@ def settings(tmp_path):
     return Settings(tmp_path / "analysis.sqlite3", "fixture-analysis-admin", PASSWORD,
                     analysis_enabled=True, analysis_api_base_url="https://model.fixture.invalid/v1",
                     analysis_api_key="fixture-secret-api-key-never-send-to-client", analysis_model="fixture-model",
-                    analysis_bilingual=False, analysis_max_chars=24000, analysis_max_output_tokens=2500)
+                    analysis_max_chars=24000, analysis_max_output_tokens=2500)
 
 
 def install_paper(path, **changes):
@@ -110,274 +108,32 @@ def wait_job(client, identifier):
     raise AssertionError("Offline analysis job did not finish")
 
 
-def start(client, *, identifier=PAPER_ID, **body):
-    response = client.post("/api/v1/analysis/papers/" + identifier,
-                           json={"language": "zh", "material_scope": "abstract", **body})
-    assert response.status_code == 202, response.text
-    return response.json()
+def start(client, *, identifier=PAPER_ID, run=True, **body):
+    """Seed a native private job; public task creation now belongs to management."""
+    import uuid
+    settings = client.app.state.settings
+    now, job_id = service.stamp(), uuid.uuid4().hex
+    with connect(settings.database_path) as db:
+        user_id = db.execute("SELECT id FROM users WHERE username=?", (settings.admin_username,)).fetchone()[0]
+        paper = json.loads(db.execute("SELECT data FROM papers WHERE id=?", (identifier,)).fetchone()[0])
+    material = service.material_for(paper, body.get("material_scope", "abstract"), body.get("excerpt"))
+    language = body.get("language", "zh")
+    data = {"language": language, "material_scope": material["scope"],
+            "material_is_excerpt": material["abstract_is_excerpt"], "paper_version": material["paper_version"],
+            "source_hash": material["source_hash"]}
+    effective = replace(settings, analysis_owner_id=user_id)
+    with connect(settings.database_path) as db:
+        db.execute("INSERT INTO analysis_jobs VALUES(?,?,?,?,?,?,?,?,?,?)", (job_id, user_id, identifier,
+                   "private-fixture:" + job_id, "queued", json.dumps(data), now, now, None, None))
+        assert service.reserve_call(db, effective, "private", job_id)
+    if run:
+        service.run(effective, job_id, material, language)
+    return {"job": service.read_job(settings.database_path, user_id, job_id)}
 
 
 def count_jobs(path):
     with connect(path) as db:
         return db.execute("SELECT COUNT(*) FROM analysis_jobs").fetchone()[0]
-
-
-def test_reads_never_generate_and_analysis_contract_requires_sign_in(settings):
-    with TestClient(create_app(settings)) as value:
-        install_paper(settings.database_path)
-        assert value.get("/api/v1/papers/" + PAPER_ID).status_code == 200
-        assert value.get("/api/v1/feed").status_code == 200
-        assert value.get("/api/v1/analysis/papers/" + PAPER_ID).status_code == 401
-        assert value.post("/api/v1/analysis/papers/" + PAPER_ID, json={}).status_code == 401
-        assert value.get("/api/v1/analysis/jobs/nonexistent").status_code == 401
-        login(value)
-        state = value.get("/api/v1/analysis/papers/" + PAPER_ID).json()
-        assert state["enabled"] and state["configured"] and state["can_generate"]
-        assert state["latest"] is None and state["limits"]["daily_requests"] == 20
-        assert value.get("/api/v1/analysis/papers/missing").status_code == 404
-        assert count_jobs(settings.database_path) == 0
-
-
-@pytest.mark.parametrize("change", [
-    {"analysis_enabled": False}, {"analysis_api_key": ""}, {"analysis_model": ""},
-    {"analysis_api_base_url": ""}, {"analysis_api_base_url": "https://user:private@model.fixture.invalid/v1"},
-])
-def test_unavailable_model_is_visible_and_never_reserves_a_request(settings, change):
-    configured = replace(settings, **change)
-    with TestClient(create_app(configured)) as value:
-        install_paper(settings.database_path)
-        login(value)
-        state = value.get("/api/v1/analysis/papers/" + PAPER_ID).json()
-        assert not state["can_generate"]
-        assert value.post("/api/v1/analysis/papers/" + PAPER_ID, json={}).status_code == 503
-        assert count_jobs(settings.database_path) == 0
-
-
-@pytest.mark.parametrize("body", [
-    {"language": "fr"}, {"material_scope": "fulltext"}, {"material_scope": "excerpt"},
-    {"material_scope": "excerpt", "excerpt": "   "}, {"excerpt": "Not allowed with abstract scope"},
-    {"retry": "true"}, {"api_key": "client-must-not-control-provider"},
-])
-def test_invalid_generation_requests_do_not_consume_the_budget(client, settings, body):
-    assert client.post("/api/v1/analysis/papers/" + PAPER_ID, json=body).status_code == 422
-    assert count_jobs(settings.database_path) == 0
-
-
-def test_empty_and_oversized_material_fail_before_provider_or_budget(client, settings):
-    install_paper(settings.database_path, abstract="")
-    assert client.post("/api/v1/analysis/papers/" + PAPER_ID, json={}).status_code == 422
-    client.app.state.settings = replace(settings, analysis_max_chars=1000)
-    assert client.post("/api/v1/analysis/papers/" + PAPER_ID,
-                       json={"material_scope": "excerpt", "excerpt": "x" * 1001}).status_code == 422
-    assert count_jobs(settings.database_path) == 0
-
-
-def test_completed_result_preserves_unknowns_and_does_not_transmit_or_modify_notes(client, settings, monkeypatch):
-    calls = complete_provider(monkeypatch)
-    private = "Private fixture experiment plan; never transmit this note."
-    assert client.patch("/api/v1/library/" + PAPER_ID + "/note", json={"note": private}).status_code == 200
-    with connect(settings.database_path) as db:
-        original = db.execute("SELECT data FROM papers WHERE id=?", (PAPER_ID,)).fetchone()[0]
-    response = start(client)
-    job = wait_job(client, response["job"]["id"])
-    assert job["status"] == "completed" and not job["stale"]
-    assert len(calls) == 1 and calls[0]["language"] == "zh"
-    sent = json.dumps(calls[0]["material"])
-    assert private not in sent and settings.analysis_api_key not in sent
-    assert "note" not in calls[0]["material"]
-    assert calls[0]["material"]["blocks"][0]["text"] == ABSTRACT
-    assert calls[0]["material"]["scope"] == "abstract"
-    result = job["result"]
-    assert result["validation"] == "structure_and_quotes_checked"
-    assert result["sections"]["method"]["evidence"][0]["quote"] == ABSTRACT
-    assert result["conditions"]["hardware"] == {"status": "not_reported", "text": "", "evidence": []}
-    assert result["usage"] == {"input_tokens": 40, "output_tokens": 12}
-    public = client.get("/api/v1/papers/" + PAPER_ID).json()
-    assert public["note"] == private and public["abstract"] == ABSTRACT
-    with connect(settings.database_path) as db:
-        assert db.execute("SELECT data FROM papers WHERE id=?", (PAPER_ID,)).fetchone()[0] == original
-
-
-class HeldExecutor:
-    def __init__(self):
-        self.queued = []
-    def submit(self, function, *args, **kwargs):
-        future = Future()
-        self.queued.append((function, args, kwargs, future))
-        return future
-    def run_next(self):
-        function, args, kwargs, future = self.queued.pop(0)
-        future.set_result(function(*args, **kwargs))
-
-
-def test_queued_and_completed_duplicate_posts_reuse_one_reserved_job(client, settings, monkeypatch):
-    calls = complete_provider(monkeypatch)
-    original, held = client.app.state.analysis_executor, HeldExecutor()
-    assert original is not client.app.state.source_executor
-    client.app.state.analysis_executor = held
-    try:
-        first = start(client)
-        assert first["job"]["status"] == "queued" and not first["cached"]
-        duplicate = start(client)
-        assert duplicate["cached"] and duplicate["job"]["id"] == first["job"]["id"]
-        assert len(held.queued) == 1 and calls == []
-        held.run_next()
-        assert wait_job(client, first["job"]["id"])["status"] == "completed"
-        completed = start(client, retry=True)
-        assert completed["cached"] and completed["job"]["id"] == first["job"]["id"]
-        assert len(calls) == count_jobs(settings.database_path) == 1
-    finally:
-        client.app.state.analysis_executor = original
-
-
-def test_running_alias_request_reuses_canonical_job(client, settings, monkeypatch):
-    entered, release, calls = threading.Event(), threading.Event(), []
-    def generate(config, material, language):
-        calls.append(material)
-        entered.set()
-        assert release.wait(5), "Fixture provider was not released"
-        return valid_response(material)
-    monkeypatch.setattr(service, "generate", generate)
-    with connect(settings.database_path) as db:
-        alias = {**install_paper(settings.database_path), "id": "fixture-analysis-alias"}
-        db.execute("INSERT INTO paper_aliases VALUES(?,?,?,?,?)",
-                   (alias["id"], PAPER_ID, json.dumps(alias), "fixture_alias", "2026-12-01T00:00:00+00:00"))
-    try:
-        first = start(client)
-        assert entered.wait(2)
-        duplicate = start(client, identifier="fixture-analysis-alias")
-        assert duplicate["cached"] and duplicate["job"]["id"] == first["job"]["id"]
-        assert duplicate["job"]["paper_id"] == PAPER_ID and len(calls) == 1
-    finally:
-        release.set()
-    assert wait_job(client, first["job"]["id"])["status"] == "completed"
-
-
-def test_private_excerpts_jobs_and_caches_are_scoped_to_the_owner(client, settings, monkeypatch):
-    calls = complete_provider(monkeypatch)
-    private = "Private supplied excerpt describing the fixture method."
-    first = start(client, material_scope="excerpt", excerpt=private)
-    owner = wait_job(client, first["job"]["id"])
-    assert owner["result"]["material_blocks"][0]["text"] == private
-    add_user(settings.database_path, "fixture-second-admin")
-    login(client, "fixture-second-admin")
-    response = client.get("/api/v1/analysis/jobs/" + owner["id"])
-    assert response.status_code == 404 and private not in response.text
-    state = client.get("/api/v1/analysis/papers/" + PAPER_ID).json()
-    assert state["latest"] is None and private not in json.dumps(state)
-    second = start(client, material_scope="excerpt", excerpt=private)
-    assert second["job"]["id"] != owner["id"] and not second["cached"]
-    assert wait_job(client, second["job"]["id"])["status"] == "completed"
-    add_user(settings.database_path, "fixture-reader", "member")
-    login(client, "fixture-reader")
-    assert not client.get("/api/v1/analysis/papers/" + PAPER_ID).json()["can_generate"]
-    assert client.post("/api/v1/analysis/papers/" + PAPER_ID, json={}).status_code == 403
-    assert client.get("/api/v1/analysis/jobs/" + owner["id"]).status_code == 404
-    assert len(calls) == 2
-
-
-@pytest.mark.parametrize("violation", ["quote", "block", "number", "number_fragment", "unknown_text", "missing_field", "not_json"])
-def test_unverifiable_structured_output_rejects_the_whole_result(client, settings, monkeypatch, violation):
-    if violation == "number_fragment":
-        install_paper(settings.database_path, abstract="The fixture method uses 20 GPU workers.")
-    def generate(config, material, language):
-        output = valid_response(material)
-        item = output["content"]["sections"]["method"]
-        if violation == "quote":
-            item["evidence"][0]["quote"] = "This exact quotation is fabricated."
-        elif violation == "block":
-            item["evidence"][0]["block_id"] = "abstract-nonexistent"
-        elif violation in {"number", "number_fragment"}:
-            item["text"] = "The method uses 2 workers." if violation == "number_fragment" else "The method uses 99 workers."
-        elif violation == "unknown_text":
-            item["status"] = "not_reported"
-        elif violation == "missing_field":
-            del output["content"]["sections"]["problem"]
-        else:
-            output["content"] = "This is not a parsed JSON object"
-        return output
-    monkeypatch.setattr(service, "generate", generate)
-    job = wait_job(client, start(client)["job"]["id"])
-    assert job["status"] == "failed" and job["result"] is None
-    assert job["error_code"] == "invalid_model_output"
-    assert client.get("/api/v1/papers/" + PAPER_ID).status_code == 200
-
-
-def test_failed_job_requires_explicit_retry_and_failed_reservations_count_globally(settings, monkeypatch):
-    calls = []
-    def generate(config, material, language):
-        calls.append(language)
-        if len(calls) == 1:
-            raise RuntimeError("Private provider body " + config.analysis_api_key)
-        return valid_response(material)
-    monkeypatch.setattr(service, "generate", generate)
-    limited = replace(settings, analysis_daily_requests=2)
-    with TestClient(create_app(limited)) as value:
-        install_paper(settings.database_path)
-        login(value)
-        failed = wait_job(value, start(value)["job"]["id"])
-        assert failed["status"] == "failed" and limited.analysis_api_key not in json.dumps(failed)
-        duplicate = start(value)
-        assert duplicate["cached"] and duplicate["job"]["id"] == failed["id"] and len(calls) == 1
-        retried = start(value, retry=True)
-        assert not retried["cached"] and retried["job"]["id"] != failed["id"]
-        assert wait_job(value, retried["job"]["id"])["status"] == "completed"
-        add_user(settings.database_path, "fixture-budget-admin")
-        login(value, "fixture-budget-admin")
-        assert value.post("/api/v1/analysis/papers/" + PAPER_ID, json={"language": "en"}).status_code == 429
-        assert count_jobs(settings.database_path) == len(calls) == 2
-
-
-@pytest.mark.parametrize("code", ["provider_auth", "provider_rate_limited", "provider_connection", "provider_redirect"])
-def test_provider_failure_is_sanitized_and_never_automatically_retried(client, monkeypatch, code):
-    calls = []
-    def generate(config, material, language):
-        calls.append(language)
-        raise provider.ProviderError(code)
-    monkeypatch.setattr(service, "generate", generate)
-    job = wait_job(client, start(client)["job"]["id"])
-    assert job["status"] == "failed" and job["error_code"] == code and job["result"] is None
-    assert job["error"] and len(calls) == 1
-
-
-@pytest.mark.parametrize("change", [{"abstract": ABSTRACT + " Additional fixture evidence."},
-                                   {"source_version": PAPER_ID + "v2"}, {"abstract": ""}])
-def test_changed_or_removed_material_marks_previous_results_stale(client, settings, monkeypatch, change):
-    complete_provider(monkeypatch)
-    first = wait_job(client, start(client)["job"]["id"])
-    install_paper(settings.database_path, **change)
-    state = client.get("/api/v1/analysis/papers/" + PAPER_ID).json()
-    assert state["latest"]["id"] == first["id"] and state["latest"]["stale"]
-    assert client.get("/api/v1/analysis/jobs/" + first["id"]).json()["stale"]
-    if change.get("abstract") != "":
-        newer = start(client)
-        assert newer["job"]["id"] != first["id"] and not newer["cached"]
-        assert wait_job(client, newer["job"]["id"])["status"] == "completed"
-
-
-def test_language_and_model_policy_changes_have_distinct_cache_keys(client, settings, monkeypatch):
-    calls = complete_provider(monkeypatch)
-    jobs = [wait_job(client, start(client)["job"]["id"])]
-    jobs.append(wait_job(client, start(client, language="en")["job"]["id"]))
-    for changes in ({"analysis_model": "fixture-new-model"}, {"analysis_max_output_tokens": 2501},
-                    {"analysis_api_base_url": "https://other-model.fixture.invalid/v1"}):
-        client.app.state.settings = replace(client.app.state.settings, **changes)
-        jobs.append(wait_job(client, start(client)["job"]["id"]))
-    monkeypatch.setattr(service, "PROMPT_VERSION", "fixture-new-prompt-version")
-    jobs.append(wait_job(client, start(client)["job"]["id"]))
-    assert len({job["id"] for job in jobs}) == len(calls) == 6
-    assert all(job["status"] == "completed" for job in jobs)
-
-
-def test_previous_completed_result_survives_a_later_failed_analysis(client, settings, monkeypatch):
-    complete_provider(monkeypatch)
-    first = wait_job(client, start(client)["job"]["id"])
-    install_paper(settings.database_path, abstract=ABSTRACT + " Changed source fixture.")
-    monkeypatch.setattr(service, "generate", lambda *args: (_ for _ in ()).throw(provider.ProviderError("provider_connection")))
-    failed = wait_job(client, start(client)["job"]["id"])
-    assert failed["status"] == "failed"
-    old = client.get("/api/v1/analysis/jobs/" + first["id"]).json()
-    assert old["status"] == "completed" and old["result"] == first["result"]
 
 
 def test_restart_interrupts_unfinished_attempts_without_calling_or_refunding_provider(settings, monkeypatch):
@@ -386,24 +142,20 @@ def test_restart_interrupts_unfinished_attempts_without_calling_or_refunding_pro
     with TestClient(create_app(limited)) as value:
         install_paper(settings.database_path)
         login(value)
-        completed = wait_job(value, start(value)["job"]["id"])
-        original, held = value.app.state.analysis_executor, HeldExecutor()
-        value.app.state.analysis_executor = held
-        try:
-            queued = start(value, language="en")["job"]
-            running = start(value, material_scope="excerpt", excerpt="Private restart fixture excerpt.")["job"]
-            with connect(settings.database_path) as db:
-                db.execute("UPDATE analysis_jobs SET status='running' WHERE id=?", (running["id"],))
-        finally:
-            value.app.state.analysis_executor = original
+        completed = start(value)["job"]
+        queued = start(value, language="en", run=False)["job"]
+        running = start(value, material_scope="excerpt", excerpt="Private restart fixture excerpt.", run=False)["job"]
+        with connect(settings.database_path) as db:
+            db.execute("UPDATE analysis_jobs SET status='running' WHERE id=?", (running["id"],))
+            before_ledger = [dict(row) for row in db.execute("SELECT * FROM analysis_call_reservations")]
     with TestClient(create_app(limited)) as restarted:
         login(restarted)
         for identifier in (queued["id"], running["id"]):
             job = restarted.get("/api/v1/analysis/jobs/" + identifier).json()
             assert job["status"] == "interrupted" and job["error_code"] == "interrupted"
         assert restarted.get("/api/v1/analysis/jobs/" + completed["id"]).json()["result"] == completed["result"]
-        assert restarted.post("/api/v1/analysis/papers/" + PAPER_ID,
-                              json={"language": "en", "retry": True}).status_code == 429
+        with connect(settings.database_path) as db:
+            assert len(db.execute("SELECT * FROM analysis_call_reservations").fetchall()) == len(before_ledger) == 3
         assert len(calls) == 1 and count_jobs(settings.database_path) == 3
 
 
@@ -438,13 +190,11 @@ def test_identity_merge_preserves_analysis_owner_result_and_private_notes(client
     retained = client.get("/api/v1/analysis/jobs/" + completed["id"]).json()
     assert retained["paper_id"] == PAPER_ID and retained["status"] == "completed"
     assert retained["result"] == completed["result"]
-    assert client.get("/api/v1/analysis/papers/" + duplicate_id).json()["latest"]["id"] == completed["id"]
     notes = client.get("/api/v1/papers/" + PAPER_ID).json()["note"]
     assert canonical_note in notes and duplicate_note in notes
     add_user(settings.database_path, "fixture-after-merge-admin")
     login(client, "fixture-after-merge-admin")
     assert client.get("/api/v1/analysis/jobs/" + completed["id"]).status_code == 404
-    assert client.get("/api/v1/analysis/papers/" + duplicate_id).json()["latest"] is None
     assert len(calls) == 1
 
 
@@ -531,3 +281,12 @@ def test_malformed_endpoint_is_unconfigured_instead_of_breaking_status(settings,
     with pytest.raises(provider.ProviderError) as caught:
         provider.endpoint(base)
     assert caught.value.code == "invalid_configuration"
+
+
+def test_retired_private_creation_endpoints_cannot_bypass_the_management_workflow(settings):
+    with TestClient(create_app(settings)) as value:
+        install_paper(settings.database_path)
+        assert value.get("/api/v1/analysis/jobs/nonexistent").status_code == 401
+        assert value.get("/api/v1/analysis/papers/" + PAPER_ID).status_code == 404
+        assert value.post("/api/v1/analysis/papers/" + PAPER_ID, json={}).status_code in {404, 405}
+        assert count_jobs(settings.database_path) == 0

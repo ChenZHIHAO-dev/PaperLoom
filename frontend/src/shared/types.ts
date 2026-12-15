@@ -196,13 +196,13 @@ export interface DeadlineEvent {
   requires_existing_abstract?: boolean;
 }
 
-export interface ConferenceField {
+interface ConferenceField {
   id: string;
   label_zh: string;
   label_en: string;
 }
 
-export interface DeadlineSync {
+interface DeadlineSync {
   status?: string;
   last_attempt?: string | null;
   last_success?: string | null;
@@ -220,7 +220,7 @@ export interface ConferenceList {
   fields?: ConferenceField[];
   sync?: DeadlineSync;
 }
-export interface SourceRecord {
+interface SourceRecord {
   id: string;
   name: string;
   kind: string;
@@ -244,14 +244,16 @@ export interface IngestionConfig {
   categories?: string[];
   date_from?: string;
   date_to?: string;
-  page_size: number;
-  max_pages: number;
+  max_candidates?: number | null;
+  // Historical responses retain paging; new UI requests send max_candidates only.
+  page_size?: number;
+  max_pages?: number;
   max_new_papers?: number | null;
   keywords: string[];
   exclude_keywords: string[];
   research_topics?: string[];
 }
-export interface IngestionStats {
+interface IngestionStats {
   fetched: number;
   inserted: number;
   updated: number;
@@ -264,7 +266,7 @@ export interface IngestionStats {
   failed: number;
   deferred?: number;
 }
-export interface IngestionCheckpoint {
+interface IngestionCheckpoint {
   offset: number;
   pages: number;
   total?: number | null;

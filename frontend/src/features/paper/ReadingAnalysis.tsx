@@ -17,6 +17,7 @@ type ReadingStatus =
   | "completed"
   | "failed"
   | "interrupted"
+  | "cancelled"
   | "language_review_required"
   | "stale";
 type ReadingEvidence = {
@@ -64,7 +65,7 @@ type ReadingJob = {
   material_metadata?: MaterialMetadata | null;
   material_is_excerpt?: boolean;
   chunk_progress?: { completed: number; total: number };
-  analysis_stage?: "generating" | "validating_format" | "generation_failed" | "validating_draft" | "reviewing" | "validating_final" | "completed" | "quality_review_failed";
+  analysis_stage?: "preparing_material" | "generating" | "validating_format" | "generation_failed" | "validating_draft" | "reviewing" | "validating_final" | "completed" | "quality_review_failed";
   api_progress?: { completed: number; total: number };
   automated_review?: {
     checked_claims: number;
@@ -78,6 +79,7 @@ type ReadingJob = {
     | "budget_wait"
     | "completed"
     | "failed"
+    | "cancelled"
     | "interrupted";
   stale?: boolean;
   review_status?: string | null;
@@ -322,6 +324,7 @@ function ReadingContent({ paperId }: { paperId: string }) {
   const activePipeline = !unavailable && !completed &&
     ["queued", "running", "budget_wait"].includes(state || "");
   const stageLabels = {
+    preparing_material: tr("正在准备论文正文", "Preparing the paper text"),
     generating: singleCall ? tr("正在生成解读", "Generating the reading") : tr("生成初稿", "Generating the draft"),
     validating_format: tr("正在整理返回格式", "Checking the response format"),
     validating_draft: tr("程序检查", "Checking the draft"),
@@ -453,6 +456,7 @@ function ReadingContent({ paperId }: { paperId: string }) {
     ],
     failed: ["本次解读未能完成。", "This technical review could not finish."],
     interrupted: ["解读任务已中断。", "The technical review was interrupted."],
+    cancelled: ["已取消待执行的解读任务。", "The pending reading task was cancelled."],
     language_review_required: [
       "旧解读尚未通过语言校验，中文版本待更新。",
       "The English version is not ready. Previous language output needs review or regeneration.",

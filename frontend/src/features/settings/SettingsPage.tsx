@@ -13,6 +13,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { api } from "../../shared/api";
 import type { Topic, Theme } from "../../shared/types";
 import { visibleTopics } from "../../shared/topics";
+import { AnalysisManager } from "../analysis/AnalysisManager";
 export function SettingsPage() {
   const { locale, theme, setLocale, setTheme, interests, setInterests, tr } =
     usePreferences();
@@ -38,8 +39,8 @@ export function SettingsPage() {
           <h1>{tr("我的", "My")}</h1>
           <p>
             {tr(
-              "管理账户、界面语言与阅读偏好。",
-              "Manage your account, language, and reading preferences.",
+              "管理账户、界面语言、阅读偏好与论文分析任务。",
+              "Manage your account, language, reading preferences and analysis tasks.",
             )}
           </p>
         </div>
@@ -54,7 +55,7 @@ export function SettingsPage() {
             <h2>{user ? user.username : tr("未登录", "Not signed in")}</h2>
             <p>
               {user
-                ? tr("管理员账户", "Administrator account")
+                ? user.role === "admin" ? tr("管理员账户", "Administrator account") : tr("个人账户", "Personal account")
                 : tr(
                     "登录后同步收藏与笔记。",
                     "Sign in to save papers and notes.",
@@ -67,6 +68,7 @@ export function SettingsPage() {
             </button>
           )}
         </section>
+        <AnalysisManager />
         <h2 className="profile-settings-heading">{tr("设置", "Settings")}</h2>
         <section className="settings-section">
           <div className="settings-title">

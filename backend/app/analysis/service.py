@@ -11,8 +11,8 @@ from fastapi import HTTPException
 
 from ..db import connect
 from ..papers.repository import get_paper
-from .provider import generate, endpoint, profile, ProviderError, PROMPT_VERSION
-from . import evidence
+from .provider import generate, endpoint, profile, ProviderError
+from . import ownership
 
 FIELDS = ('problem', 'evidence', 'method', 'validation')
 CONDITIONS = ('models', 'hardware', 'workloads', 'metrics')
@@ -78,6 +78,8 @@ def initialize_budget(db):
                 AND json_extract(a.request,'$.no_network')=1
                 AND NOT EXISTS (SELECT 1 FROM paper_analysis_attempts b
                     WHERE b.job_id=j.id AND b.attempt_index=1 AND b.status<>'not_sent'))'''
+        if owner == 'public' and db.execute("SELECT 1 FROM sqlite_master WHERE name='analysis_job_owners'").fetchone():
+            no_seed_charge += " AND NOT EXISTS (SELECT 1 FROM analysis_job_owners o WHERE o.job_id=j.id AND o.visibility='personal')"
         db.execute(f'''INSERT OR IGNORE INTO analysis_call_reservations
             SELECT '{owner}:'||j.id||':legacy', ?, j.id, '0', substr(j.created_at,1,10),
                    CASE WHEN j.status IN ('queued','superseded') THEN 'reserved' ELSE j.status END,j.created_at
@@ -95,10 +97,19 @@ def reserve_call(db, settings, owner, job_id, part_id='0', *, start=False):
         if start and row['status'] != 'reserved':
             return False
         if start:
+            # A user may lower the cap after reserving work. Existing unsent
+            # reservations cannot bypass the newly saved actual-call ceiling.
+            spent = sum(item['day'] == today and item['status'] not in {'reserved', 'released'}
+                        for item in ownership.reservations(db, getattr(settings, 'analysis_owner_id', None)))
+            if spent >= settings.analysis_daily_requests:
+                return False
             db.execute("UPDATE analysis_call_reservations SET status='started' WHERE id=?", (row['id'],))
         return True
-    if used_budget(db) >= settings.analysis_daily_requests:
+    if used_budget(db, getattr(settings, 'analysis_owner_id', None)) >= settings.analysis_daily_requests:
         return False
+    if start:
+        db.execute("UPDATE analysis_call_reservations SET status='released' WHERE owner_type=? AND job_id=? AND part_id=? AND day<>? AND status='reserved'",
+                   (owner, job_id, str(part_id), today))
     db.execute('INSERT INTO analysis_call_reservations VALUES(?,?,?,?,?,?,?)',
                (uuid.uuid4().hex, owner, job_id, str(part_id), today, 'started' if start else 'reserved', stamp()))
     return True
@@ -113,97 +124,19 @@ def finish_call(db, owner, job_id, part_id, status):
 def configured(settings):
     try:
         endpoint(settings.analysis_api_base_url)
-        profile()
+        profile(settings)
         return bool(settings.analysis_api_key and settings.analysis_model)
     except ProviderError:
         return False
 
 
-def used_budget(db):
+def used_budget(db, user_id=None):
     """今天已预留/发送的调用次数，失败和不确定请求仍占额度。此查询严格只读。"""
     today = stamp()[:10]
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='analysis_call_reservations'").fetchone():
-        return db.execute('SELECT COUNT(*) FROM analysis_call_reservations WHERE day=?', (today,)).fetchone()[0]
+        return sum(row['day'] == today and row['status'] != 'released'
+                   for row in ownership.reservations(db, user_id))
     return db.execute('SELECT COUNT(*) FROM analysis_jobs WHERE created_at>=?', (today,)).fetchone()[0]
-
-
-def split_material(material, max_chars):
-    """覆盖所有正文块；大块按字符稳定拆分，保留原块 ID、URL 和真实页码。"""
-    if max_chars is None or max_chars == 0:
-        if not material.get('blocks'):
-            raise ProviderError('analysis_failed')
-        return [deepcopy(material)]
-    if max_chars < 1:
-        raise ProviderError('invalid_configuration')
-    chunks, current, size = [], [], 0
-    for block in material['blocks']:
-        text = block['text']
-        pieces = [text[offset:offset + max_chars] for offset in range(0, len(text), max_chars)]
-        for index, text in enumerate(pieces):
-            value = {**block, 'text': text}
-            if len(pieces) > 1:
-                value.update(id=f"{block['id']}~segment-{index + 1}", source_block_id=block['id'])
-            if current and size + len(text) + 2 > max_chars:
-                chunks.append({**material, 'blocks': current})
-                current, size = [], 0
-            current.append(value)
-            size += len(text) + (2 if len(current) > 1 else 0)
-    if current:
-        chunks.append({**material, 'blocks': current})
-    if not chunks:
-        raise ProviderError('analysis_failed')
-    return chunks
-
-
-def _combine_parts(parts):
-    """只合并已验证片段，不再次生成跨块推论；保留来源与相互矛盾的原始叙述。"""
-    content = {}
-    for group, fields in [('sections', FIELDS), ('conditions', CONDITIONS)]:
-        content[group] = {}
-        for field in fields:
-            fragments, seen, evidence = [], set(), {}
-            for index, part in enumerate(parts):
-                item = part['content'][group][field]
-                if item['status'] != 'supported':
-                    continue
-                for fragment in item.get('fragments') or [{'text': item['text'], 'evidence': item['evidence']}]:
-                    fingerprint = json.dumps(fragment, sort_keys=True, ensure_ascii=False)
-                    if fingerprint in seen:
-                        continue
-                    seen.add(fingerprint)
-                    fragments.append({**fragment, 'chunk_index': index})
-                    for quote in fragment['evidence']:
-                        evidence[json.dumps(quote, sort_keys=True, ensure_ascii=False)] = quote
-            texts = list(dict.fromkeys(fragment['text'] for fragment in fragments))
-            content[group][field] = {'status': 'supported' if fragments else 'not_reported',
-                                     'text': '\n\n'.join(texts), 'evidence': list(evidence.values())}
-            if len(fragments) > 1 or any('fragments' in part['content'][group][field] for part in parts):
-                content[group][field]['fragments'] = fragments
-    usage = {}
-    for key in ('input_tokens', 'output_tokens'):
-        values = [(part.get('usage') or {}).get(key) for part in parts]
-        usage[key] = sum(values) if all(type(value) is int and value >= 0 for value in values) else None
-    blocks = {}
-    for part in parts:
-        for block in part['material']['blocks']:
-            if block['id'] in blocks and blocks[block['id']] != block:
-                raise ProviderError('invalid_model_output')
-            blocks[block['id']] = block
-    return {**content, 'validation': 'structure_and_quotes_checked',
-            'material_blocks': list(blocks.values()), 'usage': usage}
-
-
-def combine_parts(parts):
-    """一次付费分析的双语版本分别确定性合并，规范正文始终为中文。"""
-    if any('localized_content' in part for part in parts):
-        if not all(set(part.get('localized_content') or {}) == {'zh', 'en'} for part in parts):
-            raise ProviderError('invalid_model_output')
-        results = {language: _combine_parts([{**part, 'content': part['localized_content'][language]} for part in parts])
-                   for language in ('zh', 'en')}
-        return {**results['zh'], 'localizations': results, 'output_languages': ['zh', 'en'],
-                'evidence_protocol': evidence.PROTOCOL if all(part['material'].get('evidence_protocol') == evidence.PROTOCOL for part in parts) else 'legacy-quotes',
-                'language_validation': 'paragraph-language-and-shared-evidence-v1'}
-    return _combine_parts(parts)
 
 
 def material_for(paper, scope='abstract', excerpt=None, max_chars=24000):
@@ -359,29 +292,6 @@ def validate_language(text, language):
         raise ProviderError('invalid_output_language')
 
 
-def validate_bilingual_output(generated, material):
-    """两语分别校验来源，再要求同一字段状态/引文/数值一致，防语言切换改事实。"""
-    if material.get('evidence_protocol') == evidence.PROTOCOL:
-        return evidence.resolve_claims(generated.get('content'), material)
-    localized = generated.get('localized_content') if isinstance(generated, dict) else None
-    if not isinstance(localized, dict) or set(localized) != {'zh', 'en'}:
-        raise ProviderError('invalid_model_output')
-    # 整篇模式不沿用旧私人节选的4k说明/8条依据限制；总响应仍受提供商适配层大小边界约束。
-    outputs = {language: validate_output(localized[language], material, max_text_chars=250000, max_evidence=256)
-               for language in ('zh', 'en')}
-    for group, fields in [('sections', FIELDS), ('conditions', CONDITIONS)]:
-        for field in fields:
-            left, right = outputs['zh'][group][field], outputs['en'][group][field]
-            if left['status'] != right['status'] or left['evidence'] != right['evidence']:
-                raise ProviderError('invalid_model_output')
-            if left['status'] == 'supported':
-                for language in ('zh', 'en'):
-                    validate_language(outputs[language][group][field]['text'], language)
-                if set(re.findall(r'\d+(?:[.,]\d+)*', left['text'])) != set(re.findall(r'\d+(?:[.,]\d+)*', right['text'])):
-                    raise ProviderError('invalid_model_output')
-    return outputs
-
-
 def _public(row, paper=None):
     if not row:
         return None
@@ -404,56 +314,6 @@ def read_job(path, user_id, job_id):
     if not row:
         raise HTTPException(404, detail={'code': 'analysis_not_found', 'message': 'Analysis job not found.'})
     return _public(row, get_paper(path, row['paper_id']))
-
-
-def paper_status(settings, user, paper_id, language):
-    paper = get_paper(settings.database_path, paper_id)
-    if not paper:
-        raise HTTPException(404, detail={'code': 'paper_not_found', 'message': 'Paper not found.'})
-    with connect(settings.database_path) as db:
-        rows = db.execute('SELECT * FROM analysis_jobs WHERE user_id=? AND paper_id=? ORDER BY rowid DESC',
-                          (user['id'], paper['id'])).fetchall()
-    latest = next((row for row in rows if json.loads(row['data'])['language'] == language), None)
-    return {'configured': configured(settings), 'enabled': settings.analysis_enabled,
-            'can_generate': user['role'] == 'admin' and settings.analysis_enabled and configured(settings),
-            'limits': {'max_chars': settings.analysis_max_chars, 'max_output_tokens': settings.analysis_max_output_tokens,
-                       'daily_requests': settings.analysis_daily_requests}, 'latest': _public(latest, paper)}
-
-
-def start(app, user, paper_id, request):
-    settings = app.state.settings
-    paper = get_paper(settings.database_path, paper_id)
-    if not paper:
-        raise HTTPException(404, detail={'code': 'paper_not_found', 'message': 'Paper not found.'})
-    material = material_for(paper, request.material_scope, request.excerpt, settings.analysis_max_chars)
-    policy = {'model': settings.analysis_model, 'endpoint': settings.analysis_api_base_url,
-              'prompt': PROMPT_VERSION, 'language': request.language, 'output_limit': settings.analysis_max_output_tokens,
-              'provider_profile': profile()}
-    key = hashlib.sha256(json.dumps([paper['id'], material, policy], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    with connect(settings.database_path) as db:
-        db.execute('BEGIN IMMEDIATE')
-        old = db.execute('SELECT * FROM analysis_jobs WHERE user_id=? AND cache_key=? ORDER BY rowid DESC LIMIT 1', (user['id'], key)).fetchone()
-        if old and (old['status'] in {'queued', 'running', 'completed'} or not request.retry):
-            return {'job': _public(old, paper), 'cached': True}
-        if not settings.analysis_enabled or not configured(settings):
-            raise HTTPException(503, detail={'code': 'analysis_not_configured', 'message': 'An administrator must configure and enable the analysis model.'})
-        used = used_budget(db)
-        if used >= settings.analysis_daily_requests:
-            raise HTTPException(429, detail={'code': 'analysis_budget_exhausted', 'message': 'The daily analysis request budget is exhausted.'})
-        job_id, now = uuid.uuid4().hex, stamp()
-        data = {'language': request.language, 'material_scope': request.material_scope,
-                'paper_version': material['paper_version'], 'source_hash': material['source_hash'],
-                'model': settings.analysis_model, 'prompt_version': PROMPT_VERSION,
-                'material_is_excerpt': material['abstract_is_excerpt']}
-        db.execute('INSERT INTO analysis_jobs VALUES(?,?,?,?,?,?,?,?,?,?)',
-                   (job_id, user['id'], paper['id'], key, 'queued', json.dumps(data), now, now, None, None))
-        reserve_call(db, settings, 'private', job_id)
-    try:
-        app.state.analysis_executor.submit(run, settings, job_id, material, request.language)
-    except RuntimeError:
-        with connect(settings.database_path) as db:
-            db.execute("UPDATE analysis_jobs SET status='interrupted',error_code='interrupted',updated_at=? WHERE id=?", (stamp(), job_id))
-    return {'job': read_job(settings.database_path, user['id'], job_id), 'cached': False}
 
 
 def run(settings, job_id, material, language):

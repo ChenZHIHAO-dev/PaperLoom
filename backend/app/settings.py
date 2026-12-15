@@ -24,14 +24,16 @@ class Settings:
     analysis_api_base_url: str = ""
     analysis_api_key: str = ""
     analysis_model: str = ""
-    analysis_timeout_seconds: int = 45
+    analysis_timeout_seconds: int = 900
     analysis_max_output_tokens: int | None = None
     analysis_daily_requests: int = 20
     analysis_max_chars: int | None = None
-    analysis_bilingual: bool = True
-    analysis_auto_review: bool = False
     analysis_stream: bool = False
-    analysis_workflow: str = 'narrative'
+    analysis_owner_id: int | None = None
+    analysis_thinking: bool | None = None
+    analysis_json_mode: str | None = None
+    analysis_output_token_parameter: str = 'max_completion_tokens'
+    analysis_proxy_url: str = ''
 
 
 def get_settings() -> Settings:
@@ -48,33 +50,4 @@ def get_settings() -> Settings:
         admin_password=password,
         cookie_secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
         allowed_origins=tuple(value.strip().rstrip("/") for value in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8091,http://127.0.0.1:8091").split(",") if value.strip()),
-        analysis_enabled=os.getenv('ANALYSIS_ENABLED', 'false').lower() == 'true',
-        analysis_api_base_url=os.getenv('ANALYSIS_API_BASE_URL', '').strip(),
-        analysis_api_key=os.getenv('ANALYSIS_API_KEY', '').strip(),
-        analysis_model=os.getenv('ANALYSIS_MODEL', '').strip(),
-        analysis_timeout_seconds=max(5, min(3600, int(os.getenv('ANALYSIS_TIMEOUT_SECONDS', '45')))),
-        analysis_max_output_tokens=_optional_limit('ANALYSIS_MAX_OUTPUT_TOKENS', 8000),
-        analysis_daily_requests=max(1, min(1000, int(os.getenv('ANALYSIS_DAILY_REQUESTS', '20')))),
-        analysis_max_chars=_optional_limit('ANALYSIS_MAX_CHARS', 50000),
-        analysis_bilingual=os.getenv('ANALYSIS_BILINGUAL', 'true').lower() == 'true',
-        analysis_auto_review=os.getenv('ANALYSIS_AUTO_REVIEW', 'false').lower() == 'true',
-        analysis_stream=os.getenv('ANALYSIS_STREAM', 'false').lower() == 'true',
-        analysis_workflow=_analysis_workflow(),
     )
-
-
-def _analysis_workflow():
-    value = os.getenv('ANALYSIS_WORKFLOW', 'narrative').strip()
-    if value not in {'narrative', 'legacy_review'}:
-        raise ValueError('ANALYSIS_WORKFLOW must be narrative or legacy_review.')
-    return value
-
-
-def _optional_limit(name, maximum):
-    raw = os.getenv(name, '').strip()
-    if not raw or raw == '0':
-        return None
-    value = int(raw)
-    if value < 0:
-        raise ValueError(name + ' must be non-negative or empty.')
-    return min(maximum, max(1, value))

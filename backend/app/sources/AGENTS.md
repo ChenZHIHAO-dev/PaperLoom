@@ -9,7 +9,7 @@
 - Test parsing, duplicate/version handling, authorization, persistence, failure retention and public error messages when affected. Source rules follow current official documentation.
 
 - Manual ingestion owns validated scope, frozen windows, per-page atomic checkpoints and cumulative counters. Resume only the saved scope; never advance its watermark from a fallback feed. Scheduling owns due times and leases separately; resume the same frozen job until its scope completes.
-- ICML uses PMLR; AAAI uses explicitly labelled Crossref publisher metadata. IEEE credentials are request-only: never persist/log them or follow credentialed redirects. Keep per-run paging budgets and fixed-year catalog scope visible; do not imply fixed catalogs cover later conference editions.
+- ICML uses PMLR; AAAI uses explicitly labelled Crossref publisher metadata. IEEE credentials are request-only: never persist/log them or follow credentialed redirects. Keep the common candidate budget and fixed-year catalog scope truthful; do not imply fixed catalogs cover later conference editions.
 
 - Research presets use registered topic IDs, native upstream query mappings and local rules. Preserve empty-preset legacy keys, frozen scopes and checkpoints. Combine preset matching with manual include/exclude rules; retain finite catalog snapshots across resume and reject premature cursor/watermark advancement.
 
@@ -23,6 +23,7 @@
 - Route imports through paper identity before upsert and preserve their native bibliographies in the same transaction. Cross-source imports supplement canonical fields without replacing the primary source/date/provenance. Persist job rule revisions so legacy frozen query keys remain stable.
 - Development reduction archives old resumable scopes. Their historical counters differ from the remaining catalog size; never silently re-enable collection or resume archived scopes after reduction.
 - Optional new-paper limits count canonical insertions across every source and continuation in a cycle. Preserve legacy unlimited hashes and watermark scope keys. A limited cycle waits for its saved interval even after errors; the next cycle resets its allowance and carries frozen checkpoints/catalog snapshots. Never advance past an unprocessed page tail.
+- New scopes use one global `max_candidates` budget per execution/resume, default 150 and strictly 1..2000, counting raw duplicate, filtered and invalid candidates across selected sources. Rotate sources by committed page; native cursor page sizes may leave unused allowance, but must never truncate a committed page or skip its tail. This budget is independent of the cycle's new-paper allowance. Retain frozen scopes and saved schedules without this field under their legacy paging/key semantics; only explicit new Start/Save requests adopt the global budget. The public form exposes one candidate field, not native adapter pagination.
 
 - Automatic analysis uses its independent background poller to obtain registered public body text or fall back to committed complete abstracts. Source upserts must not call models, expose private excerpts, couple analysis to publication checks or change collection switches.
 

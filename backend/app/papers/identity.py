@@ -415,6 +415,8 @@ def _merge(db, canonical_id, other_id, reason):
         db.execute('UPDATE paper_analysis_jobs SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
     if _exists(db, 'paper_fulltexts'):
         db.execute('UPDATE paper_fulltexts SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
+    if _exists(db, 'analysis_managed_tasks'):
+        db.execute('UPDATE analysis_managed_tasks SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
     db.execute("UPDATE paper_aliases SET canonical_id=? WHERE canonical_id=?", (canonical_id, other_id))
     db.execute("UPDATE paper_identity_bibliographies SET paper_id=? WHERE paper_id=?", (canonical_id, other_id))
     for row in db.execute("SELECT * FROM paper_identity_archive WHERE paper_id=?", (other_id,)).fetchall():

@@ -10,17 +10,13 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from ..db import connect
-from . import evidence, materials, service, source_references
+from . import evidence, materials, service, source_references, ownership
 from .provider import ProviderError
 
 WORKFLOW = 'narrative-v1'
 PROMPT_VERSION = 'coherent-bilingual-narrative-v1'
 SAMPLING_TEMPERATURE = 0.2
 POLICY_FILE = Path(__file__).with_name('policies') / 'narrative.md'
-
-
-def enabled(settings):
-    return bool(settings.analysis_bilingual and getattr(settings, 'analysis_workflow', 'narrative') == 'narrative')
 
 
 def is_policy(value):
@@ -126,11 +122,11 @@ def result_for(finalized, part, usage):
             'language_validation': 'bilingual-fields-present-v1', 'evidence_protocol': 'optional-source-ids-v1'}
 
 
-def cached_job(db, paper_id, language, material, current_policy):
+def cached_job(db, paper_id, language, material, current_policy, owner_id=None):
     """升级保留已付费缓存/失败；提示词改版和普通浏览都不会隐式重新收费。"""
     from . import automatic
-    rows = [row for row in db.execute('SELECT * FROM paper_analysis_jobs WHERE paper_id=? AND language=? ORDER BY rowid DESC',
-                                      (paper_id, language))
+    rows = [row for row in ownership.visible_rows(db, db.execute('SELECT * FROM paper_analysis_jobs WHERE paper_id=? AND language=? ORDER BY rowid DESC',
+                                      (paper_id, language)), owner_id)
             if automatic.material_identity(json.loads(row['material'])) == automatic.material_identity(material)]
     def base(value):
         return {key: value.get(key) for key in ('model', 'endpoint', 'output_limit', 'chunk_chars', 'provider_profile')}
@@ -142,7 +138,11 @@ def cached_job(db, paper_id, language, material, current_policy):
                 return row
     for row in rows:
         data = json.loads(row['data'])
-        if row['status'] == 'completed' and data.get('review_status') in {'automated_review_passed', 'source_reviewed'} and row['result']:
+        accepted = data.get('review_status') in {'automated_review_passed', 'source_reviewed'} or (
+            is_policy(json.loads(row['policy'])) and data.get('review_status') == 'ai_generated')
+        # 环境 API 配置移走后，匿名阅读仍可投影同材料的合格共享结果。
+        # rows 已按账户可见性过滤；绝不通过模型/材料相同共享别人的个人结果。
+        if row['status'] == 'completed' and accepted and row['result']:
             result = json.loads(row['result'])
             if isinstance(result.get('localizations'), dict) and set(result['localizations']) == {'zh', 'en'}:
                 return row
@@ -183,12 +183,13 @@ def run_queued(settings, job_id):
     with connect(settings.database_path) as db:
         db.execute('BEGIN IMMEDIATE')
         job = db.execute("SELECT * FROM paper_analysis_jobs WHERE id=? AND status IN ('queued','budget_wait')", (job_id,)).fetchone()
-        if not job or not is_policy(json.loads(job['policy'])):
+        if (not job or not is_policy(json.loads(job['policy']))
+                or not ownership.may_dispatch(db, job_id, settings.analysis_owner_id)):
             return False
         if db.execute("SELECT 1 FROM paper_analysis_attempts WHERE job_id=? AND status<>'not_sent'", (job_id,)).fetchone():
             _state(db, job, 'interrupted', 'generation_failed', 0, 'interrupted')
             return False
-        if (not enabled(settings) or json.loads(job['policy']) != automatic.policy_for(settings, 'zh')
+        if (json.loads(job['policy']) != automatic.policy_for(settings, 'zh')
                 or not _same_material(db, settings, job)):
             _state(db, job, 'superseded', 'generation_failed', 0)
             return False

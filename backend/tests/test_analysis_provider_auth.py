@@ -9,7 +9,7 @@ import pytest
 from app.analysis import automatic, materials, provider, service
 from app.settings import Settings
 from test_analysis_automatic import PAPER_ID, app, offline, rows, settings
-from test_analysis_api_pipeline import api_app, config, dump
+from test_analysis_narrative import narrative_app, config, dump, run
 
 PRIVATE_KEY = 'fixture-private-key-never-persist'
 PRIVATE_MESSAGE = 'fixture-private-error-body-192.0.2.123'
@@ -145,18 +145,18 @@ def test_content_rejection_is_not_mislabeled_as_authentication(http_fixture):
     assert error.code == 'provider_content_rejected' and 'content' in service.ERRORS[error.code].lower()
 
 
-def test_pipeline_persists_only_safe_private_http_audit_without_model_progress_or_get_calls(api_app, monkeypatch, http_fixture):
-    settings = config(api_app)
+def test_pipeline_persists_only_safe_private_http_audit_without_model_progress_or_get_calls(narrative_app, monkeypatch, http_fixture):
+    settings = config(narrative_app)
     state = http_fixture.install({'error_code': 'ModelArts.81004', 'error_msg': PRIVATE_MESSAGE + PRIVATE_KEY})
     monkeypatch.setattr(service, 'generate', provider.generate)
-    result = automatic.process_batch(settings)
+    result = run(narrative_app)
     assert len(result) == 1 and len(state.calls) == 1
     path = settings.database_path
     jobs, attempts, ledger = rows(path), rows(path, 'paper_analysis_attempts'), rows(path, 'analysis_call_reservations')
     assert len(jobs) == len(attempts) == len(ledger) == 1
     job = jobs[0]
     assert job['status'] == 'failed' and job['error_code'] == 'provider_model_not_enabled' and job['result'] is None
-    assert json.loads(job['data'])['api_progress'] == {'completed': 0, 'total': 2}
+    assert json.loads(job['data'])['api_progress'] == {'completed': 0, 'total': 1}
     assert json.loads(attempts[0]['response']) == {'raw_response': {'http_status': 403, 'provider_code': 'ModelArts.81004'}}
     assert attempts[0]['status'] == ledger[0]['status'] == 'failed'
     before = dump(path)
@@ -168,5 +168,5 @@ def test_pipeline_persists_only_safe_private_http_audit_without_model_progress_o
         assert PRIVATE_KEY not in serialized and PRIVATE_MESSAGE not in serialized and settings.analysis_api_key not in serialized
     assert dump(path) == before
     monkeypatch.setattr(service, 'stamp', lambda: '2099-07-30T00:00:01+00:00')
-    assert automatic.process_batch(settings) == []
+    assert run(narrative_app) == []
     assert len(state.calls) == 1 and rows(path, 'paper_analysis_attempts') == attempts and rows(path, 'analysis_call_reservations') == ledger

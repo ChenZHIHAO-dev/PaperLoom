@@ -8,17 +8,17 @@ This page owns stages, sequencing and acceptance. Checkboxes, ownership, current
 
 The application foundation is runnable: responsive web, administrator login, discovery/search, metadata/original abstracts, curated reading examples, saved notes, citation export and selected conference dates. Persisted rolling schedules and unified computing/embodied directions drive paged arXiv, fixed OSDI/ICML catalogs, Crossref/AAAI and credentialed IEEE. A separate cached stage links publication bibliographies. Docker development and production builds/runtimes have also been checked.
 
-The central data and intelligent-processing gaps remain: coverage evaluation, identity-conflict review, personalized recommendation and automatic paper analysis. The next stages address them; see the [technical plan](technical-plan.md) for subproblems.
+The remaining data/intelligent-processing gaps include coverage evaluation, identity-conflict review, personalized recommendation and broader real-paper quality evaluation. Advanced metadata filters and personal analysis operations now provide usable mechanisms. The next stages address them; see the [technical plan](technical-plan.md) for subproblems.
 
 ## DATA-01: establish continuous, reliable paper data
 
-The current bounded development scope is accepted on 300 papers across ten populated sources and fourteen topics: persistent provider cooldowns, local-first publication evidence, conservative cross-source canonical identities/old-ID aliases and read-only quality checks. All 90 preprints have check records; 54 are reliably linked and 36 await completion of provider queries. DBLP remains externally challenged. Population recall, additional editions and fuzzy-conflict review are extensions; missing abstracts remain explicit.
+The earlier bounded development acceptance used 300 papers across ten populated sources and fourteen topics: persistent provider cooldowns, local-first publication evidence, conservative cross-source canonical identities/old-ID aliases and read-only quality checks. In that sample all 90 preprints had check records; 54 were reliably linked and 36 awaited completion of provider queries, with DBLP externally challenged. These are historical sample results; current counts belong in [progress](progress.md). Population recall, additional editions and fuzzy-conflict review are extensions; missing abstracts remain explicit.
 
 Related: FR-07, 09, 16, 17 and 36.
 
 | Work | Deliverable | Acceptance |
 | --- | --- | --- |
-| Incremental acquisition | Selected sources with date semantics, pagination/checkpoints and update rules | Multiple batches resume; failures retain existing records |
+| Incremental acquisition | Shared raw-candidate allowance, fair page turns, source date semantics and checkpoints | Batches resume with legacy scopes intact; failures retain existing records |
 | Fields and linking | IDs, versions, titles, abstracts, authors, venues and field provenance | Duplicates/older versions preserve newer data; conflicts have a state |
 | Screening | Explainable scope, date and material-quality rules | Record fetched/imported/filtered counts and reasons, with replay fixtures |
 | Source status | Jobs, provider diagnostics/cooldowns, latest outcomes, limits and actual channels | Browsing does not query upstream; failures can be located |
@@ -42,16 +42,17 @@ Use dwell time as an auxiliary signal. Store relevance, publication metadata and
 
 ## ANA-01: coherent paper analysis
 
-Related: FR-10 through FR-12, 16, 31 and 34. The current target is one prompt-constrained bilingual request that produces four connected explanations from obtained material.
+Related: FR-10 through FR-12, 16, 31 and 34. The current implementation uses one prompt-constrained bilingual request to produce four connected explanations from obtained material.
 
 | Work | Deliverable | Acceptance |
 | --- | --- | --- |
 | Provider and prompt | Server-only API, versioned narrative system instruction, streaming and timeout | One complete response; failures preserve source material and usage |
 | Material and sources | Complete-body priority, explicit complete-abstract fallback and optional real locators | Correct scope and no invented source IDs |
-| Jobs and budget | One-call jobs, durable bilingual cache and shared actual-call allowance | Reading/locale/reopen cost no extra calls; failures do not silently retry |
+| Jobs and budget | One-call owned jobs, personal daily allowance, durable bilingual cache and actual token accounting | Owner isolation, no duplicate counts or implicit retries; reads remain call-free |
+| Personal operation | UI API/key/options, independent automation, task list and signed preview/confirm generation/regeneration/cancel | Write-only key, revision conflicts, idempotent intent, old-result retention and no running-call cancellation |
 | Reading experience | Connected motivation, evidence, method and evaluation paragraphs | No claim cards; useful technical detail, bilingual layout and collapsed related sources |
 
-Catalog automation remains an independent server setting; the development round leaves it off. Preserve old successful readings, failed trials and billing history. Broader live-paper quality evaluation is useful follow-up, not an extra mandatory review request in each job. The interactive analysis panel stays deferred.
+Personal automation is persisted per account and independent of collection and publication verification. Controlled manual tests keep personal automation off. Preserve old successful readings, failed trials and billing history. Broader live-paper quality evaluation remains follow-up, without a mandatory extra review request in every job. The old paste/excerpt analysis panel stays deferred; the new settings/task UI is implemented.
 
 ## Suggested two-person collaboration
 
@@ -80,10 +81,10 @@ This handoff may be completed on main. Subsequent features default to `feat/...`
 - Backend tests, frontend build, production image and the affected real flow.
 - Both language documents, the single progress source and a milestone entry stay synchronized.
 
-A course demonstration still needs a real model API, showing material acquisition, analysis, evidence checking and saving/export, plus failure fallback. Training/fine-tuning follows evaluation results. Slides, video and the submitted image must match the actual release.
+A course demonstration should show the real model API flow, material acquisition, analysis, evidence checking and saving/export, plus failure fallback. Training/fine-tuning follows evaluation results. Slides, video and the submitted image must match the actual release.
 
 ## Current ANA-01 delivery boundary
 
-The new narrative-v1 delivery targets one full-material bilingual generation, connected four-section prose, optional related sources, basic format checks and persistent read-only cache projection. Keep thinking/streaming/long-wait choices and the shared actual-call allowance. Do not add mandatory semantic review or claim strict correctness from the AI-generated marker.
+The narrative-v1 delivery implements one full-material bilingual generation, connected four-section prose, optional related sources, basic format checks and persistent read-only cache projection. Keep thinking/streaming/long-wait choices and per-user request allowances with retained legacy accounting. Personal task/configuration/usage UI and pre-pagination metadata filters are implemented. Do not add mandatory semantic review or claim strict correctness from the AI-generated marker.
 
-This code round uses offline mechanisms and page checks without a new paid request; record their actual outcome in [progress](progress.md). Broader real-paper quality sampling can follow when authorized. Old strict-review failures and source-corrected/cross-model successes stay preserved as their original history. Implementation details belong in [architecture](architecture.md), [technical plan](technical-plan.md) and [development](development.md).
+A saved real-API narrative-v1 success used full text and contains all four bilingual fields. That bounded result does not establish cross-field content quality. Further real-paper sampling, more robust complex-figure/very-long-text coverage and previously deferred independent paste/condition panels remain follow-up. Record actual outcomes in [progress](progress.md). Old strict-review failures and source-corrected/cross-model successes retain their original history. Implementation details belong in [architecture](architecture.md), [technical plan](technical-plan.md) and [development](development.md).

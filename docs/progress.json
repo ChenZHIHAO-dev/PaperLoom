@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14",
+  "updated_at": "2026-12-16",
   "current_milestone": "release-manager-2026-12-09",
   "runtime_version": "0.1.0",
   "authoritative_note": {
@@ -64,8 +64,8 @@
         "en": "Paper analysis"
       },
       "scope": {
-        "zh-CN": "默认改为一次全文优先双语生成：系统提示词约束四项连贯正文，后端基本格式检查、可选相关原文与持久缓存；保留旧成功及失败账本。旧严格两阶段仅供显式历史模式，真实新流程内容质量仍待单篇采样。",
-        "en": "Default full-text-first bilingual reading now uses one prompt-constrained generation, basic format checks, optional related text and a persistent coherent four-section cache. Old successes and failure/billing audits remain; strict two-phase work is explicit legacy mode and new live quality awaits sampling."
+        "zh-CN": "全文优先的一次双语四项解读及持久缓存已实现；个人模型配置、独立额度／自动开关、任务列表、受控重新生成、等待取消和token统计可在UI操作。真实新提示词的多论文内容质量仍待采样。",
+        "en": "Full-text-first single-call bilingual reading and durable caches work with personal UI profiles, independent allowances/automation, task lists, controlled regeneration, pending cancellation and token accounting. Broader new-prompt live quality remains to be sampled."
       }
     },
     {
@@ -114,8 +114,8 @@
         "en": "Discovery and recommendation"
       },
       "scope": {
-        "zh-CN": "现有列表仅做主题筛选、精选顺序和时间排序；个性化推荐系统待开发。",
-        "en": "The feed supports topic filters, curated order and date order; personalized recommendation remains unimplemented."
+        "zh-CN": "目录／时间排序及方向任一或全部、会刊、正式年份、已记录引用与Best Paper／Oral筛选已具备；个性化推荐模型待开发。",
+        "en": "Catalog/date ordering and any/all topic, venue, evidenced year, recorded citation and Best Paper/Oral filters work; personalized ranking remains pending."
       }
     },
     {
@@ -270,8 +270,8 @@
         "en": "Background jobs"
       },
       "scope": {
-        "zh-CN": "采集有断点及恢复；公开新分析单次生成、共享逐次额度、持久双语缓存及安全失败。旧严格任务与私人分析隔离，失败不自动重发；取消与费用对账待扩展。",
-        "en": "Collection retains checkpoints/recovery; new public analysis uses one request, shared per-call allowances, persistent bilingual caches and safe failures. Legacy/private tasks stay isolated and failures do not auto-repeat; cancellation/billing reconciliation remain extensions."
+        "zh-CN": "个人分析支持持久队列、签名确认、待执行取消、独立日额、双语缓存及已记录token统计；旧任务与实际／未知费用保留，运行中请求不假装取消。",
+        "en": "Personal analysis has durable queues, signed confirmations, pending cancellation, independent daily allowances, bilingual caches and recorded-token accounting. Old jobs and actual/uncertain charges remain; started requests are not represented as cancelled."
       }
     },
     {
@@ -450,8 +450,8 @@
         "en": "Source, model and budget settings"
       },
       "scope": {
-        "zh-CN": "统一来源管理及环境模型配置、策略版本和公私共享日调用预算已实现；模型配置／全库分析开关仍由后端环境控制，独立模型管理UI待开发。",
-        "en": "Unified sources, environment model settings, policy versions and shared private/public daily allowances exist. Model settings/catalog-wide analysis are still backend environment controls; a separate management UI remains pending."
+        "zh-CN": "统一来源管理已具备；每位登录用户可在“我的”独立配置API／模型／密钥／日额及自动开关，热生效并持久化。旧公共维护配置保持独立，来源凭据仍按现有服务端配置。",
+        "en": "Unified source management works. Each signed-in user configures a persistent hot API/model/key, daily allowance and automatic switch in My. Legacy shared maintenance stays separate; source credentials retain their existing server configuration."
       }
     },
     {
@@ -541,6 +541,27 @@
       }
     },
     {
+      "id": "DISC-01",
+      "status": "done",
+      "assignee": "Codex",
+      "fr_ids": [
+        "FR-02",
+        "FR-03"
+      ],
+      "title": {
+        "zh-CN": "论文高级筛选",
+        "en": "Advanced paper filters"
+      },
+      "deliverable": {
+        "zh-CN": "方向任一／全部、会刊类型与名称、正式发表年份范围、已记录引用阈值、Best Paper／Oral，过滤先于分页并显示未知覆盖。",
+        "en": "Any/all topics, venue kind/name, formal-year ranges, recorded citation thresholds and Best Paper/Oral filter before pagination with explicit unknown coverage."
+      },
+      "acceptance": {
+        "zh-CN": "15项筛选回归与4个真实API浏览器闭环通过；未知年份／引用／荣誉不补造，支持交集、重置、空态、手机与双语。",
+        "en": "Fifteen filter regressions and four real-API browser flows passed, covering intersections, reset, empty states, mobile/languages and no invented unknown metadata."
+      }
+    },
+    {
       "id": "REC-01",
       "status": "todo",
       "assignee": null,
@@ -581,12 +602,12 @@
         "en": "Coherent bilingual paper analysis"
       },
       "deliverable": {
-        "zh-CN": "全文优先的一次API双语四项解读，system规则约束逻辑／大致正确性／格式；基本JSON与非空检查、可选来源、连贯页面和持久缓存，旧任务及账本保留。",
-        "en": "One full-text-first API request for coherent bilingual four-section reading, with system constraints on logic/source faithfulness/format, basic JSON/nonempty checks, optional sources and durable cache; old jobs and ledgers remain."
+        "zh-CN": "正文优先的单次双语四项解读和个人API/额度/任务已实现；“我的”默认显示三项额度/篇数指标及单按钮自动开关，任务、配置、用量分别弹窗展示。按账户事件局部更新，成功/失败任务分组，保留旧结果与账本。",
+        "en": "Single-call full-text-first bilingual readings and personal API/allowance/task controls are implemented. My shows three allowance/paper metrics and one automation button; tasks, configuration and usage open dialogs. Owner events update affected sections, success/failure groups stay separate, and historical results/ledgers remain."
       },
       "acceptance": {
-        "zh-CN": "2026-12-14完成narrative-v1单次生成流程与连贯四项排版。1351项离线后端测试通过、1项跳过，前端生产构建通过；20个Chromium场景覆盖旧真实缓存、新格式样例、中英/深浅/桌面与390px手机、无引用、进度、格式失败和完整摘要回退，页面异常及分析写请求均为0。本轮未调用真实模型，不能据此声称新提示词已通过真实论文质量验收；历史成功、失败与账本保留，ANA-01继续进行。",
-        "en": "On2026-12-14 narrative-v1 single-call generation and coherent four-section layout passed1351 offline backend tests with1 skip and the production frontend build.20 Chromium scenarios covered a real legacy cache, new-shape fixtures, both languages/themes, desktop/390px mobile, optional references, progress, format failure and complete-abstract fallback, with0 page errors or analysis writes. No live model call was made; these checks do not establish new-prompt scientific quality. Historical successes, failures and ledgers remain; ANA-01 stays in progress."
+        "zh-CN": "2026-12-16集成验证：904项完整后端回归、前端生产构建、15个来源UI场景及4个运行记录定点场景通过。个人配置/额度/任务/Token与事件更新、正文优先一次双语生成及旧记录兼容已交付。只读核实现有数据含1篇narrative-v1全文任务，四项中英文正文均已持久化；这是单例链路结果，不代表跨领域内容质量。此次开发仅使用离线模型/临时测试库，新增付费调用0次；ANA-01整体继续进行，待扩大真实样本与复杂材料验收。",
+        "en": "Integrated checks on 2026-12-16 passed 904 full backend tests, the production frontend build, 15 source UI scenarios and four targeted activity scenarios. Personal settings/allowances/tasks/tokens/events, one-call full-text-first bilingual generation and historical compatibility are delivered. A read-only audit found one existing narrative-v1 full-text job with all four Chinese/English sections persisted; this single chain result does not establish cross-domain content quality. This development used offline models/temporary databases and added zero paid calls; ANA-01 remains in progress pending broader real-paper/complex-material acceptance."
       }
     },
     {
@@ -1023,12 +1044,18 @@
         "zh-CN": [
           "新增主机维护菜单和命令行：自动拉取核验镜像、停止写入后生成单份SQLite快照、轮换配置、检查新容器，成功后定向清理旧镜像。普通回退保留当前数据库；同版本不轮换，失败恢复配置，中断事务可显式恢复。",
           "25项维护测试在Linux服务器隔离目录全部通过，独立安全复查通过；实际状态、交互菜单、同版本无操作和备份quick_check通过。已安装维护入口，修正手动发布后的版本记录，清理3个旧镜像，仅保留当前与上一工作版本；应用、Caddy、其他服务和私有配置均未改变。",
-          "双语部署文档和私有服务器入口说明已同步；不自动还原数据库，不清理受其他容器引用或共享身份未核验的镜像。"
+          "双语部署文档和私有服务器入口说明已同步；不自动还原数据库，不清理受其他容器引用或共享身份未核验的镜像。",
+          "2026-12-15配置与冗余清理：个人模型配置统一保存在数据库，显式迁移旧环境值后清理.env.local/.env.example中的模型项；移除旧双轮严格执行、修复维护和无引用前端代码，保留历史成功/失败/费用及个人记录。849项后端测试、前端构建、10个离线浏览器场景通过，新增付费模型调用0次。",
+          "2026-12-15个人分析概览与弹窗：取消五秒客户端轮询，按本人SSE资源版本更新可见信息；默认三项指标与单按钮开关，任务/模型/用量弹窗，成功失败分组，未保存草稿保留。877项完整后端回归、16项事件复验、前端构建和17个离线浏览器场景通过；未复制真实数据库、未新增付费模型调用。",
+          "2026-12-16采集配置与展示：来源按钮统一中性边框，合并为默认150的跨来源候选上限；每次执行/续跑计入重复、过滤和无效候选，新增入库额度独立，游标页长不足时可少采且不跳过，旧冻结任务/计划保留原分页。定时/发表补全界面移除长说明，保留独立开关、字段、状态、错误和折叠详情，运行计数标为累计。904项后端、生产构建、15个UI与4个定点场景通过；只读确认205篇论文和既有1篇新流程全文双语成功记录，未新增付费模型调用。"
         ],
         "en": [
           "Added a host menu and CLI for verified pulls, one stopped-write SQLite snapshot, configuration rotation, container checks and targeted image cleanup. Rollback keeps the live database; same-version updates preserve backups, failed switches restore configuration and interrupted transactions support explicit recovery.",
           "All 25 maintenance tests passed in an isolated Linux directory, with independent safety review. Live status/menu, same-version no-op and backup quick_check passed. Installed the entry, reconciled manually changed release metadata and removed three old images, retaining current and previous versions without changing the app container, Caddy, other services or private settings.",
-          "Paired deployment docs and private host guidance are updated. Database restore is separate, and images referenced by other containers or unverified shared identities remain protected."
+          "Paired deployment docs and private host guidance are updated. Database restore is separate, and images referenced by other containers or unverified shared identities remain protected.",
+          "On 2026-12-15 configuration/redundancy cleanup made personal DB profiles the sole model configuration, explicitly migrating old environment values before cleaning model entries from local/example environment files. Retired strict two-phase execution, repair maintenance and unused frontend code were removed while preserving historical successes/failures/charges and personal records. 849 backend tests, the production frontend build and 10 offline browser scenarios passed, with zero new paid calls.",
+          "On 2026-12-15 personal analysis moved to a compact three-metric/single-switch overview with task/model/usage dialogs. Owner-scoped SSE versions replace five-second client polling; successful and failed tasks are separate and drafts persist. 877 full backend regressions, 16 event rechecks, the production build and 17 offline browser scenarios passed, without copying a live database or adding paid model calls.",
+          "On 2026-12-16 source controls adopted neutral outlined actions and a default-150 candidate limit across selected sources per execution/resume, counting duplicate/filtered/invalid slots independently of new-paper allowance. Native cursor granularity may leave unused allowance without skipping data; old frozen jobs/schedules preserve paging. Collection/publication controls drop long explanatory prose while retaining independent switches, fields, states/errors and folded details; activity counters are labeled cumulative. 904 backend tests, the production build, 15 UI and four targeted scenarios passed. A read-only audit confirmed 205 papers and one existing new-workflow full-text bilingual success, with zero newly paid model calls."
         ]
       }
     }

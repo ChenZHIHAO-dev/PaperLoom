@@ -96,7 +96,7 @@ docker compose -f compose.dev.yaml exec backend python -m pytest -q -p no:cachep
 docker compose -f compose.dev.yaml exec frontend npm run build
 ```
 
-按变更验证真实流程：登录/退出、搜索、详情、收藏、笔记刷新、导出，来源成功/失败/重复与版本保护。UI变更检查桌面/手机、语言/主题、长题名、空结果、键盘与滚动导航。当前有178项后端测试；新增功能追加能区分错误行为的测试。
+按变更验证真实流程：登录/退出、搜索、详情、收藏、笔记刷新、导出，来源成功/失败/重复与版本保护。UI变更检查桌面/手机、语言/主题、长题名、空结果、键盘与滚动导航。最新已验证后端测试结果见[进度](progress.md)，新增功能追加能区分错误行为的测试。
 
 生产验证使用一个镜像，不能用Vite开发服务器代替。开发API默认占8091；同时验证生产时另设`APP_PORT`，并使用生产配置的独立数据卷：
 
@@ -256,54 +256,73 @@ git log --oneline --decorate -5
 
 运行`python tools/catalog_quality.py --database data/dev.sqlite3 --target 300`，检查完整性、别名、去重幂等、方向／来源覆盖及固定公开书目对照集。这是指定样本的验收，不是全量检索／关联召回率评估。长时CLI容器应关闭镜像的Web健康检查，避免autoheal把它当成失效网页服务重启。
 
+## 来源候选预算契约
+
+新采集请求使用`max_candidates`：1～2000的严格整数，默认150。它限制每次运行／继续时所有选中来源合计的原始候选，重复、过滤及无效记录均计入。来源按原生页轮转；Crossref等已冻结的游标页不可拆分，余额不足时可少采，不跳过页尾。`max_new_papers`独立统计同一采集轮次及其续跑真正新增的规范论文。
+
+不能静默改写旧`page_size`／`max_pages`请求。读取冻结任务或已保存计划时保留旧键与断点，明确开始／保存新配置才转为全局预算。公开请求的`max_candidates: null`无效；内部旧模式序列化时省略该字段。新全局任务键不包含废弃分页参数，候选额度不进入水位范围键。`tests/test_source_candidate_limit.py`覆盖这些边界，并与适配器及统一范围回归一起检查。
+
 ## ANA-01模型配置
 
-在已有私有`.env.local`追加配置，保留管理员和数据库设置，不提交或输出密钥。`ANALYSIS_API_BASE_URL`填写Chat Completions基础地址，程序追加`/chat/completions`；非本机接口要求HTTPS。
+在“我的→论文分析与任务”保存自己的API基础地址、模型、密钥与日请求额度。持久数据库是模型配置唯一运行时来源；保存立即生效，保留自动开关，不调用模型，无需修改环境文件或重建容器。每个账户包括管理员只查看本人配置、任务与用量。配置GET只返回`has_api_key`；密钥输入留空保留原值，明确清除才移除。
 
-```dotenv
-ANALYSIS_ENABLED=false
-ANALYSIS_WORKFLOW=narrative
-ANALYSIS_BILINGUAL=true
-ANALYSIS_API_BASE_URL=https://your-provider.example/v1
-ANALYSIS_MODEL=your-model-name
-ANALYSIS_API_KEY=your-private-key
-ANALYSIS_JSON_MODE=prompt
-ANALYSIS_THINKING=true
-ANALYSIS_STREAM=true
-ANALYSIS_TIMEOUT_SECONDS=900
-ANALYSIS_MAX_CHARS=
-ANALYSIS_MAX_OUTPUT_TOKENS=
-ANALYSIS_DAILY_REQUESTS=30
-```
+| 新账户设置 | 默认值 |
+| --- | --- |
+| API基础地址／模型／密钥 | 空，在“我的”配置 |
+| 自动分析 | 关闭 |
+| 日请求额度 | 20，按UTC日 |
+| 请求超时／流式 | 900秒／开启 |
+| 深度分析 | 未指定，沿用提供商默认 |
+| JSON模式 | `json_object` |
+| 输出Token上限 | 空，省略应用上限字段 |
+| 输出上限参数名／模型代理 | `max_completion_tokens`／空，在个人高级设置配置 |
 
-默认选择`narrative`，即使旧环境仍有`ANALYSIS_AUTO_REVIEW=true`也一样。新的公开流程以一份完整材料、一次请求生成两种语言，由提示词约束内容，后端只做JSON／非空字段等基本检查。旧自动审阅开关仅在显式选择`ANALYSIS_WORKFLOW=legacy_review`后适用；不能通过切回旧模式忽视历史失败的已用调用次数和账本。
+适配器在基础地址后追加`/chat/completions`。深度分析、JSON模式、流式、超时及可选输出上限均在个人UI保存；高级设置的输出参数名可选`max_completion_tokens`或`max_tokens`，未设上限时两者均不发送。模型专用代理不继承系统代理。输入使用全部已取得文字，不提供用户截断选项；服务商上下文／输出限制和提取／传输安全边界仍有效。
 
-```sh
-docker compose -f compose.dev.yaml config --quiet
-docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
-```
+个人自动分析独立于采集和发表核验。开启后后台分批处理本人的论文；关闭后不再创建新的自动任务，已确认手动任务仍可执行。保存的API配置影响后续派发；提供商／材料改变须重新预览授权，额度／开关调整不使已确认手动任务失效。
 
-仅安装独立Compose时改用`docker-compose`。环境修改需重建后端容器运行环境，源码热更新本身不会刷新环境变量；保留数据卷，单纯提示词或应用源码修改无需重建依赖镜像。`ANALYSIS_ENABLED=false`保持全库分析关闭，确实需要入库后分析及有限批量补齐时再开启；采集与发表核验开关独立。
-
-输入上限留空／0发送全部取得的文字，输出上限留空／0省略`max_tokens`和`max_completion_tokens`。连贯解读要求单份完整输入，显式输入上限若会导致分段，则收费前失败，不静默截文或增加请求。服务商上下文／输出限制和提取边界仍生效；正数输出上限仍作为显式服务商参数。超时接受5～3600秒，900秒是选定的长请求示例。SSE收到完整`stop`和`[DONE]`才保存展示；可见的中途返回仅作私有审计，思考字段丢弃，超时／不完整输出不自动重发。`ANALYSIS_JSON_MODE=prompt`省略接口格式参数，仍保留JSON提示；支持时可用`json_object`。可选`ANALYSIS_PROXY_URL`只用于模型调用，不继承系统代理或自动跟随重定向。
-
-`ANALYSIS_DAILY_REQUESTS`按UTC日累计公私共享实际模型请求，不是每篇额外额度或金额上限。正常一篇连贯解读一次调用，同时包含中英；已开始、失败或不确定中断的请求继续计数。提高日额不会自动重试失败，改日期、提示词或重新打开页面不能抹除旧账本。
+日额按本人UTC日实际请求与未发预留计算，北京时间08:00换日，不是金额上限或每篇额外额度。正常一次连贯解读仅请求一次，同时生成两种语言。已经开始、失败及不确定是否发出的请求继续计数；提高额度或重新打开页面不清除账本，也不自动重试失败。
 
 ## 单篇API运行与费用控制
 
-受控测试保持全库分析关闭，替换实际论文ID与已有授权的共享日上限：
+受控试验保持个人自动关闭，通过UI选择论文。生成／重生成先预览，此时不下载材料、不预留额度、不调用模型，再于十分钟内确认；确认绑定本人且幂等。后台优先取得完整正文，只有取得／解析失败才回退完整已取得摘要，并保存实际原因；模型失败不能把可用正文降级成摘要。
+
+一次请求生成研究动机、问题依据、方法设计、实验验证四项连贯中英说明。实际system规则在`backend/app/analysis/policies/narrative.md`，由`narrative.py`载入，模型不会自行读取仓库skill。后端检查完整JSON及必要正文非空，解析有效可选来源编号并舍弃未知编号；这些检查不代表科学正确性核验。
+
+在任务列表查看进度、固定失败原因与持久结果。只有尚未发出模型请求的排队、等待额度或准备任务可取消；运行中请求不可取消。重生成保留旧任务／费用，新结果成功前保留上次成功解读。失败或未知中断只能通过新的受控操作重试，并遵守实际授权范围。
+
+阅读GET、刷新、重开及切语言只读取已存双语结果，不追加模型请求或材料准备。原题、原摘要与引文保持原语言。页面展示连贯正文，每项末尾统一折叠相关原文，保留旧段落引用对应；材料来源仍持久保存，阅读UI按要求省略范围／生成声明及重复摘要按钮。
+
+## 从模型环境配置升级
+
+新部署无需迁移，直接在“我的”配置。已有部署先准备包含升级工具的新源码／镜像，保留旧环境值，并继续挂载原有已初始化数据库。先只读预览：
 
 ```sh
-docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP
-docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP --single-part --allow-abstract --run
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.config_migration
 ```
 
-首条只读预览不下载、不排队、不调用模型；第二条仅在本轮已授权的真实测试范围内执行，为指定公共论文准备材料并运行对应流程。全文专项验收省略`--allow-abstract`；该选项仅允许正文取得／解析失败后的完整摘要回退。已有同材料成功结果会复用，历史失败请求不静默重发。普通连贯解读没有第二次审阅或自动修正请求。本轮实施不调用真实API，离线样例不代表真实模型内容验收。
+检查仅含数量的报告，再明确应用并指定一个尚不存在的私有备份文件：
 
-运行时规则在`backend/app/analysis/policies/narrative.md`，由`narrative.py`写进实际system消息；生成行为应修改这些文件，模型不会自行读取仓库skill。论文文本继续作为不可信user数据。付费试验前，以离线提供商验证实际提示词和完整材料、单次额度、基本失败处理、无效引用容错、双语缓存与旧结果兼容。
+```sh
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.config_migration --apply --backup /data/analysis-config-before.sqlite3
+```
 
-普通GET、刷新、切语言和重开只读且零调用。页面显示四项连贯正文和每项统一折叠的相关原文，旧分段引用保留对应关系。新结果标记AI生成，不标成严格核验通过；原响应／用量私有保存，公开失败使用固定安全错误码，不输出提供商正文或密钥。
+工具为现有账户冻结原有效默认，已有个人字段、明确清除的密钥与自动开关优先；只有原管理员在这一次迁移中继承本人的旧连接／密钥／代理。不打开已关闭开关、不创建任务、不联网；实际变更才递增配置版本，无变化不重写。非法配置使用固定错误码，不回显原值。备份含私人凭据，应保持私有。
 
-## 历史严格审阅维护
+应用成功后，从私有`.env.local`删除所有`ANALYSIS_*`项，保留管理员、数据库、部署、来源与会期设置，再重建后端运行环境，保留数据卷：
 
-原逐论断facts／checks／issues契约、强制生成加审阅流程及显式digest恢复工具，保留给历史任务和`legacy_review`模式，不再是默认连贯解读流程。不能用它们把旧失败响应改称新成功；原请求、原文校正、无人干预失败试验和费用记录保留。合格旧缓存仍可零调用读取。维护细节集中在仓库[分析运行步骤](../../.agents/skills/paperloom-fulltext-analysis/references/runbook.md#legacy-two-phase-maintenance)，维护意见不发送给模型充当系统指令。
+```sh
+docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
+```
+
+仅安装独立Compose时改用`docker-compose`。生产`app`服务及镜像准备见[部署指南](deployment.md#分析运行配置)。应用启动不自动执行升级工具；残留旧模型环境项不会配置当前运行时。
+
+## 个人管理与筛选回归检查
+
+管理API见[架构](architecture.md#个人模型与任务管理)。以离线提供商覆盖账户切换、密钥保留／清除、配置版本、个人高级设置、独立自动开关、预览过期／陈旧、重复确认、待执行取消与派发竞态、运行中拒绝取消、个人日额预留及安全失败。验证额度／开关修改保留已确认任务，降低日额后派发前重新检查，替换任务不抹除已有成功；管理员与普通账户遵守相同所有权边界。
+
+用量测试覆盖实际attempt优先、失败／部分／未知usage、无网络seed、历史回退、UTC区间／模型／每日汇总与账户隔离。流式累计usage不能逐片相加，缓存不能再计一次请求。密钥、原始材料／提供商响应及思考内容不进入普通响应或浏览器存储。个人准备／取消状态与反复中英阅读GET不能写队列或账本。
+
+发现页在分页前组合方向任一／全部、会议／期刊名称与类型、正式发表年份及有记录的引用／荣誉条件。验证未知与0、明确获奖依据、越界页、清空／应用／重置、兴趣保留和来源弹窗草稿。`/feed/filters`只读返回全库选项及覆盖率，不为填充空结果伪造元数据或调用外部服务。
+
+执行受影响后端测试、前端生产构建及桌面／手机的语言／主题流程。离线测试不授予付费试验权限；集成后只把实际结果写入共享进度源，机制检查不代表广泛论文质量已验收。

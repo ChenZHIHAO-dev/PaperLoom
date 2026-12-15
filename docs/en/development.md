@@ -256,54 +256,73 @@ For a development reduction, disable both collection and automatic publication v
 
 Run `python tools/catalog_quality.py --database data/dev.sqlite3 --target 300` for integrity, aliases, idempotent deduplication, direction/source coverage and the frozen public bibliographic case set. This is acceptance of the named sample, not a global retrieval/association recall estimate. Long CLI containers must disable the image web health check so an autoheal service does not restart them.
 
+## Source candidate budget contract
+
+New collection payloads use `max_candidates`: a strict integer from 1 to 2000, default 150. It caps raw candidates across every selected source for one run/resume; duplicates, filters and invalid records count. Native pages rotate between sources. An indivisible frozen cursor page, including Crossref's, may leave unused allowance rather than skip its tail. `max_new_papers` separately counts new canonical papers across the same collection cycle and its continuations.
+
+Do not silently rewrite old `page_size`/`max_pages` payloads. Reading a frozen job or stored schedule preserves its legacy keys and checkpoints; explicit new Start/Save adopts the global budget. Public `max_candidates: null` is invalid; internal legacy mode omits the field when serializing. Global job keys exclude obsolete page settings, and candidate limits stay outside the watermark scope key. Cover these boundaries in `tests/test_source_candidate_limit.py`, alongside adapter and unified-scope regressions.
+
 ## ANA-01 model configuration
 
-Append to the existing private `.env.local`; preserve administrator/database settings and never commit or print the key. `ANALYSIS_API_BASE_URL` is a Chat Completions base URL; the adapter appends `/chat/completions`. Non-loopback endpoints require HTTPS.
+Use My → Paper analysis & tasks to save your own API base URL, model, key and daily request allowance. The persistent database is the only runtime source for model settings. Saving applies immediately, preserves the automatic switch and makes no model request; no environment edit or container recreation is needed. Each account, including administrators, sees only its own configuration, jobs and usage. Configuration GET returns `has_api_key`, never the key; a blank key field retains the saved key and explicit clearing removes it.
 
-```dotenv
-ANALYSIS_ENABLED=false
-ANALYSIS_WORKFLOW=narrative
-ANALYSIS_BILINGUAL=true
-ANALYSIS_API_BASE_URL=https://your-provider.example/v1
-ANALYSIS_MODEL=your-model-name
-ANALYSIS_API_KEY=your-private-key
-ANALYSIS_JSON_MODE=prompt
-ANALYSIS_THINKING=true
-ANALYSIS_STREAM=true
-ANALYSIS_TIMEOUT_SECONDS=900
-ANALYSIS_MAX_CHARS=
-ANALYSIS_MAX_OUTPUT_TOKENS=
-ANALYSIS_DAILY_REQUESTS=30
-```
+| New account setting | Default |
+| --- | --- |
+| API base URL / model / key | Blank; configure in My |
+| Automatic analysis | Off |
+| Daily request allowance | 20, per UTC day |
+| Request timeout / streaming | 900 seconds / on |
+| Thinking | Unspecified; provider default |
+| JSON mode | `json_object` |
+| Output token cap | Unset; omit application token-limit fields |
+| Output cap parameter / model proxy | `max_completion_tokens` / blank, in personal advanced settings |
 
-`narrative` is the default even if an old environment still contains `ANALYSIS_AUTO_REVIEW=true`. The new public workflow produces both languages in one whole-material request, with prompt constraints and basic JSON/nonempty-field checks. The old auto-review flag applies only after explicit selection of `ANALYSIS_WORKFLOW=legacy_review`. Do not switch to legacy mode just to continue old strict failures without considering their preserved attempts and allowance.
+The adapter appends `/chat/completions` to the configured base URL. Set provider-specific thinking, JSON mode, streaming, timeout and an optional output cap through the same personal UI. The advanced output parameter can be `max_completion_tokens` or `max_tokens`; an unset cap sends neither. The model-only proxy does not inherit system proxies. Paper input uses all acquired text with no user truncation option; provider context/output limits and extraction/transport safety bounds still apply.
 
-```sh
-docker compose -f compose.dev.yaml config --quiet
-docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
-```
+Personal automation is independent of source collection and publication verification. Enabling it permits bounded background analysis for that owner; disabling stops new automatic task creation. Confirmed manual work can run while automatic analysis is off. Changes to a saved API profile affect subsequent dispatch; provider/material changes require a new authorized preview, while allowance/switch edits preserve already confirmed manual work.
 
-Use `docker-compose` instead where standalone Compose is installed. Environment changes require backend recreation; source reload alone does not refresh environment variables. Preserve data volumes; no dependency/image rebuild is required for a prompt or application-source-only change. `ANALYSIS_ENABLED=false` keeps catalog generation off. Enable it only when automatic new-paper analysis and bounded backfill are desired; collection and publication-verification switches remain independent.
-
-Blank/zero input settings send all acquired text; blank/zero output limits omit `max_tokens` and `max_completion_tokens`. The narrative workflow requires a single whole-material input; an explicit finite input cap that would split it fails before charging instead of silently truncating or adding calls. Provider context/output limits and extraction bounds still apply. Positive output caps remain an explicit provider setting. Timeout accepts 5..3600 seconds; 900 seconds is the selected long-request example. SSE waits for complete `stop` and `[DONE]` before saving/publication. Partial visible responses remain private, thinking fields are discarded, and timeout/incomplete output does not auto-repeat the request. `ANALYSIS_JSON_MODE=prompt` omits the endpoint response-format parameter while retaining JSON instructions; use `json_object` where supported. Optional `ANALYSIS_PROXY_URL` applies only to model calls; global proxies and redirects are not inherited.
-
-`ANALYSIS_DAILY_REQUESTS` is a UTC-day allowance shared by actual public/private model requests, not a per-paper or money limit. One normal narrative job uses one request for both language versions. Started/failed/uncertain attempts remain counted. More allowance does not automatically retry a failure, and changing dates, prompt settings or reopening pages must not erase prior ledgers.
+The allowance counts the owner's actual requests and unsent reservations by UTC day, resetting the day at 08:00 Beijing time. It is not a monetary or per-paper cap. A normal narrative task uses one request for both languages. Started, failed and uncertain sent requests remain counted; increasing the limit or reopening a page never clears the ledger or automatically retries failures.
 
 ## One-paper API run and cost control
 
-Keep catalog analysis off for a controlled test. Substitute actual paper ID and the already authorized shared daily cap:
+For a controlled test, keep personal automation off and use the UI paper picker. Preview generate/regenerate without downloading material, reserving budget or calling a model, then confirm within ten minutes. Confirmation is owner-bound and idempotent. The worker acquires complete body text first; only body retrieval/parsing failure permits a complete acquired abstract fallback, with its actual reason retained. A model failure cannot downgrade available body text to an abstract.
+
+One request generates connected motivation, problem evidence, method and evaluation in Chinese and English. The actual system policy is `backend/app/analysis/policies/narrative.md`, loaded by `narrative.py`; the model does not independently read repository skills. The server checks complete JSON and nonempty required prose, resolving optional valid source IDs and dropping unknown references. These checks do not establish scientific correctness.
+
+Check progress, safe failure reasons and persisted results in the task list. Cancel only queued, budget-waiting or preparing work before a model request starts. Running requests cannot be cancelled; regeneration preserves old tasks/charges and the previous successful reading until a replacement succeeds. Retry a failed or interrupted attempt only through a new controlled action within the user's authorized scope.
+
+Reading GET, refresh, reopening and language changes read the saved bilingual result without extra model calls or material preparation. Original titles, abstracts and quotations retain their language. The page renders connected prose and one collapsed related-source area per section, preserving old paragraph associations. Stored material provenance remains available although the requested reading UI omits the scope/generation disclaimers and repeated abstract buttons.
+
+## Upgrade from model environment configuration
+
+Fresh deployments need no migration: configure personal settings in My. An existing deployment must first make the new upgrade tool available while retaining its old environment values and original mounted, initialized database. Preview without writes:
 
 ```sh
-docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP
-docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.smoke --paper PAPER_ID --max-calls DAILY_CAP --single-part --allow-abstract --run
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.config_migration
 ```
 
-The first command is read-only and never downloads, queues or calls the model. Execute the second only within the current authorized test scope; it prepares the one selected public paper and runs its applicable workflow. Omit `--allow-abstract` for body-only acceptance; the option permits only a complete-abstract fallback after body retrieval/parsing failure. Existing same-material successes are reused, and historical failed attempts are not silently reissued. Normal narrative generation has no second review request or automatic repair request. This implementation round makes no live API call; offline fixtures are not real model acceptance.
+Review the count-only report, then explicitly apply with a new private backup path:
 
-The runtime policy is `backend/app/analysis/policies/narrative.md`, loaded by `narrative.py` into the actual system message. Change these files for generation behavior; models do not independently read repository skills. Paper text remains untrusted user data. Verify the outgoing prompt/complete material, single-call budget, basic failure handling, unknown-reference tolerance, bilingual cache projection and legacy-result compatibility with offline providers before a charged trial.
+```sh
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.config_migration --apply --backup /data/analysis-config-before.sqlite3
+```
 
-Reading GET, refresh, language changes and reopening remain read-only and call-free. The page shows connected four-section prose and one collapsed related-source area per section, preserving old paragraph-to-source associations. It labels new output AI-generated, not verified. Raw responses/usage stay private; public failures use fixed safe codes, not provider response bodies or credentials.
+The tool freezes effective old defaults for existing accounts. Explicit personal fields, cleared keys and automatic switches win; only the original administrator can inherit their old connection/key/proxy in this one-time migration. It does not enable a closed personal switch, create tasks or call a network service. Changed profiles increment their revision; unchanged profiles are not rewritten. Invalid configuration fails with a fixed error without revealing its values. Backups contain private credentials and must stay private.
 
-## Legacy strict-review maintenance
+After a successful apply, remove every `ANALYSIS_*` entry from the private `.env.local`, retaining administrator, database, deployment, source and conference settings. Recreate the backend runtime without removing data volumes:
 
-The former per-claim facts/checks/issues contract, mandatory generation-plus-review pipeline and explicit digest-bound recovery tools are retained for historical jobs and `legacy_review` mode. They are not the default narrative workflow and must not be used to reclassify an old failed response as a newly successful one. Original attempts, source corrections, failed unattended trials and charges stay immutable. Existing qualified legacy caches may be read without another call. Maintenance details are isolated in the repository [analysis runbook](../../.agents/skills/paperloom-fulltext-analysis/references/runbook.md#legacy-two-phase-maintenance); do not send its maintenance notes as model instructions.
+```sh
+docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
+```
+
+Use `docker-compose` where standalone Compose is installed. See [deployment](deployment.md#analysis-runtime-configuration) for the production `app` service and image preparation. This tool is never run automatically by application startup; leaving obsolete model variables in the environment does not configure the current runtime.
+
+## Personal management and filter regression checks
+
+Management APIs are documented in [architecture](architecture.md#personal-modeltask-management). Exercise account switching, key retention/clear, configuration revisions, personal advanced settings, independent automation, preview expiry/staleness, duplicate confirmation, pending cancellation and dispatch races, running-call rejection, per-user allowance reservation and safe failures with offline providers. Confirm allowance/switch edits preserve confirmed work, a lowered cap is checked again before dispatch, and existing successful readings survive replacement. Administrators and ordinary users follow the same ownership boundary.
+
+Usage tests cover actual-attempt precedence, failed/partial/unknown usage, no-network seeds, historical fallback, UTC range/model/day totals and account isolation. Do not sum streaming cumulative chunks or count cached results as another request. Keep keys, raw material/provider payloads and reasoning out of ordinary responses and browser storage. Reading pending/cancelled states and repeated Chinese/English GETs must not write queues or ledgers.
+
+For discovery, apply any/all topics, venue type/name, formal year and recorded citation/recognition filters before pagination. Check unknown versus zero, explicit award evidence, out-of-range pages, clear/apply/reset, interest preservation and source-modal drafts. `/feed/filters` returns read-only catalog-wide options and coverage; do not fabricate metadata or call external services to fill an empty result.
+
+Run focused backend tests, the production frontend build and desktop/mobile language/theme flows. Offline tests do not authorize a paid experiment. Record exact integrated outcomes in the shared progress source; mechanism checks do not demonstrate broad live-paper quality.

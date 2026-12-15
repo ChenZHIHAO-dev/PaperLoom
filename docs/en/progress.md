@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-14. Current milestone: `release-manager-2026-12-09`; runtime version: `0.1.0`.
+Updated: 2026-12-16. Current milestone: `release-manager-2026-12-09`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -14,7 +14,7 @@ The entries below are handoff milestones, not claims that matching Git tags exis
 - [x] **Administrator and personal records** — Implemented. Administrator login, saved papers, private notes and BibTeX/RIS work within the current scope; registration is closed.
 - [ ] **Paper-source integration** — Partial. Persisted rolling schedules, fourteen unified directions, native paging/checkpoints/version guards, local-first publication verification, provider cooldowns and conservative canonical identity are implemented and accepted on a 300-paper development sample. Fixed editions, a live IEEE key, population coverage and fuzzy identity review remain limitations.
 - [ ] **Personalized recommendation system** — Pending. The feed uses basic topic/time ordering; feedback, retrieval/reranking models and recommendation evaluation are not implemented.
-- [ ] **Paper analysis** — Partial. Default full-text-first bilingual reading now uses one prompt-constrained generation, basic format checks, optional related text and a persistent coherent four-section cache. Old successes and failure/billing audits remain; strict two-phase work is explicit legacy mode and new live quality awaits sampling.
+- [ ] **Paper analysis** — Partial. Full-text-first single-call bilingual reading and durable caches work with personal UI profiles, independent allowances/automation, task lists, controlled regeneration, pending cancellation and token accounting. Broader new-prompt live quality remains to be sampled.
 - [x] **Development and image foundation** — Implemented. Development containers, production Compose and data migration are verified; Actions publishes public GHCR with a short-lived token, with anonymous server pull/up and public flows checked.
 
 ## Next shared work items
@@ -28,6 +28,13 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 - Deliverable: Current 300-paper development scope: scheduled/manual increments, checkpoints, fourteen directions, persistent provider cooldowns, local-first publication checks, conservative canonical identity/aliases and quality tools. Population coverage, additional editions and fuzzy identity decisions are extensions.
 - Acceptance: Accepted within the current 300-paper development scope: incremental/frozen-scope regressions, provider outcome partitions/persistent cooldowns, 44 identity cases, 28 actual merges with alias compatibility, ten populated sources/fourteen topics, integrity and private-table preservation. All 90 preprints have check records: 54 reliable links and 36 incomplete provider queries awaiting verification; this does not establish population coverage or every publication status.
 
+### DISC-01 · Advanced paper filters
+
+- [x] Implemented · Codex
+- FR: FR-02, FR-03
+- Deliverable: Any/all topics, venue kind/name, formal-year ranges, recorded citation thresholds and Best Paper/Oral filter before pagination with explicit unknown coverage.
+- Acceptance: Fifteen filter regressions and four real-API browser flows passed, covering intersections, reset, empty states, mobile/languages and no invented unknown metadata.
+
 ### REC-01 · Recommendation baseline and evaluation
 
 - [ ] Pending · Unassigned
@@ -39,8 +46,8 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 - [ ] In progress · Codex
 - FR: FR-10, FR-11, FR-12, FR-16, FR-31, FR-34
-- Deliverable: One full-text-first API request for coherent bilingual four-section reading, with system constraints on logic/source faithfulness/format, basic JSON/nonempty checks, optional sources and durable cache; old jobs and ledgers remain.
-- Acceptance: On2026-12-14 narrative-v1 single-call generation and coherent four-section layout passed1351 offline backend tests with1 skip and the production frontend build.20 Chromium scenarios covered a real legacy cache, new-shape fixtures, both languages/themes, desktop/390px mobile, optional references, progress, format failure and complete-abstract fallback, with0 page errors or analysis writes. No live model call was made; these checks do not establish new-prompt scientific quality. Historical successes, failures and ledgers remain; ANA-01 stays in progress.
+- Deliverable: Single-call full-text-first bilingual readings and personal API/allowance/task controls are implemented. My shows three allowance/paper metrics and one automation button; tasks, configuration and usage open dialogs. Owner events update affected sections, success/failure groups stay separate, and historical results/ledgers remain.
+- Acceptance: Integrated checks on 2026-12-16 passed 904 full backend tests, the production frontend build, 15 source UI scenarios and four targeted activity scenarios. Personal settings/allowances/tasks/tokens/events, one-call full-text-first bilingual generation and historical compatibility are delivered. A read-only audit found one existing narrative-v1 full-text job with all four Chinese/English sections persisted; this single chain result does not establish cross-domain content quality. This development used offline models/temporary databases and added zero paid calls; ANA-01 remains in progress pending broader real-paper/complex-material acceptance.
 
 ### OPS-01 · Production-server container migration
 
@@ -64,7 +71,7 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | --- | --- | --- | --- |
 | FR-01 | ☐ | Accounts and sessions | **Partial**: Administrator login, logout and record isolation work; invitations and registration remain pending. |
 | FR-02 | ☐ | Research interests | **Partial**: Fourteen concrete directions support filters, collection and device interests; legacy aggregate preferences expand compatibly, while account UI sync and natural-language profiles remain pending. |
-| FR-03 | ☐ | Discovery and recommendation | **Partial**: The feed supports topic filters, curated order and date order; personalized recommendation remains unimplemented. |
+| FR-03 | ☐ | Discovery and recommendation | **Partial**: Catalog/date ordering and any/all topic, venue, evidenced year, recorded citation and Best Paper/Oral filters work; personalized ranking remains pending. |
 | FR-04 | ☐ | Reading history and recommendation deduplication | **Pending**: Stable paper IDs deduplicate imports; per-user read/seen history and repeat suppression remain pending. |
 | FR-05 | ☐ | Recommendation feedback | **Pending**: Reversible relevance/later feedback and its ranking effects remain pending. |
 | FR-06 | ☑ | Basic search | **Implemented**: Local title/author/arXiv-ID/abstract/tag text search supports paging, title-only scope and hit excerpts; method-adoption relations, DOI and semantic retrieval remain pending. |
@@ -77,7 +84,7 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-13 | ☐ | Full-paper reader and progress | **Pending**: Full text opens externally; an integrated reader, return position and annotations remain pending. |
 | FR-14 | ☐ | Paragraph translation and terminology | **Pending**: Bilingual UI and editorial examples exist; automatic paper translation and glossaries remain pending. |
 | FR-15 | ☐ | Paper-grounded Q&A | **Pending**: Paper Q&A with material scope and evidence remains pending. |
-| FR-16 | ☐ | Background jobs | **Partial**: Collection retains checkpoints/recovery; new public analysis uses one request, shared per-call allowances, persistent bilingual caches and safe failures. Legacy/private tasks stay isolated and failures do not auto-repeat; cancellation/billing reconciliation remain extensions. |
+| FR-16 | ☐ | Background jobs | **Partial**: Personal analysis has durable queues, signed confirmations, pending cancellation, independent daily allowances, bilingual caches and recorded-token accounting. Old jobs and actual/uncertain charges remain; started requests are not represented as cancelled. |
 | FR-17 | ☐ | Versions and publication links | **Partial**: Version protection, bibliography links, conservative cross-source canonical IDs and old-ID aliases preserve native evidence/private notes/versions. Conflicting or fuzzy identities require review; broad coverage is separate. |
 | FR-18 | ☐ | Saved papers, notes and reading state | **Partial**: Saved papers, private notes and restart persistence work; reading progress, tags and lists remain pending. |
 | FR-19 | ☐ | Citation and data export | **Partial**: BibTeX/RIS export works; Markdown/CSV/JSON export remains pending. |
@@ -92,7 +99,7 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-28 | ☐ | Authorized Zotero sync | **Pending**: Collection authorization, incremental sync, conflict handling and revocation remain pending. |
 | FR-29 | ☐ | Zotero reading plugin | **Pending**: Selected-text processing, translation and evidence-note insertion remain pending. |
 | FR-30 | ☐ | Cross-paper comparison | **Pending**: Condition/method comparison with per-cell provenance remains pending. |
-| FR-31 | ☐ | Source, model and budget settings | **Partial**: Unified sources, environment model settings, policy versions and shared private/public daily allowances exist. Model settings/catalog-wide analysis are still backend environment controls; a separate management UI remains pending. |
+| FR-31 | ☐ | Source, model and budget settings | **Partial**: Unified source management works. Each signed-in user configures a persistent hot API/model/key, daily allowance and automatic switch in My. Legacy shared maintenance stays separate; source credentials retain their existing server configuration. |
 | FR-32 | ☐ | Health and job status | **Partial**: Health, source outcomes, job status and errors are available; generation cost and full monitoring remain pending. |
 | FR-33 | ☐ | Recovery and storage management | **Partial**: SQLite persistence, restart and backup steps exist; full restore drills, deletion and limits need acceptance checks. |
 | FR-34 | ☐ | Model service integration | **Partial**: An OpenAI-compatible API has been exercised on a complete acquired paper, with real responses, failure diagnostics and persistence. A source-corrected single-paper reading passed; multi-paper automatic quality and additional providers still need validation. |
@@ -108,6 +115,9 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 - Added a host menu and CLI for verified pulls, one stopped-write SQLite snapshot, configuration rotation, container checks and targeted image cleanup. Rollback keeps the live database; same-version updates preserve backups, failed switches restore configuration and interrupted transactions support explicit recovery.
 - All 25 maintenance tests passed in an isolated Linux directory, with independent safety review. Live status/menu, same-version no-op and backup quick_check passed. Installed the entry, reconciled manually changed release metadata and removed three old images, retaining current and previous versions without changing the app container, Caddy, other services or private settings.
 - Paired deployment docs and private host guidance are updated. Database restore is separate, and images referenced by other containers or unverified shared identities remain protected.
+- On 2026-12-15 configuration/redundancy cleanup made personal DB profiles the sole model configuration, explicitly migrating old environment values before cleaning model entries from local/example environment files. Retired strict two-phase execution, repair maintenance and unused frontend code were removed while preserving historical successes/failures/charges and personal records. 849 backend tests, the production frontend build and 10 offline browser scenarios passed, with zero new paid calls.
+- On 2026-12-15 personal analysis moved to a compact three-metric/single-switch overview with task/model/usage dialogs. Owner-scoped SSE versions replace five-second client polling; successful and failed tasks are separate and drafts persist. 877 full backend regressions, 16 event rechecks, the production build and 17 offline browser scenarios passed, without copying a live database or adding paid model calls.
+- On 2026-12-16 source controls adopted neutral outlined actions and a default-150 candidate limit across selected sources per execution/resume, counting duplicate/filtered/invalid slots independently of new-paper allowance. Native cursor granularity may leave unused allowance without skipping data; old frozen jobs/schedules preserve paging. Collection/publication controls drop long explanatory prose while retaining independent switches, fields, states/errors and folded details; activity counters are labeled cumulative. 904 backend tests, the production build, 15 UI and four targeted scenarios passed. A read-only audit confirmed 205 papers and one existing new-workflow full-text bilingual success, with zero newly paid model calls.
 
 ### conference-directory-2026-12-09 · CCF venue directory, milestones and daily checks
 

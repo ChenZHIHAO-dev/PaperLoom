@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.analysis import automatic, evidence, materials, narrative, provider, routes, service, smoke
+from app.analysis import automatic, evidence, materials, narrative, provider, routes, service
 from app.db import connect
 from app.settings import get_settings
 from test_analysis_automatic import PAPER_ID, app, offline, rows, settings
@@ -47,10 +47,7 @@ def no_live_transport(monkeypatch):
 
 @pytest.fixture
 def narrative_app(app, monkeypatch):
-    # The inherited flag is deliberately True: it must not force two calls in
-    # the explicitly selected narrative workflow.
-    app.state.settings = replace(app.state.settings, analysis_workflow="narrative", analysis_auto_review=True,
-        analysis_bilingual=True, analysis_enabled=True, analysis_max_chars=None,
+    app.state.settings = replace(app.state.settings, analysis_enabled=True, analysis_max_chars=None,
         analysis_max_output_tokens=None, analysis_daily_requests=30)
     material = full_material([
         {"id": "pdf-page-7", "label": "PDF page 7", "page": 7,
@@ -96,11 +93,10 @@ def offline_model(monkeypatch, *, mutate=None, on_call=None, error=None):
     return calls
 
 
-def run(app, entry="background", **kwargs):
-    if entry == "background":
-        return automatic.process_batch(config(app))
-    return smoke.run(replace(config(app), analysis_enabled=False), PAPER_ID,
-                     max_calls=config(app).analysis_daily_requests, **kwargs)
+def run(app, entry="background"):
+    pending = automatic.enqueue_due(config(app))
+    worker = automatic.run_queued if entry == "background" else narrative.run_queued
+    return [job_id for job_id in pending if worker(config(app), job_id)]
 
 
 def dump(path):
@@ -114,7 +110,7 @@ def frozen_part(app):
     return parts[0]
 
 
-@pytest.mark.parametrize("entry", ["background", "smoke"])
+@pytest.mark.parametrize("entry", ["background", "worker"])
 def test_one_call_publishes_coherent_bilingual_sections_without_review(narrative_app, monkeypatch, entry):
     calls = offline_model(monkeypatch)
     run(narrative_app, entry)
@@ -200,7 +196,6 @@ def test_basic_format_does_not_invoke_old_numeric_comparison_or_depth_gates(narr
     content = content_for(wire)
     content["sections"]["problem"].update(text_zh="研究动机。", text_en="Research motivation.")
     before = deepcopy(content)
-    monkeypatch.setattr(evidence, "_check_facts", lambda *args, **kwargs: pytest.fail("No lexical truth gate"))
     monkeypatch.setattr(service, "validate_language", lambda *args, **kwargs: pytest.fail("No strict language-ratio gate"))
     result = narrative.finalize(content, part)
     assert content == before
@@ -229,7 +224,7 @@ def test_missing_required_content_fails_once_without_publishing_partial_fields(n
     automatic.initialize(path)
     monkeypatch.setattr(service, "stamp", lambda: "2099-10-09T00:00:01+00:00")
     run(narrative_app)
-    run(narrative_app, "smoke")
+    run(narrative_app, "worker")
     assert len(calls) == 1 and len(rows(path)) == len(rows(path, "analysis_call_reservations")) == 1
 
 
@@ -248,7 +243,7 @@ def test_transport_failure_retains_one_attempt_and_never_retries_after_restart(n
     automatic.initialize(path)
     monkeypatch.setattr(service, "stamp", lambda: "2099-10-10T00:00:01+00:00")
     run(narrative_app)
-    run(narrative_app, "smoke")
+    run(narrative_app, "worker")
     assert len(calls) == 1
     assert {table: rows(path, table) for table in original} == original
 
@@ -263,12 +258,11 @@ def test_one_remaining_daily_call_can_complete_a_whole_reading(narrative_app, mo
     assert len(calls) == 1
 
 
-@pytest.mark.parametrize("entry", ["background", "smoke"])
+@pytest.mark.parametrize("entry", ["background", "worker"])
 def test_a_split_input_plan_is_rejected_before_any_charge_or_request(narrative_app, monkeypatch, entry):
     narrative_app.state.settings = replace(config(narrative_app), analysis_max_chars=1000)
     calls = offline_model(monkeypatch)
-    expected = provider.ProviderError if entry == "background" else smoke.SmokeError
-    with pytest.raises(expected) as caught:
+    with pytest.raises(provider.ProviderError) as caught:
         run(narrative_app, entry)
     assert caught.value.code == "single_part_required"
     path = config(narrative_app).database_path
@@ -288,7 +282,7 @@ def test_restart_while_a_call_is_uncertain_does_not_publish_or_resend(narrative_
         "paper_analysis_attempts", "analysis_call_reservations")}
     monkeypatch.setattr(service, "stamp", lambda: "2099-10-11T00:00:01+00:00")
     run(narrative_app)
-    run(narrative_app, "smoke")
+    run(narrative_app, "worker")
     assert len(calls) == 1
     assert {table: rows(path, table) for table in original} == original
 
@@ -310,7 +304,7 @@ def test_get_language_switch_refresh_and_disabled_read_reuse_persisted_output(na
     disabled = replace(config(narrative_app), analysis_enabled=False, analysis_api_key="")
     assert automatic.reading_status(disabled, PAPER_ID, "en")["status"] == "completed"
     run(narrative_app)
-    run(narrative_app, "smoke")
+    run(narrative_app, "worker")
     assert len(calls) == 1 and dump(path) == original
 
 
@@ -385,29 +379,49 @@ def test_complete_abstract_fallback_keeps_scope_reason_and_has_no_fabricated_pag
     assert all("page" not in unit for unit in calls[0]["request"]["source_units"])
 
 
-@pytest.mark.parametrize("failed", [False, True])
-def test_switching_from_strict_workflow_preserves_paid_successes_and_failures(narrative_app, monkeypatch, failed):
-    from test_analysis_api_pipeline import offline_model as strict_model
-    legacy = replace(config(narrative_app), analysis_workflow="legacy_review", analysis_auto_review=True)
-    calls = strict_model(monkeypatch, error_phase="generate" if failed else None, error_code="provider_timeout")
-    automatic.process_batch(legacy)
-    path = legacy.database_path
+@pytest.mark.parametrize("legacy_status", ["automated_review_passed", "source_reviewed", "failed", "interrupted"])
+def test_historical_successes_failures_and_charges_are_read_without_old_execution(narrative_app, monkeypatch, legacy_status):
+    settings = config(narrative_app)
+    path, now, job_id = settings.database_path, service.stamp(), "historical-paid-fixture"
+    material, part = narrative_app.state.fixture_material, frozen_part(narrative_app)
+    policy = automatic.policy_for(settings, "zh")
+    policy.pop("narrative")
+    policy.update(prompt="historical-rules", auto_review={"workflow": "api-review-v1"})
+    success = legacy_status in {"automated_review_passed", "source_reviewed"}
+    status = "completed" if success else legacy_status
+    if legacy_status == "source_reviewed":
+        policy["auto_review"] = None
+    data = {"material_scope": "full_text", "material_metadata": material["metadata"],
+            "material_is_excerpt": False, "language": "zh", "source_hash": material["source_hash"],
+            "paper_version": material["paper_version"], "api_progress": {"completed": 2 if success else 0, "total": 2}}
+    if success:
+        data["review_status"] = legacy_status
+    saved = narrative.result_for(narrative.finalize(content_for(narrative.request(part)), part), part, {}) if success else None
+    with connect(path) as db:
+        db.execute("INSERT INTO paper_analysis_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (
+            job_id, PAPER_ID, "zh", "historical-cache", status, json.dumps(data), json.dumps(material),
+            json.dumps(policy), now, now, json.dumps(saved) if saved else None, None if success else "provider_timeout"))
+        db.execute("INSERT INTO paper_analysis_parts VALUES(?,?,?,?,?,?,?)", (
+            job_id, 0, status, json.dumps(part), json.dumps(saved) if saved else None, None, now))
+        for index in range(2 if success else 1):
+            db.execute("INSERT INTO paper_analysis_attempts VALUES(?,?,?,?,?,?,?,?,?)", (
+                job_id, 0, index, "{}", "{}", None, status, now, now))
+            assert service.reserve_call(db, settings, "public", job_id, index, start=True)
+            service.finish_call(db, "public", job_id, index, status)
     job = rows(path)[0]
-    assert job["status"] == ("failed" if failed else "completed")
-    assert len(calls) == (1 if failed else 2)
     original = {table: rows(path, table) for table in ("paper_analysis_jobs", "paper_analysis_parts",
         "paper_analysis_attempts", "paper_analysis_reviews", "analysis_call_reservations")}
     monkeypatch.setattr(service, "generate", lambda *args: pytest.fail("A workflow change must not silently regenerate a paid paper"))
     for language in ("zh", "en"):
         state = automatic.reading_status(config(narrative_app), PAPER_ID, language)
         assert state["status"] == job["status"] and state["analysis"]["id"] == job["id"]
-        if failed:
+        if not success:
             assert state["analysis"]["result"] is None
         else:
-            assert state["analysis"]["review_status"] == "automated_review_passed"
+            assert state["analysis"]["review_status"] == legacy_status
             assert state["analysis"]["result"]["sections"]["method"]["text"]
     run(narrative_app)
-    run(narrative_app, "smoke")
+    run(narrative_app, "worker")
     assert {table: rows(path, table) for table in original} == original
 
 
@@ -428,7 +442,8 @@ def test_actual_provider_messages_carry_narrative_system_rules_and_one_complete_
             return ByteResponse(json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": raw}}],
                 "usage": {"prompt_tokens": 100, "completion_tokens": 40}}).encode(), content_type="application/json")
     monkeypatch.setattr(provider, "build_opener", lambda *args: Opener())
-    effective = replace(config(narrative_app), analysis_stream=stream, analysis_timeout_seconds=900)
+    effective = replace(config(narrative_app), analysis_stream=stream, analysis_timeout_seconds=900,
+                        analysis_thinking=True, analysis_json_mode="prompt")
     result = provider.generate(effective, wire, "zh")
     assert result["content"] == output and len(requests) == 1
     payload = requests[0]["payload"]
@@ -452,6 +467,22 @@ def test_environment_defaults_to_narrative_even_with_old_auto_review_flag(tmp_pa
     monkeypatch.setenv("ANALYSIS_BILINGUAL", "true")
     monkeypatch.setenv("ANALYSIS_AUTO_REVIEW", "true")
     configured = get_settings()
-    assert configured.analysis_workflow == "narrative" and narrative.enabled(configured)
-    assert not automatic.auto_review_enabled(configured)
+    assert automatic.policy_for(configured, "zh")["narrative"]["workflow"] == "narrative-v1"
     assert not configured.database_path.exists()
+
+
+def test_removing_environment_model_config_keeps_shared_success_readable_without_calls(narrative_app, monkeypatch):
+    calls = offline_model(monkeypatch)
+    run(narrative_app)
+    settings = config(narrative_app)
+    identifier = rows(settings.database_path)[0]["id"]
+    original = dump(settings.database_path)
+    cleared = replace(settings, analysis_enabled=False, analysis_model="", analysis_api_base_url="", analysis_api_key="")
+    monkeypatch.setattr(service, "generate", lambda *args: pytest.fail("Cached reading must never call the model"))
+    monkeypatch.setattr(materials, "prepare", lambda *args: pytest.fail("Cached reading must never fetch text"))
+    for language in ("zh", "en", "zh"):
+        state = automatic.reading_status(cleared, PAPER_ID, language)
+        assert state["status"] == "completed" and state["analysis"]["id"] == identifier
+        assert state["analysis"]["review_status"] == "ai_generated"
+        assert state["analysis"]["result"]["sections"]["method"]["text"] == (ZH if language == "zh" else EN)["method"]
+    assert dump(settings.database_path) == original and len(calls) == 1

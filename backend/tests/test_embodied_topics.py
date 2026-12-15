@@ -195,7 +195,7 @@ def test_invalid_research_topics_are_rejected_and_empty_selection_preserves_lega
         response = client.post("/api/v1/sources/refresh", json={"sources": ["arxiv"], "research_topics": ["unknown-fixture"]})
         assert response.status_code == 422 and calls == []
         assert client.get("/api/v1/sources/status").json()["job"] is None
-    config = IngestionConfig(research_topics=[])
+    config = IngestionConfig(research_topics=[], page_size=50, max_pages=3)
     previous = config.model_dump(mode="json")
     previous.pop("research_topics", None)
     previous.pop("max_new_papers", None)  # Legacy configurations did not include this optional budget.

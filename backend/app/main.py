@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 
 from . import db
 from .auth.routes import router as auth
@@ -30,6 +32,8 @@ from .analysis.routes import router as analysis
 from .analysis.service import initialize as initialize_analysis
 from .analysis.materials import initialize as initialize_analysis_materials
 from .analysis.automatic import initialize as initialize_automatic_analysis, Scheduler as AnalysisScheduler
+from .analysis.management import initialize as initialize_analysis_management
+from .analysis.management_routes import router as analysis_management
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -46,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         initialize_analysis(app.state.settings.database_path)
         initialize_analysis_materials(app.state.settings.database_path)
         initialize_automatic_analysis(app.state.settings.database_path)
+        initialize_analysis_management(app.state.settings)
         app.state.analysis_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='paperloom-analysis')
         app.state.analysis_scheduler = AnalysisScheduler(app)
         app.state.analysis_scheduler.start()
@@ -67,6 +72,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Paperloom API", version="0.1.0", lifespan=lifespan)
 
+    @app.exception_handler(RequestValidationError)
+    async def safe_management_validation(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith('/api/v1/analysis/manage'):
+            return JSONResponse({'detail': {'code': 'invalid_management_request',
+                                           'message': 'Invalid analysis management request.'}}, status_code=422)
+        return await request_validation_exception_handler(request, exc)
+
     @app.middleware("http")
     async def same_origin_writes(request: Request, call_next):
         """校验携带 Origin 的写请求，并给 API 响应设置禁止缓存等头部。"""
@@ -83,7 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources, analysis):
+    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources, analysis_management, analysis):
         app.include_router(router, prefix="/api/v1")
 
     # 供容器和运维检查进程响应；来源服务状态由独立接口提供。

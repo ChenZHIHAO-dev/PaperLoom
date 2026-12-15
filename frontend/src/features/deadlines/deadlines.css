@@ -311,13 +311,6 @@
   color: var(--muted);
   font-size: 0.875rem;
 }
-.conference-directory-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 0 0 24px;
-}
 .conference-directory-tabs {
   display: inline-flex;
   gap: 4px;
@@ -335,29 +328,6 @@
   background: var(--surface);
   color: var(--accent);
   box-shadow: 0 1px 4px #0000000a;
-}
-.conference-directory-controls label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.conference-directory-controls select {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  max-width: 230px;
-}
-.conference-directory-pending {
-  font-size: 0.875rem;
-  color: var(--muted);
-  min-height: 44px;
-  padding: 8px;
 }
 .conference-grid {
   display: grid;
@@ -431,13 +401,6 @@
   flex-shrink: 0;
   margin-top: 4px;
 }
-.conference-dates {
-  font-size: 0.875rem;
-  line-height: 1.7;
-  color: var(--muted);
-  margin-top: 5px;
-  margin-bottom: 20px;
-}
 .conference-card-deadline {
   margin-top: auto;
   display: flex;
@@ -472,20 +435,6 @@
   font-weight: 550;
   color: var(--accent);
   margin-right: 70px;
-}
-.conference-card-source {
-  position: absolute;
-  bottom: 4px;
-  right: 24px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.8125rem;
-  color: var(--muted);
-  min-height: 44px;
-}
-.conference-card-source:hover {
-  color: var(--accent);
 }
 .conference-dialog {
   width: min(680px, 100%);
@@ -643,10 +592,6 @@
   flex-shrink: 0;
   margin-top: 5px;
 }
-.conference-official {
-  margin-top: 24px;
-  min-height: 44px;
-}
 @media (max-width: 1150px) {
   .conference-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -709,9 +654,6 @@
   .conference-card-open {
     padding: 20px 20px 0;
   }
-  .conference-card-source {
-    right: 20px;
-  }
   .conference-card h2 {
     margin-top: 13px;
   }
@@ -727,15 +669,5 @@
   }
   .conference-detail-identity h2 {
     font-size: 1.55rem;
-  }
-  .conference-directory-controls {
-    gap: 8px;
-  }
-  .conference-directory-controls label {
-    width: 100%;
-  }
-  .conference-directory-controls select {
-    flex: 1;
-    max-width: none;
   }
 }

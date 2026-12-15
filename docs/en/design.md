@@ -7,11 +7,21 @@ This document governs PaperLoom frontend design and subsequent AI changes. Pages
 ## Layout and interaction
 
 - Desktop keeps a sidebar and search. Navigation is Discover, Saved, Conferences and My. My sits near the sidebar bottom; account, language and appearance controls belong in its settings area.
-- Discover has a compact header containing title, scope and actions, without slogans, introductory paragraphs or decorative heroes. A button opens Sources & collection in a dialog. Preserve configuration, job state and errors; closing does not cancel background jobs.
+- Discover has a compact header containing title, scope and actions, without slogans, introductory paragraphs or decorative heroes. Sources & collection uses the same outlined action treatment as Filters and opens a dialog. Keep source, schedule and publication-verification controls compact; remove repeated static explanations while retaining field labels, validation errors, job state and dynamic cooldowns. Provider diagnostics are expandable. Closing does not cancel background jobs.
 - Aligned CSS Grid displays two, three or four columns according to available width; one column is allowed at 370px and below. Covers share proportions and card structure. Long titles wrap; tags wrap or scroll rather than shrink. Required text never overflows or collides with artwork.
 - Paper overview dialogs retain a visible top bar with a short title, close control and essential actions; section navigation remains reachable. The body scrolls inside the dialog. Enter reading has a distinct role from the overview.
 - Conference entries open details containing available dates, venue, description and sources. Missing information has an explicit state; a source link does not stand in for a fetched description.
 - Mobile navigation follows the shared application scroll policy: downward travel hides it; upward travel, top, route changes or keyboard input reveal it. Modal dialogs take focus priority over background navigation.
+
+## Filters and personal analysis controls
+
+Discover Filters is a real draft form for any/all topics, venue type/names, formal year bounds, citation threshold and Best Paper/Oral selections. Show applied conditions and full-catalog option/coverage counts with clear group semantics; missing metadata stays unknown. Reset changes the draft until Apply, Clear changes active results, and changing filters resets pagination. Preserve source-modal drafts and saved interests.
+
+Source scope shows one Maximum candidates per run field for all selected sources, replacing separate page-size/page-count inputs. Retain the independent optional new-paper limit and clear field validation. Loading or resuming existing work preserves its frozen budget. An explicit new Start uses the draft budget; Save updates the saved schedule.
+
+My shows a compact Paper analysis and tasks overview: daily request allowance, remaining allowance, distinct papers successfully analyzed today and one automatic-analysis toggle. Tasks, Model configuration and Usage open separate dialogs with visible headers and internally scrolling content. Tasks are separated into active, successful, failed and other terminal groups; successful and failed rows are not mixed. Display the signed-in owner's connection/allowance/automation only. A saved key is represented by configured state, never filled back into an input or stored in localStorage. Owner-scoped change events update only affected visible data and preserve unsaved form drafts; stale saves show a revision conflict. Saving settings does not toggle automation. Enabling automation and model actions have explicit, keyboard-accessible confirmation that states the target/request implications; generation/regeneration first uses a short-lived preview. Pending cancellation remains separate from a running call.
+
+Task cards/tables show safe states, progress and retained previous results; token views separate reported values, unknown usage, reservations and request counts. Do not label token totals as monetary cost. On mobile, forms and tables fit or scroll within their own surface, actions remain reachable and nested dialogs preserve focus. Logout/account switching clears configuration drafts, secret input and owner-specific data.
 
 ## Color
 
