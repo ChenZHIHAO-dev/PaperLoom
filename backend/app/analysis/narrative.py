@@ -69,7 +69,7 @@ def request(part):
     public = source_references.model_material(part)
     # 白名单保证请求仅含公开材料；原文只由source_units携带一份。
     wire = {key: public[key] for key in ('title', 'authors', 'scope', 'paper_version', 'source_hash',
-            'metadata', 'evidence_protocol', 'source_units', 'source_aliases') if key in public}
+            'metadata', 'evidence_protocol', 'source_units', 'source_aliases', 'visuals') if key in public}
     return {'analysis_workflow': WORKFLOW, 'analysis_phase': 'generate', 'runtime_policy': policy(),
             'output_languages': ['zh', 'en'], **wire}
 
@@ -118,6 +118,10 @@ def result_for(finalized, part, usage):
     outputs = {language: {**content, 'material_blocks': part['blocks'], 'usage': usage,
                           'validation': 'format_checked'}
                for language, content in finalized['localized'].items()}
+    if 'visuals' in part:
+        from .visuals import public_manifest
+        for output in outputs.values():
+            output['visuals'] = public_manifest(part['visuals'])
     return {**outputs['zh'], 'localizations': outputs, 'output_languages': ['zh', 'en'],
             'language_validation': 'bilingual-fields-present-v1', 'evidence_protocol': 'optional-source-ids-v1'}
 

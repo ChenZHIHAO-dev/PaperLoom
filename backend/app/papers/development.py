@@ -43,7 +43,7 @@ def prune_abstract_scope(path, *, backup_path=None, apply=False):
         tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
         if 'analysis_user_config' in tables and db.execute("SELECT 1 FROM analysis_user_config WHERE json_extract(data,'$.enabled')=1 LIMIT 1").fetchone():
             raise ValueError('Disable personal automatic analysis before pruning.')
-        for table in ('analysis_jobs', 'paper_analysis_jobs', 'analysis_managed_tasks'):
+        for table in ('analysis_jobs', 'paper_analysis_jobs', 'analysis_managed_tasks', 'chat_turns'):
             if table in tables and db.execute("SELECT 1 FROM " + table + " WHERE status IN ('queued','running','preparing','budget_wait') LIMIT 1").fetchone():
                 raise ValueError('Finish or disable pending analysis before pruning.')
         db.execute('CREATE TEMP TABLE removed_papers(id TEXT PRIMARY KEY)')
@@ -71,7 +71,12 @@ def prune_abstract_scope(path, *, backup_path=None, apply=False):
         now = datetime.now(timezone.utc).isoformat()
         db.executemany('INSERT OR REPLACE INTO catalog_exclusions VALUES(?,?,?)', [(key, value, now) for key,value in removed.items()])
         for table, column in dependents:
-            db.execute('DELETE FROM ' + table + ' WHERE ' + column + ' IN (SELECT id FROM removed_papers)')
+            if table in {'chat_conversations', 'vision_assets', 'paper_visual_cache'}:
+                # A catalog-only development prune does not delete a user's
+                # transcript or the ledger that accounts for its API calls.
+                db.execute('UPDATE ' + table + ' SET ' + column + '=NULL WHERE ' + column + ' IN (SELECT id FROM removed_papers)')
+            else:
+                db.execute('DELETE FROM ' + table + ' WHERE ' + column + ' IN (SELECT id FROM removed_papers)')
         db.execute('DELETE FROM papers WHERE id IN (SELECT id FROM removed_papers)')
         db.execute("UPDATE source_jobs SET status='archived' WHERE status IN ('paused','degraded','partial','failed','interrupted')")
         assert not db.execute('PRAGMA foreign_key_check').fetchall()

@@ -160,6 +160,15 @@ def enqueue_due(settings, limit=BATCH_SIZE):
                 material = materials.prepare(settings, paper)
         except HTTPException:
             continue
+        # Read-only cache compatibility comes before any image download. A new
+        # visual preference never regenerates an existing paid text result.
+        with connect(settings.database_path) as db:
+            new_work = any(current_job(db, paper['id'], language, material,
+                policy_for(settings, language), settings.analysis_owner_id) is None
+                for language in queue_languages(settings))
+        if new_work:
+            from . import visuals
+            material = {**material, 'visuals': visuals.prepare(settings, paper, material)}
         with connect(settings.database_path) as db:
             db.execute('BEGIN IMMEDIATE')
             for language in queue_languages(settings):
@@ -187,12 +196,17 @@ def enqueue_due(settings, limit=BATCH_SIZE):
                         'language_policy': policy['language_policy'],
                         'output_languages': ['zh', 'en'],
                         'material_metadata': material['metadata'], 'chunk_progress': {'completed': 0, 'total': len(chunks)},
+                        'read_paper_figures': bool(getattr(settings, 'analysis_read_paper_figures', False)),
+                        'visuals': material.get('visuals'),
                         **workflow_data(settings, policy)}
                 db.execute('INSERT INTO paper_analysis_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                            (job_id, paper['id'], language, key, 'queued', encoded(data), encoded(material),
                             encoded(policy), now, now, None, None))
                 if settings.analysis_owner_id is not None:
                     db.execute('INSERT INTO analysis_job_owners VALUES(?,?,?)', (job_id, settings.analysis_owner_id, 'personal'))
+                if material.get('visuals', {}).get('images'):
+                    from ..vision import storage
+                    storage.bind_analysis(db, job_id, material['visuals']['images'])
                 db.executemany('INSERT INTO paper_analysis_parts VALUES(?,?,?,?,?,?,?)',
                                [(job_id, index, 'queued', encoded(chunk), None, None, now) for index, chunk in enumerate(chunks)])
                 service.reserve_call(db, settings, 'public', job_id)
@@ -204,6 +218,7 @@ def enqueue_due(settings, limit=BATCH_SIZE):
 
 def public_job(row, stale=False):
     """投影允许公开的结果字段；调用方须先按账户可见性筛选记录。"""
+    from .visuals import public_manifest
     if not row:
         return None
     data = json.loads(row['data'])
@@ -213,6 +228,8 @@ def public_job(row, stale=False):
     if narrative.is_policy(policy):
         safe_result = row['status'] == 'completed' and data.get('review_status') == 'ai_generated'
     return {**data, 'id': row['id'], 'paper_id': row['paper_id'],
+            'visuals': public_manifest(data['visuals'])
+                if isinstance(data.get('visuals'), dict) else None,
             'status': row['status'], 'created_at': row['created_at'], 'updated_at': row['updated_at'],
             'error_code': row['error_code'], 'error': service.ERRORS.get(row['error_code']), 'stale': stale,
             'result': json.loads(row['result']) if row['result'] and safe_result else None}

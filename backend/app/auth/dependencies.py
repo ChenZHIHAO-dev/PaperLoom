@@ -33,3 +33,14 @@ def require_user(request: Request) -> dict:
     if user is None:
         raise HTTPException(401, detail={"code": "login_required", "message": "Sign in to save your work."})
     return user
+
+
+def session_is_valid(request: Request, user: dict) -> bool:
+    """Recheck an existing event stream's original session without changing it."""
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        return False
+    with connect(request.app.state.settings.database_path) as db:
+        row = db.execute('''SELECT s.user_id FROM sessions s JOIN users u ON u.id=s.user_id
+            WHERE s.token_hash=? AND s.expires_at>?''', (session_hash(token), int(time.time()))).fetchone()
+    return row is not None and row['user_id'] == user['id']

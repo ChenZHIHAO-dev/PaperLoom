@@ -13,7 +13,7 @@ from ..db import connect
 from . import ownership
 
 
-SCOPES = {"all", "personal", "private"}
+SCOPES = {"all", "personal", "private", "chat"}
 ACTUAL_STATUSES = {"started", "running", "completed", "failed", "interrupted"}
 SAFE_STATUSES = ACTUAL_STATUSES | {"queued", "budget_wait", "preparing", "cancelled", "released", "superseded"}
 
@@ -233,6 +233,18 @@ def summary(base, user_id, scope="all", date_from=None, date_to=None):
                 _add(total, call)
                 _add(daily.setdefault(call["day"] or "unknown", _empty()), call)
                 _add(models.setdefault(model, _empty()), call)
+        if scope in {'all', 'chat'} and _exists(db, 'chat_turns'):
+            calls = db.execute("""SELECT t.id,t.model,t.usage,c.day,c.status
+                FROM chat_turns t JOIN analysis_call_reservations c ON c.owner_type='chat' AND c.job_id=t.id
+                WHERE t.user_id=? ORDER BY c.created_at,c.id""", (user_id,))
+            for row in calls:
+                allowed.add(('chat', row['id']))
+                if row['status'] not in ACTUAL_STATUSES or not _included(row['day'], start, end):
+                    continue
+                call = _tokens(row['usage'])
+                _add(total, call)
+                _add(daily.setdefault(row['day'], _empty()), call)
+                _add(models.setdefault(row['model'], _empty()), call)
         reserved = 0
         for row in ownership.reservations(db, user_id):
             if ((row["owner_type"], row["job_id"]) in allowed and row["status"] == "reserved"

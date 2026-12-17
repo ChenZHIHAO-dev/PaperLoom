@@ -37,6 +37,7 @@ Ordinary browsing reads the local database. Feed/search filter the full local co
 | Search | `features/search` | `search`: queries and filters |
 | Paper detail | `features/paper` | `papers`: metadata, material scope, curated cards and locators |
 | Personal analysis management | `features/analysis`, mounted in My | `analysis`: owner settings, preview/confirm actions, queues, readings and usage |
+| AI chat | `features/chat` | `chat`: private conversations, frozen optional paper context and single-request turns; shared personal profile/accounting |
 | Saved papers and notes | `features/library`, notes in detail | `library`: owner-scoped records |
 | My and preferences | `features/settings` | The UI stores language/theme/interests locally; `topics` also exposes a preference API |
 | Conferences | `features/deadlines` | `deadlines`: CCF directory, daily date cache, official adapters, state and pagination |
@@ -90,6 +91,7 @@ Registered CVPR/CoRL catalogs join the finite-snapshot path. OpenReview uses pub
 | Analysis ownership | SQLite `analysis_job_owners` | Owner/visibility of full-text jobs; personal results are excluded from anonymous projection |
 | Managed actions | SQLite `analysis_managed_tasks`, `analysis_management_secret` | Signed-intent consumption, preparation/queue state and idempotency |
 | Material, results and usage | SQLite `paper_fulltexts`, `paper_analysis_*`, `analysis_call_reservations` | Frozen public source material, owned results/attempts and retained request accounting |
+| AI conversations and turns | SQLite `chat_conversations`, `chat_turns` | Owner-isolated history/context, turn status, submission identity and request/token metadata |
 
 Conference events separate abstracts, full papers, notifications, supplementary material and camera-ready dates, including distinct regular/industry tracks. Date-only events keep that precision; unchecked dates remain unknown. Classifications remain versioned; annual dates are refreshed daily with official and community check times kept separate.
 
@@ -150,7 +152,7 @@ Configuration GET returns `has_api_key`, never the key. Blank key input retains 
 | `/actions/confirm` | POST | Revalidate owner/configuration/material or task snapshot/budget; idempotent intent consumption |
 | `/usage` | GET | Own UTC-range request/token totals by day/model and selected scope |
 
-List and usage scopes are `all`, `personal` and `private`, always for the current owner. New full-text jobs use `paper_analysis_jobs` with `analysis_job_owners.visibility=personal`; shared identity/material does not authorize another user's cache or key. Historical public rows retain public visibility, and their `shared` attribution to the original maintainer is only for historical accounting. Historical excerpt records remain in owner-scoped `analysis_jobs`.
+Task-list scopes are `all`, `personal` and `private`, always for the current owner. Usage additionally supports `chat`; its `all` scope includes chat without treating conversations as four-section analysis tasks. New full-text jobs use `paper_analysis_jobs` with `analysis_job_owners.visibility=personal`; shared identity/material does not authorize another user's cache or key. Historical public rows retain public visibility, and their `shared` attribution to the original maintainer is only for historical accounting. Historical excerpt records remain in owner-scoped `analysis_jobs`.
 
 Confirmed generation prepares complete material asynchronously and then dispatches one bilingual request. Regeneration creates an audited task instead of replacing old text or erasing spend. Cancel only `queued`, `budget_wait` and pre-model `preparing` work; a running call is not cancellable. The worker rechecks cancellation and allowance before dispatch. Unused previews expire or become stale after configuration/snapshot edits; repeated confirmation of an already consumed preview returns the original task. Allowance/switch edits preserve confirmed manual work; provider/material changes require fresh authorization.
 
@@ -165,3 +167,49 @@ Usage prefers actual attempt records and never adds the same request again from 
 `GET /analysis/manage/overview` supplies the compact allowance, automation, successful-distinct-paper count and task-group summary. `GET /analysis/manage/tasks` supports group filtering before pagination; group navigation counts respect scope/search/date and ignore the chosen group/status.
 
 `GET /analysis/manage/events` sends opaque overview/config/tasks/usage version strings on connection and relevant changes. Heartbeats contain no data. The server checks only owner-scoped database metadata; it never invokes model execution from these reads. Sessions are rechecked while streaming; expiration/revocation ends the stream. The client invalidates only changed sections, fetches dialogs on demand and closes streams/requests on account changes. There is no timed client polling. Today counts successful real work by distinct canonical paper and UTC completion day, excluding cache/preview/no-network reuse.
+
+## Private text, image and document conversations
+
+The independent `/api/v1/chat` API authenticates every status, paper-search, conversation, turn and event operation against the session owner. Administrators have no cross-owner exception. `chat_conversations` stores the selected paper, title and frozen context; `chat_turns` stores user/assistant text, language, model, status, usage, safe failure code, configuration fingerprint and idempotent request identity. A conversation can use no paper or one fixed paper; changing paper means a new conversation.
+
+| Chat API suffix | Method | Contract |
+| --- | --- | --- |
+| `/status`, `/papers` | GET | Own readiness/allowance and indexed paper search; no material preparation |
+| `/documents` | POST | Bounded owner-only PDF/TXT/Markdown/DOCX extraction; no model work |
+| `/documents/{id}` | GET / DELETE | Private extracted-text preview or deletion of an unbound draft |
+| `/conversations` | GET / POST | List own history or create a direct/single-paper conversation without a model request |
+| `/conversations/{id}` | GET / PATCH / DELETE | Private reads; revision-checked rename; delete inactive content while retaining accounting |
+| `/conversations/{id}/turns` | POST | Authorize one request with an idempotent submission ID |
+| `/conversations/{id}/turns/{turn_id}/cancel` | POST | Cancel only queued/preparing work before dispatch |
+| `/conversations/{id}/events` | GET (SSE) | Read-only persisted snapshots with bounded 30-second connections |
+
+Status, paper search, conversation creation/reads and event streams never invoke a provider or prepare network material. The first paper-backed send prepares complete acquired body text with complete-abstract fallback only after actual retrieval/parsing failure, then freezes the text/version/range for later turns. Later requests include the same material and every prior question/visible answer, including retained partial text, without silent truncation or automatic summarization calls. Existing extraction bounds of 250,000 characters/100 PDF pages apply; questions above 12,000 characters, more than 100 turns or a history/request above the 1,000,000-character transport bound are explicitly rejected. Provider context limits remain independent.
+
+The chat provider uses `chat/policy.md` and free-text output, not narrative-v1's bilingual JSON schema. It reuses the owner's database-backed connection, key, thinking/streaming/timeout, optional output cap and model proxy. Each send uses the selected language; changing the interface language does not rewrite earlier messages. Streaming exposes assistant text and status, never hidden reasoning or credentials; saved state remains readable after disconnection.
+
+Daily reservations and actual calls share the owner's UTC allowance with paper analysis. Chat usage is attributed separately, counted once and excluded from today's distinct analyzed-paper metric. Repeating the same submission identity/payload after an unknown network outcome returns its original turn; failures and restarts do not automatically resend, and unfinished work becomes interrupted. Only unsent queued/preparing work can be cancelled and release unused reservations. A running call cannot be cancelled; deleting an active conversation returns a conflict. Inactive deletion clears message/context text but retains usage/accounting metadata.
+
+Default titles combine a short paper name and first question, using Paper discussion when empty, without a naming model call. PATCH takes `title` and `expected_title_revision` and returns an incremented `title_revision`. A `chat_title_conflict` preserves the UI draft. Titles use 1–120 characters without newlines/control characters; renaming remains available during generation.
+
+### Image assets and paper page images
+
+`POST /api/v1/vision/uploads` accepts a raw File, not multipart, with image Content-Type and encoded X-Filename. Static PNG/JPEG/WebP only, at most 8 MiB raw and four per turn. The server validates actual type, corrects orientation, strips metadata and normalizes to a 2048-pixel longest edge and 2 MiB maximum. `GET /api/v1/vision/assets/{id}` checks owner or authorized task references. `DELETE /api/v1/vision/uploads/{id}` removes only an owner's unbound upload, returning `image_in_use` for bound assets. Uploads, previews and unused-image removal make no model call.
+
+SQLite `vision_assets` stores normalized bytes and `paper_visual_cache` bounded source manifests. `chat_turn_images`, `chat_paper_images` and `analysis_job_images` bind images to turns/conversations/readings. Send text may be empty, but text and `image_ids` cannot both be empty. The complete request retains all text/image history, bounded by 24 images/16 MiB binary image data and a separate 32 MiB JSON limit. Excess fails explicitly without truncation or summarization calls. Unknown-send retries retain original `request_id`, text, images, language and revision.
+
+Personal `read_paper_figures` defaults true and is captured for new work; direct uploads are independent. `analysis/visuals.py` prepares at most eight actual whole-PDF-page images for chat and four-section readings while complete acquired text retains priority. Image preparation cannot replace an available body. Material obeys registered URLs and paper identity checks and is not limited to arXiv. A material-only check acquired KPerfIR's official USENIX PDF (17 pages, 84,393 text characters) and eight page images with no failed render or model call. This single sample does not establish full-text coverage for every source.
+
+`VisualManifest` retains status, images, total_pages, candidate_pages, selected_pages, omitted_pages, failed_pages, reason, source_url and parser_version; all `*_pages` are one-based page arrays. `omitted_pages` lists unselected candidate pages, not every page without an image; only pages with actual image assets belong to visual input. `Conversation.material.visuals` is current frozen context and `Turn.visuals` that turn's actual input. Readings use their own `result.visuals`/`job.visuals`; legacy null never becomes image input. New sends in old text conversations may prepare images, while adopted images remain in complete subsequent context. Old successful results are not regenerated automatically.
+
+Text and image pixels share the same provider request without another automatic model call. `image_input` describes program support, not verified model/proxy compatibility. `provider_image_not_supported` fails the request without a text-only resend. Omitted/failed pages remain visible; supplying page images does not establish correct understanding of every figure. Web and multi-paper retrieval remain unfinished; this zero-paid-call increment does not establish live visual compatibility or answer quality.
+
+## Chat reply presentation
+
+The feature-owned ChatAnswer boundary lazily loads ChatMarkdown (react-markdown, remark-gfm/math and rehype-katex). Source HTML is skipped, remote Markdown images become alt text, links use a safe protocol policy and KaTeX trust is disabled. Raw assistant text remains the persisted/copy source; rendering has no server/model side effects. ResizeObserver follows changing content only when pinned to the bottom.
+
+The reverted chat uses its original frozen-context message contract; no citation registry, evidence endpoint or locator prompt remains. The source-math renderer belongs to the paper reading feature and changes display only: literal source prose, trusted math AST rendering with untrusted HTML disabled, bounded KaTeX and readable invalid-input fallback. No model, extraction, database rewrite or new source mapping is performed. App owns the desktop navigation boolean; changing layout preserves mounted feature state and drafts.
+
+
+## Uploaded document contract
+
+`chat_documents` stores owner-only immutable raw bytes, extracted text and safe metadata. `chat_turn_documents` binds ordered IDs in the same transaction as turn creation/reservation. POST receives raw File bytes and an encoded filename; accept readable PDF, UTF-8 TXT/Markdown and DOCX, at most four per turn, 10 MiB raw/200,000 extracted characters each. Encrypted, malformed, empty and over-limit files fail without truncation or implicit OCR. DOCX ZIP/XML and PDF pages/streams have bounded parsing. Owner storage counts raw plus UTF-8 text (256 MiB total; unused drafts 64 MiB/100 files). Transcripts/events expose metadata only; explicit authenticated preview returns text with no-store. Full attached text and every previous turn document are untrusted user material under the existing complete-history budget. Unknown-send retries retain document IDs/order, empty document lists preserve legacy request identity, and deletion removes unreferenced content without resetting charges. Upload/detail/delete never reserve or call models.

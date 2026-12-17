@@ -13,6 +13,7 @@ function draftFrom(value: ManagedConfig) {
     daily_requests: String(value.daily_requests),
     thinking: value.thinking ?? true,
     stream: value.stream,
+    read_paper_figures: value.read_paper_figures ?? true,
     timeout_seconds: String(value.timeout_seconds),
     json_mode: value.json_mode,
     max_output_tokens: value.max_output_tokens == null ? "" : String(value.max_output_tokens),
@@ -112,6 +113,7 @@ export function ModelConfigForm({ snapshot, state, onChange, onSaved, onBusyChan
         daily_requests: daily,
         thinking: draft.thinking,
         stream: draft.stream,
+        read_paper_figures: draft.read_paper_figures,
         timeout_seconds: timeout,
         json_mode: draft.json_mode,
         max_output_tokens: output,
@@ -192,6 +194,10 @@ export function ModelConfigForm({ snapshot, state, onChange, onSaved, onBusyChan
           <label className="analysis-check">
             <input type="checkbox" checked={draft.stream} onChange={(event) => setDraft({ ...draft, stream: event.target.checked })} />
             <span>{tr("流式接收模型响应", "Receive streamed responses")}</span>
+          </label>
+          <label className="analysis-check analysis-field-wide">
+            <input type="checkbox" checked={draft.read_paper_figures} onChange={(event) => setDraft({ ...draft, read_paper_figures: event.target.checked })} />
+            <span>{tr("自动读取论文图表", "Automatically read paper figures")}<small className="analysis-help">{tr("对话和论文解读会加入可取得的页图像，需模型支持图片。上传图片单独控制。", "Chat and readings include available page images; an image-capable model is required. Direct uploads are separate.")}</small></span>
           </label>
         </div>
         <details className="analysis-advanced">

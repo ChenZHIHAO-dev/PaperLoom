@@ -285,12 +285,42 @@ svg {
   position: fixed;
   inset: 0 auto 0 0;
   width: 224px;
-  padding: 28px 20px 20px;
+  padding: 20px;
   border-right: 1px solid var(--line);
   background: var(--surface);
   display: flex;
   flex-direction: column;
   z-index: 20;
+}
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -4px;
+  min-height: 44px;
+}
+.sidebar-content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.sidebar-content[hidden],
+.sidebar-header .brand-button[hidden] {
+  display: none;
+}
+.sidebar.is-collapsed {
+  width: 56px;
+  padding: 20px 5px;
+}
+.sidebar.is-collapsed .sidebar-header {
+  justify-content: center;
+  margin: 0;
+  gap: 0;
+}
+.sidebar-toggle {
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 .brand-button {
   padding: 0;
@@ -311,14 +341,26 @@ svg {
   font-weight: 700;
   letter-spacing: -0.055em;
 }
-.sidebar .brand-button {
-  padding-left: 9px;
+.sidebar-header .brand-button {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar .brand {
+  gap: 8px;
+}
+.sidebar .brand > svg {
+  width: 32px;
+  height: 32px;
+}
+.sidebar .brand > span {
+  font-size: 1.125rem;
+  letter-spacing: -0.04em;
 }
 .sidebar nav {
   display: flex;
   flex-direction: column;
   gap: 9px;
-  margin-top: 38px;
+  margin-top: 24px;
 }
 .nav-item {
   min-height: 52px;
@@ -368,6 +410,9 @@ svg {
 .app-shell {
   margin-left: 224px;
 }
+.app-shell.is-sidebar-collapsed {
+  margin-left: 56px;
+}
 .topbar {
   height: 84px;
   display: flex;
@@ -382,6 +427,7 @@ svg {
   -webkit-backdrop-filter: blur(16px);
 }
 .global-search {
+  min-width: 0;
   height: 46px;
   width: min(100%, 610px);
   border-radius: 10px;
@@ -571,10 +617,6 @@ svg {
     padding-right: 60px;
     font-size: 0.8125rem;
   }
-
-  .sidebar nav {
-    margin-top: 38px;
-  }
 }
 @media (max-width: 1150px) {
   .sidebar {
@@ -588,6 +630,12 @@ svg {
   .brand svg {
     width: 33px;
     height: 33px;
+  }
+  .sidebar .brand {
+    gap: 6px;
+  }
+  .sidebar .brand > span {
+    font-size: 1rem;
   }
   .app-shell {
     margin-left: 194px;
@@ -618,7 +666,11 @@ svg {
   .sidebar {
     display: none;
   }
-  .app-shell {
+  .sidebar-toggle {
+    display: none;
+  }
+  .app-shell,
+  .app-shell.is-sidebar-collapsed {
     margin-left: 0;
   }
   .topbar {
@@ -684,7 +736,8 @@ svg {
     bottom: 0;
     left: 0;
     right: 0;
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     background: var(--surface);
     border-top: 1px solid var(--line);
     z-index: 30;
@@ -703,7 +756,9 @@ svg {
     min-height: 48px;
     border-radius: 13px;
     max-width: 100px;
+    min-width: 0;
   }
+  .mobile-nav button > span { max-width: 100%; overflow-wrap: anywhere; }
   .mobile-nav button.active {
     color: var(--accent);
     background: var(--accent-bg);
@@ -739,6 +794,11 @@ svg {
   }
   .card-meta {
     font-size: 0.8125rem;
+  }
+}
+@media (min-width: 761px) {
+  .app-shell.is-sidebar-collapsed ~ .toast {
+    left: calc(50% + 28px);
   }
 }
 @media (max-width: 375px) {

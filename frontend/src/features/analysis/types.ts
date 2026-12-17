@@ -1,5 +1,6 @@
 export type ManagedScope = "personal" | "private";
 export type TaskListScope = "all" | ManagedScope;
+export type UsageScope = TaskListScope | "chat";
 export type TaskGroup = "active" | "success" | "failed" | "other";
 export type TaskGroups = Record<TaskGroup, number>;
 export type ManagementVersions = Record<"overview" | "config" | "tasks" | "usage", string>;
@@ -33,6 +34,7 @@ export interface ManagedConfig {
   daily_requests: number;
   thinking: boolean | null;
   stream: boolean;
+  read_paper_figures: boolean;
   timeout_seconds: number;
   json_mode: "prompt" | "json_object";
   max_output_tokens: number | null;
@@ -58,6 +60,7 @@ export interface ConfigUpdate {
   daily_requests: number;
   thinking: boolean;
   stream: boolean;
+  read_paper_figures: boolean;
   timeout_seconds: number;
   json_mode: "prompt" | "json_object";
   max_output_tokens: number | null;
@@ -162,7 +165,7 @@ export interface UsageAmounts {
 }
 
 export interface UsageSnapshot extends UsageAmounts {
-  scope: TaskListScope;
+  scope: UsageScope;
   date_from: string | null;
   date_to: string | null;
   timezone: "UTC";

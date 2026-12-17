@@ -34,6 +34,9 @@ class Settings:
     analysis_json_mode: str | None = None
     analysis_output_token_parameter: str = 'max_completion_tokens'
     analysis_proxy_url: str = ''
+    # Direct/legacy Settings are text-only; personal UI profiles choose this
+    # explicitly and snapshot it with each new material task.
+    analysis_read_paper_figures: bool = False
 
 
 def get_settings() -> Settings:

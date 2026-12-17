@@ -24,7 +24,7 @@ from fastapi import HTTPException
 from ..db import connect
 from ..papers.identity import resolve_id
 from ..sources.service import reserve_request
-from . import service
+from . import service, usenix_fulltext
 
 PARSER_VERSION = "oa-readable-text-v1"
 MAX_TEXT_CHARS = 250000
@@ -40,6 +40,7 @@ FALLBACK_REASONS = {
     "rate_limited", "network_error", "http_error", "redirect_blocked", "invalid_content_type",
     "response_too_large", "not_full_text", "document_too_large", "too_many_pages", "pdf_unreadable",
     "scanned_pdf", "partial_extraction", "identity_mismatch", "extraction_failed",
+    "usenix_pdf_not_found", "ambiguous_full_text_link",
 }
 
 
@@ -83,6 +84,8 @@ def safe_url(value, expected_format):
         if host == "arxiv.org":
             prefix = "html" if expected_format == "html" else "pdf"
             valid = bool(re.fullmatch(r"/" + prefix + r"/(?:\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})(?:v\d+)?(?:\.pdf)?", path))
+        elif expected_format == 'html' and host in {'www.usenix.org', 'usenix.org'}:
+            valid = usenix_fulltext.registered_landing(value)
         elif expected_format == "pdf":
             if host == "proceedings.mlr.press":
                 valid = bool(re.fullmatch(r"/v\d+/([A-Za-z0-9_-]+)/\1\.pdf", path))
@@ -227,7 +230,8 @@ def select(settings, paper):
 def preparation_due(settings, paper):
     """Read-only acquisition due flag, including papers with no usable abstract."""
     _, _, row, _ = _cache_row(settings.database_path, paper)
-    return not row or (not row["material"] and row["retry_after"] <= time.time())
+    return not row or (not row["material"] and (row["retry_after"] <= time.time()
+        or (row['fallback_reason'] == 'no_full_text_link' and bool(usenix_fulltext.landing_url(paper)))))
 
 
 def _compact(text):
@@ -408,15 +412,39 @@ def _extract(response, expected_format, url, paper):
     return _pdf(body, actual, paper)
 
 
+def background_targets(settings, paper, *, fetch_transport=None, material=None):
+    """Resolve an official landing only during explicitly preparing work."""
+    metadata = (material or {}).get('metadata') or {}
+    if metadata.get('format') == 'pdf' and metadata.get('source_url'):
+        return [('pdf', safe_url(metadata['source_url'], 'pdf'))]
+    targets = _targets(paper)
+    if not usenix_fulltext.landing_url(paper) and usenix_fulltext.registered_landing(metadata.get('source_url')):
+        paper = {**paper, 'source_url': metadata['source_url']}
+    if targets or not usenix_fulltext.landing_url(paper):
+        return targets
+    return [('pdf', usenix_fulltext.resolve(settings, paper, fetch_transport or globals()['fetch_transport']))]
+
+
 def prepare(settings, paper, *, fetch_transport=None):
     """Background only: try registered HTML/PDF once each, then cache the outcome."""
     initialize(settings.database_path)
     canonical, fingerprint, row, cache_key = _cache_row(settings.database_path, paper)
-    if row and (row["material"] or row["retry_after"] > time.time()):
+    resolver_retry = row and row['fallback_reason'] == 'no_full_text_link' and bool(usenix_fulltext.landing_url(paper))
+    if row and (row["material"] or (row["retry_after"] > time.time() and not resolver_retry)):
         return select(settings, paper)
     transport = fetch_transport or globals()["fetch_transport"]
     material, reason = None, "no_full_text_link"
-    for expected_format, url in _targets(paper)[:2]:
+    try:
+        targets = background_targets(settings, paper, fetch_transport=transport)
+    except MaterialError as error:
+        targets, reason = [], error.code
+    except HTTPError as error:
+        targets, reason = [], _http_reason(error.code)
+    except (OSError, URLError, TimeoutError):
+        targets, reason = [], 'network_error'
+    except Exception:
+        targets, reason = [], 'extraction_failed'
+    for expected_format, url in targets[:2]:
         try:
             safe_url(url, expected_format)
             blocks = _extract(transport(settings, url, expected_format), expected_format, url, paper)

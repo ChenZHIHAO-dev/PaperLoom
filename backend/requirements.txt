@@ -5,3 +5,5 @@ pydantic==2.14.4
 starlette==1.10.0
 tzdata==2026.6
 pypdf==7.3.0
+Pillow==13.0.0
+pypdfium2==5.15.2

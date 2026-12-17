@@ -417,6 +417,12 @@ def _merge(db, canonical_id, other_id, reason):
         db.execute('UPDATE paper_fulltexts SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
     if _exists(db, 'analysis_managed_tasks'):
         db.execute('UPDATE analysis_managed_tasks SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
+    if _exists(db, 'chat_conversations'):
+        # Migrate the public pointer without changing owner or frozen sources.
+        db.execute('UPDATE chat_conversations SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
+    for visual_table in ('vision_assets', 'paper_visual_cache'):
+        if _exists(db, visual_table):
+            db.execute('UPDATE ' + visual_table + ' SET paper_id=? WHERE paper_id=?', (canonical_id, other_id))
     db.execute("UPDATE paper_aliases SET canonical_id=? WHERE canonical_id=?", (canonical_id, other_id))
     db.execute("UPDATE paper_identity_bibliographies SET paper_id=? WHERE paper_id=?", (canonical_id, other_id))
     for row in db.execute("SELECT * FROM paper_identity_archive WHERE paper_id=?", (other_id,)).fetchall():

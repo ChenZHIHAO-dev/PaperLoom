@@ -39,6 +39,10 @@ ERRORS['analysis_budget_exhausted'] = 'The daily shared model-call allowance is 
 ERRORS['invalid_output_language'] = 'Generated prose did not meet the requested Chinese/English language contract.'
 ERRORS['quality_review_failed'] = 'Automatic source review or final validation failed; the draft was not published and no further automatic model call is allowed.'
 ERRORS['single_part_required'] = 'Whole-document analysis requires one complete input part; no model request was sent for this plan.'
+ERRORS['provider_image_not_supported'] = 'This model endpoint does not accept image input. No text-only retry was sent.'
+ERRORS['image_unavailable'] = 'The saved image could not be read; no replacement image was inferred.'
+ERRORS['chat_images_too_large'] = 'The complete image history exceeds the request image limit.'
+ERRORS['model_input_too_large'] = 'The complete text/image request exceeds the transport limit.'
 
 
 def stamp():

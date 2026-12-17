@@ -34,6 +34,10 @@ from .analysis.materials import initialize as initialize_analysis_materials
 from .analysis.automatic import initialize as initialize_automatic_analysis, Scheduler as AnalysisScheduler
 from .analysis.management import initialize as initialize_analysis_management
 from .analysis.management_routes import router as analysis_management
+from .chat.routes import router as chat
+from .chat.service import initialize as initialize_chat
+from .vision.routes import router as vision
+from .vision.storage import initialize as initialize_vision
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -51,6 +55,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         initialize_analysis_materials(app.state.settings.database_path)
         initialize_automatic_analysis(app.state.settings.database_path)
         initialize_analysis_management(app.state.settings)
+        initialize_chat(app.state.settings.database_path)
+        initialize_vision(app.state.settings.database_path)
+        app.state.chat_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='paperloom-chat')
         app.state.analysis_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='paperloom-analysis')
         app.state.analysis_scheduler = AnalysisScheduler(app)
         app.state.analysis_scheduler.start()
@@ -69,11 +76,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.source_scheduler.stop()
             app.state.source_executor.shutdown(wait=True, cancel_futures=True)
             app.state.analysis_executor.shutdown(wait=True, cancel_futures=True)
+            app.state.chat_executor.shutdown(wait=True, cancel_futures=True)
 
     app = FastAPI(title="Paperloom API", version="0.1.0", lifespan=lifespan)
 
     @app.exception_handler(RequestValidationError)
     async def safe_management_validation(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith(('/api/v1/chat', '/api/v1/vision')):
+            return JSONResponse({'detail': {'code': 'invalid_chat_request',
+                                           'message': 'Invalid chat request.'}}, status_code=422)
         if request.url.path.startswith('/api/v1/analysis/manage'):
             return JSONResponse({'detail': {'code': 'invalid_management_request',
                                            'message': 'Invalid analysis management request.'}}, status_code=422)
@@ -95,7 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources, analysis_management, analysis):
+    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources, analysis_management, analysis, chat, vision):
         app.include_router(router, prefix="/api/v1")
 
     # 供容器和运维检查进程响应；来源服务状态由独立接口提供。

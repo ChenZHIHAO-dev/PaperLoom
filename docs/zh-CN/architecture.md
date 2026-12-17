@@ -37,6 +37,7 @@ flowchart LR
 | 搜索 | `features/search` | `search`：查询与筛选 |
 | 论文详情 | `features/paper` | `papers`：书目、材料范围、阅读示例与原文定位 |
 | 个人分析管理 | `features/analysis`，挂载在“我的” | `analysis`：所有者配置、预览／确认、队列、解读与用量 |
+| AI对话 | `features/chat` | `chat`：私有会话、冻结的可选论文上下文与单请求轮次；复用个人配置／记账 |
 | 收藏与笔记 | `features/library`、详情中的笔记 | `library`：按用户存取记录 |
 | 我的与偏好 | `features/settings` | 前端保存语言、主题和兴趣；`topics` 另提供主题及偏好 API |
 | 会期 | `features/deadlines` | `deadlines`：CCF目录、按日日期缓存、官网适配器、状态与分页 |
@@ -88,6 +89,7 @@ flowchart TD
 | 分析归属 | SQLite `analysis_job_owners` | 全文任务的所有者／可见性；个人结果不进入匿名投影 |
 | 管理动作 | SQLite `analysis_managed_tasks`、`analysis_management_secret` | 签名意图消费、材料准备／排队及幂等 |
 | 材料、结果与用量 | SQLite `paper_fulltexts`、`paper_analysis_*`、`analysis_call_reservations` | 冻结公开材料、所属结果／请求及保留的调用记录 |
+| AI会话与轮次 | SQLite `chat_conversations`、`chat_turns` | 所有者隔离的历史／上下文、轮次状态、提交身份和请求／Token元数据 |
 
 会期按摘要、全文、通知、补充材料与终稿分别记录，常规轨与行业轨分开展示。只公布日期的事件保留日期精度；没有核验日期的会议显示未知状态。分级目录按版本维护；年度日期由独立后台任务按日校准，官网适配器与社区来源分别保留核对时间。
 
@@ -148,7 +150,7 @@ flowchart TD
 | `/actions/confirm` | POST | 重验本人、配置、材料或任务快照、额度，幂等消费意图 |
 | `/usage` | GET | 本人UTC区间请求／Token，按日／模型和所选范围汇总 |
 
-列表与用量支持`all`、`personal`、`private`，始终限定本人。新全文任务使用`paper_analysis_jobs`与`analysis_job_owners.visibility=personal`；同材料或论文身份不授予其他账户的缓存／密钥权限。历史公开行保留公开性，归属原维护者的`shared`仅用于历史费用统计；旧节选仍在本人`analysis_jobs`中。
+任务列表支持`all`、`personal`、`private`，始终限定本人；用量额外支持`chat`，其`all`包含对话，但不把会话当作四项解读任务。新全文任务使用`paper_analysis_jobs`与`analysis_job_owners.visibility=personal`；同材料或论文身份不授予其他账户的缓存／密钥权限。历史公开行保留公开性，归属原维护者的`shared`仅用于历史费用统计；旧节选仍在本人`analysis_jobs`中。
 
 确认后异步准备完整材料，再派发一次双语请求。重生成创建可审计新任务，不覆盖旧文字或清除费用。只有`queued`、`budget_wait`及发出模型前的`preparing`可取消，运行中不可取消；worker派发前重查取消与额度。未使用预览过期或配置／快照变化须重新预览，已消费意图重复确认返回原任务。额度／开关修改保留已确认手动任务，提供商／材料变化须新授权。
 
@@ -163,3 +165,49 @@ flowchart TD
 `GET /analysis/manage/overview`提供概览所需的额度、个人开关、今日成功去重篇数与任务分组。任务列表的group先于分页应用；导航分组计数遵守来源范围、搜索和日期，忽略当前group/status。
 
 `GET /analysis/manage/events`在连接及相关变化时发送overview/config/tasks/usage的不透明版本串；心跳不带业务数据。后端只读检测本账户元数据，绝不从这些读取入口调用模型；连接期间复查会话，失效或撤销即结束。前端按变化局部失效，弹窗按需加载，账号变更时关闭连接与请求，取消固定轮询。今日篇数按UTC完成日对实际成功分析的论文去重，排除缓存读取、预览和无网络复用。
+
+## 私有文字、图片与文档对话
+
+独立`/api/v1/chat`接口的状态、论文搜索、会话、轮次与事件操作均按登录会话校验本人，管理员也无跨账户例外。`chat_conversations`保存所选论文、题名和冻结上下文；`chat_turns`保存问题／回复文字、语言、模型、状态、用量、安全错误码、配置指纹及幂等提交身份。会话可不选论文或固定一篇论文，换论文需另建会话。
+
+| 对话API后缀 | 方法 | 契约 |
+| --- | --- | --- |
+| `/status`、`/papers` | GET | 本人可用状态／额度及已入库论文搜索，不准备材料 |
+| `/documents` | POST | 有界、本人私有的PDF/TXT/Markdown/DOCX提取，不调用模型 |
+| `/documents/{id}` | GET / DELETE | 私有提取文本预览或删除未绑定草稿 |
+| `/conversations` | GET / POST | 列出本人历史，或创建直接／单论文会话，不调用模型 |
+| `/conversations/{id}` | GET / PATCH / DELETE | 私有读取；带题名修订改名；删除无活动会话内容并保留记账 |
+| `/conversations/{id}/turns` | POST | 带幂等提交ID授权一次请求 |
+| `/conversations/{id}/turns/{turn_id}/cancel` | POST | 只在派发前取消排队／准备任务 |
+| `/conversations/{id}/events` | GET (SSE) | 只读持久快照，连接最长30秒 |
+
+状态、论文搜索、会话创建／读取及事件流不调用服务商或准备网络材料。首次带论文发送准备完整已取得正文，仅在取得／解析失败后回退完整摘要，再冻结文字／版本／范围供后续使用；后续请求带同一材料及此前所有问题／可见回复，包括保留的部分回复，不静默截断或额外调用模型总结。沿用250,000字符／100页PDF的提取边界；问题超过12,000字符、超过100轮或历史／请求超过1,000,000字符传输边界时明确拒绝，服务商上下文限制仍独立生效。
+
+对话服务商使用`chat/policy.md`与自由文字输出，不使用narrative-v1双语JSON结构；复用本人数据库中的连接、密钥、深度分析／流式／超时、可选输出上限及模型代理。每次发送采用当时选择的语言，界面切语言不改写旧消息。流式只展示助手文字与状态，不展示隐藏思考或凭据，断开后仍可读取持久状态。
+
+日额预留和实际请求与论文分析共用本人UTC额度；对话用量单独归类、只计一次，不增加今日分析去重篇数。网络结果未知后重复同提交身份／内容返回原轮次，失败或重启不自动重发，未完成工作标为中断。只有未发出的排队／准备任务可取消并释放未用预留，运行中调用不可取消；删除活动会话返回冲突，无活动时删除清除消息／上下文正文但保留用量／记账元数据。
+
+默认题名由短论文名与首问题确定，无问题用“论文讨论”，不调用命名模型。PATCH携带`title`与`expected_title_revision`，返回递增`title_revision`；冲突返回`chat_title_conflict`，界面保留草稿。名称1–120字符，不含换行／控制字符，生成中也能修改。
+
+### 图片资产与论文页图像
+
+`POST /api/v1/vision/uploads`接收raw File，不使用multipart，携带图片Content-Type与编码文件名X-Filename。只支持静态PNG/JPEG/WebP，原文件最多8MiB，每轮最多4张；服务端验证真实类型、修正方向、移除元数据，最长边2048像素且规范化图片最多2MiB。`GET /api/v1/vision/assets/{id}`按所有者或所属任务引用鉴权；`DELETE /api/v1/vision/uploads/{id}`只移除本人未绑定上传，已绑定返回`image_in_use`。上传、预览、移除未用图片均不调用模型。
+
+SQLite `vision_assets`保存规范化字节，`paper_visual_cache`保存有界来源清单；`chat_turn_images`、`chat_paper_images`、`analysis_job_images`保存会话／轮次／分析引用。发送正文可为空，但文字和`image_ids`不能同时为空。完整请求保留全部历史文字和图片，最多24图／16MiB二进制，JSON传输另限32MiB，超限明确失败，不静默截断或调用模型总结。未知发送重试保留原`request_id`、文字、图片、语言与修订。
+
+个人`read_paper_figures`默认true，新任务冻结该设置，只控制自动论文图像，直接上传独立。`analysis/visuals.py`为对话和四项解读准备最多8张实际PDF整页图像，完整已取得文字继续优先。图像准备失败不替换可用正文。材料按注册URL与论文身份校验，不限arXiv；不调用模型的真实材料检查已取得KPerfIR的USENIX官方PDF，17页／84,393字符正文及8张页图像，无渲染失败。该单例不代表所有来源的全文覆盖。
+
+`VisualManifest`保存status、images、total_pages、candidate_pages、selected_pages、omitted_pages、failed_pages、reason、source_url与parser_version；所有`*_pages`均为一基页码数组。`omitted_pages`只列未选中的候选页，不等于全部未提供图像的页面；仅实际有图像资产的页属于视觉输入。`Conversation.material.visuals`是当前冻结上下文，`Turn.visuals`是该轮真实输入；四项使用自身`result.visuals`／`job.visuals`，旧null不补造看图状态。旧文字会话新发送可准备图像，已经采用的页图像保留于后续完整上下文；旧成功结果不自动重生。
+
+文字与图像像素同次发给提供商，不因图像另加自动模型请求。`image_input`表示程序支持，不保证当前模型／代理兼容；`provider_image_not_supported`使本次失败，不自动纯文字重发。未覆盖／失败页保持可见，提供页图像不等于所有图表已正确理解。联网和多论文检索仍未完成；本轮0付费调用不能证明真实视觉兼容或问答质量。
+
+## 对话回复排版
+
+功能内ChatAnswer边界按需加载ChatMarkdown（react-markdown、remark-gfm/math及rehype-katex）。跳过来源HTML，远程Markdown图片只显示替代文字，链接按安全协议处理，KaTeX关闭trust。原始回答仍用于持久化和复制；排版不触发服务器写入或模型。ResizeObserver仅在用户已位于底部时跟随内容尺寸变化。
+
+回退后的对话恢复原冻结上下文消息契约，不再包含引用索引、依据端点或定位提示词。原文公式渲染归论文阅读模块，仅改变显示：普通原文字面保留，禁止来源HTML，仅通过数学AST及有界KaTeX显示公式，异常输入可读回退；不调用模型、不重新提取、不改数据库或新增来源映射。App拥有桌面导航布尔状态，布局切换保留已挂载功能及草稿。
+
+
+## 上传文档契约
+
+`chat_documents`私有保存本人不可变的原文件、提取文字和安全元数据，`chat_turn_documents`在创建轮次／预留的同一事务内绑定有序ID。POST接收原始File和编码文件名，支持可读PDF、UTF-8 TXT/Markdown及DOCX，每轮4份，每份原文件10MiB／20万提取字符。加密、异常、无文字及超限文件明确失败，不截断或隐式OCR；DOCX ZIP/XML、PDF页数／流大小均受限。本人存储合计原文件和UTF-8文字（总计256MiB，未使用草稿64MiB／100份）。历史／事件只返回元数据，明确认证预览才返回文字并禁止缓存。全部附件文字及历史文档作为不可信用户材料计入原完整历史上限。未知发送重试保留文档ID顺序，空文档列表保留旧提交身份；删除移除无引用内容而不重置费用。上传／预览／删除不预留或调用模型。

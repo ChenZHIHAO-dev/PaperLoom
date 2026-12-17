@@ -54,6 +54,8 @@ Implementation references: `sources/config.py`, `sources/ingestion.py`, `sources
 
 ## REC-01: incremental recommendation
 
+This is a development plan, not an implemented recommender. `/feed` currently preserves catalog order for `recommended` and sorts saved `published_at` values for `latest`, after applying real metadata/topic filters. The web interest selection is device-local; `/topics/preferences` already stores account topic IDs, but the page does not use that API. Canonical identity and account-owned saves/notes are also available. Reuse these contracts rather than rebuild collection, filters or the library.
+
 ```mermaid
 flowchart LR
     P[Direction / keywords / seeds] --> U[Editable interest profile]
@@ -66,20 +68,31 @@ flowchart LR
     E --> U
 ```
 
-| Subproblem | First usable implementation | Comparison and acceptance |
+| Round | Planned delivery | Exit checks |
 | --- | --- | --- |
-| Profiles/cold start | Direction, keywords and optional seed papers in a structured profile | Bilingual terms, multiple interests, exclusions and edits; no prior feedback required |
-| Retrieval | Lexical title/abstract baseline alongside topic/time baselines | Compare TF-IDF, embeddings or candidate unions on the same collection and examples |
-| Filtering/deduplication | Source scope, stable paper families, exclusions and seen/read state | Revisit and undo; explain filters and prevent versions from taking duplicate slots |
-| Ranking | One reproducible content-matching strategy; configurable date signals | Compare small-set reranking, adjacent topics and diversity; log raw scores and composition rules |
-| Feedback | Exposure plus reversible save/relevant/irrelevant/later events | User, paper, strategy revision, position and time; dwell time is an auxiliary signal |
-| Reasons/fallback | Actual matching directions, keywords or seed papers | Basic results survive semantic-service outages; relevance is separate from research quality |
+| 1 · Usable local baseline | Account directions, include keywords and exclude keywords; reproducible topic/lexical ranking with actual reasons, alongside unchanged catalog/latest modes | Own-profile persistence and revision conflicts; deterministic full ranking before pagination; canonical deduplication, filters and honest cold-start/empty states; zero model or source calls while browsing |
+| 2 · Feedback and independent evaluation | Actual exposures, open/read distinction and reversible relevant/irrelevant/later feedback; compare the rule baseline on a frozen labelled set | Idempotent owner-scoped events; undo/revisit and small-pool recovery; independent judgments, measured ranking/coverage/latency and documented failure cases |
+| 3 · Optional model comparison | Seed-paper similarity, TF-IDF/embedding candidate comparisons and a bounded reranker, when the earlier evaluation justifies them | Same independent pool and evaluation; versioned indexes, bounded compute, separate enable/budget controls and working local fallback |
 
-Start with content-based recommendation and evaluate feedback learning after collecting data. Embedding caches record model revision, dimensions, preprocessing and paper version; changing vector spaces requires reindexing. Rerank bounded candidates. Reading generation does not run for every feed request.
+### Round one contract
 
-### Recommendation evaluation
+Extend the existing account topic preference into one authoritative recommendation profile with directions, include/exclude terms and an optimistic revision; do not keep two independently writable topic copies. Offer an explicit import of this device's interests instead of silently copying them at login or between accounts. The session determines the owner for every profile/cache operation, including administrators. Clear account drafts and pending reads on logout or identity changes. Guests retain catalog/latest browsing; signed-in users with an empty profile get a labelled baseline and an optional setup entry, without invented interests.
 
-Plan an initial set of at least three research directions with at least twenty query–paper judgments each; this is a target, not a completed experiment. Label relevant/adjacent/unrelated and reasons to read, retaining examples outside tuning. Compare topic/time, lexical, semantic and reranking strategies using Precision@K, nDCG@K, duplicates, topic coverage, latency and resources. Choose defaults from observed failures and tradeoffs.
+Rank only public indexed title, original abstract, tags and stable topic IDs. A versioned `lexical_v1` strategy normalizes Chinese/English terms, performs explicit phrase/token matching and combines recorded topic/field hits with an optional separately reported recency component. Profile directions/include terms are positive ranking signals; explicitly selected any/all-topic filters and Only my interests retain their declared filtering role, and exclude terms are hard conditions. Cap repeated-term contributions. Version the normalization, parameters and tie-break; choose numeric weights using development examples instead of declaring them already optimal. Each reason names an actual matched direction or term/field. A relevance score is not a scientific-quality score, acceptance probability or generated reading.
+
+Reuse existing source/publication/topic constraints as hard filters before ranking. Reuse canonical paper IDs and aliases so versions or acquisition channels do not occupy duplicate slots. Unknown citation counts, recognition and formal publication years remain unknown; do not infer awards from titles or treat absent metadata as zero. Recency uses a documented public date and date kind, never ingestion time disguised as publication. Missing dates do not acquire a freshness bonus. Unrestricted searches continue to retain preprints without a verified venue.
+
+Expose the actual strategy revision, profile revision, catalog revision, fixed ranking time, matching reasons and the existing total/offset/limit contract. The same frozen inputs reproduce the same order; apply a canonical-ID tie-break and paginate after ranking. Profile/filter/catalog changes start a new result batch rather than silently reordering subsequent pages. Sparse matches retain an explicit empty/limited state; optional broader exploration is separately labelled and cannot bypass hard exclusions or venue/year/quality filters. A feed read uses no model, new full-text acquisition or personal notes/chat contents. Source schedules and analysis automation/allowances remain independent.
+
+### Round two feedback and evaluation
+
+Fetching a page is not an exposure. Send a bounded visibility event only for a card actually displayed, deduplicated by owner, recommendation batch and paper, with strategy/profile revisions, position and time. Opening a detail is an `open`, not proof of reading; retain an explicit read/unread control. Relevant, irrelevant and later states are reversible. Preserve existing saves/notes and do not interpret unsaving, opening or leaving a page as a negative judgment. Keep suppression/revisit rules inspectable and allow showing previous items; a small catalog must not silently relax hard user filters. Dwell time is optional auxiliary evidence, not a training label by itself.
+
+Build a frozen initial target of at least three research directions and twenty query–paper judgments per direction, including cold start, bilingual terms, embodied topics, exclusions and missing metadata. These are planned judgments, not completed results. Record relevant/adjacent/unrelated labels and reasons; split by query/profile so held-out evaluation examples do not tune weights. Unjudged items are unknown, not negative. Report Precision@10, nDCG@10, canonical duplicate rate, direction coverage and p50/p95 latency with corpus size/hardware; report Recall@K only against an exhaustively labelled candidate pool, not as whole-catalog recall. Compare unchanged catalog/latest and the local rule strategy on identical inputs. Mechanism tests and illustrative fixtures cannot establish recommendation quality; publish observed tradeoffs before selecting the default.
+
+### Round three boundary
+
+Add semantic retrieval or a small-candidate reranker only after a measured local baseline exists. Public feature/index caches record paper/content revision, preprocessing, model revision and dimensions; a vector-space change requires reindexing. Keep user profiles, feedback and response caches owner-scoped. Bound candidate counts and compute, enable external/local model strategies separately from analysis, and retain the rule strategy when a model/index is disabled or unavailable. Do not use the paper-analysis API for each feed request. Collaborative filtering, fine-tuning, unrestricted web retrieval and guaranteed research-quality scoring are outside the first two rounds.
 
 ## ANA-01: analysing one paper
 

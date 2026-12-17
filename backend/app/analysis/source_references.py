@@ -44,6 +44,9 @@ def _registered(part):
 
 def model_material(part):
     result = evidence.request_material(part)
+    if 'visuals' in result:
+        from .visuals import public_manifest
+        result['visuals'] = public_manifest(result['visuals'])
     registered = _registered(part)
     if registered is None:
         return result

@@ -96,6 +96,10 @@ def reservation_rows(db, user_id):
         clauses.append("""(c.owner_type='public' AND EXISTS (
             SELECT 1 FROM analysis_job_owners o WHERE o.job_id=c.job_id AND o.user_id=?))""")
         parameters.append(user_id)
+    if usage._exists(db, 'chat_turns'):
+        clauses.append("""(c.owner_type='chat' AND EXISTS (
+            SELECT 1 FROM chat_turns t WHERE t.id=c.job_id AND t.user_id=?))""")
+        parameters.append(user_id)
     if usage._exists(db, 'analysis_jobs'):
         clauses.append("""(c.owner_type='private' AND EXISTS (
             SELECT 1 FROM analysis_jobs j WHERE j.id=c.job_id AND j.user_id=?))""")
@@ -109,6 +113,14 @@ def reservation_rows(db, user_id):
         return []
     return [dict(row) for row in db.execute("""SELECT c.id,c.owner_type,c.job_id,c.part_id,c.day,c.status,c.created_at
         FROM analysis_call_reservations c WHERE """ + ' OR '.join(clauses) + ' ORDER BY c.id', parameters)]
+
+
+def chat_usage_rows(db, user_id):
+    """Safe chat accounting versions; partial reply changes do not invalidate usage."""
+    if not usage._exists(db, 'chat_turns'):
+        return []
+    return [_safe_usage(row) for row in db.execute(f"""SELECT j.id,j.model,j.status,j.created_at,
+        {_usage_fields('j.usage', prefix='$')} FROM chat_turns j WHERE j.user_id=? ORDER BY j.id""", (user_id,))]
 
 
 def actual_attempt(row):

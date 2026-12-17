@@ -1,0 +1,12 @@
+.reading-source-text { min-width: 0; width: 100%; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; line-height: inherit; }
+.reading-source-text .katex { font-size: 1.08em; text-indent: 0; }
+.reading-source-math { text-indent: 0; overflow-wrap: normal; }
+.reading-source-math.is-display { display: block; max-width: 100%; margin: .4em 0; white-space: normal; }
+.reading-source-math .katex-display { margin: .35em 0; }
+.reading-source-math.is-scrollable { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: .45em .15em; }
+.reading-source-math.is-display.is-scrollable { display: block; }
+.reading-source-math.is-scrollable .katex-display { text-align: left; }
+.reading-source-math.is-scrollable .katex-display > .katex { width: max-content; min-width: 100%; text-align: left; }
+.reading-source-math.is-inline.is-scrollable > .katex { display: inline-block; width: max-content; }
+.reading-source-math.is-scrollable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reading-source-math .katex-error { color: var(--text) !important; font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }

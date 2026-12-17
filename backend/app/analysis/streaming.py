@@ -23,7 +23,7 @@ def _timeout(error):
     return isinstance(cause, TimeoutError) or getattr(cause, 'errno', None) == errno.ETIMEDOUT
 
 
-def consume(response, *, deadline, clock=None):
+def consume(response, *, deadline, clock=None, on_delta=None):
     """接收SSE或服务器同次返回的JSON，返回安全content/finish/usage审计。
 
     deadline使用monotonic绝对时间；clock可供离线测试注入。流式传输只按
@@ -91,6 +91,8 @@ def consume(response, *, deadline, clock=None):
         if value:
             chunks.append(value)
             content_bytes += size
+            if on_delta is not None:
+                on_delta(value)
 
     def event(data):
         nonlocal finish

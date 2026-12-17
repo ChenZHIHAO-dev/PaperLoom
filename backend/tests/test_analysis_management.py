@@ -183,7 +183,7 @@ def save(harness, user="alice", **changes):
             "model": saved.get("model") or "fixture-managed-model",
             "daily_requests": saved["daily_requests"], "thinking": True,
             "stream": True, "timeout_seconds": 900, "json_mode": "prompt",
-            "max_output_tokens": None}
+            "max_output_tokens": None, "read_paper_figures": False}
     body.update(changes)
     response = harness.clients[user].put(BASE + "/config", json=body)
     assert response.status_code == 200, response.text

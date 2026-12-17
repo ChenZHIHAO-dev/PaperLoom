@@ -1,6 +1,23 @@
 .reading-analysis {
   color: var(--text);
   overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+.reading-analysis .reading-grid {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  width: 100%;
+  max-width: min(100%, 72ch);
+}
+.reading-analysis .reading-section,
+.reading-api-quotes,
+.reading-source-group,
+.reading-api-quotes figure,
+.reading-api-quotes blockquote,
+.reading-api-material {
+  min-width: 0;
+  max-width: 100%;
 }
 .reading-analysis-context {
   margin-bottom: 28px;
@@ -88,7 +105,7 @@
 }
 .reading-api-text,
 .reading-api-quotes blockquote,
-.reading-api-material > p {
+.reading-api-material > .reading-source-text {
   white-space: pre-wrap;
 }
 .reading-analysis .reading-api-placeholder {
@@ -124,7 +141,7 @@
   font-size: 1rem;
   line-height: 1.8;
 }
-.reading-api-material > p {
+.reading-api-material > .reading-source-text {
   font-size: 1rem;
   line-height: 1.8;
   margin: 8px 0 16px;

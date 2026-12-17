@@ -2,7 +2,7 @@ import { api } from "../../shared/api";
 import type {
   ActionPreview, ActionRequest, ActionResult, AvailablePaper, ConfigSnapshot,
   ConfigUpdate, ManagedScope, ManagedTaskDetail, ManagementOverview, PageResult,
-  TaskFilters, TaskGroup, TaskListScope, TaskPage, UsageSnapshot,
+  TaskFilters, TaskGroup, TaskListScope, TaskPage, UsageScope, UsageSnapshot,
 } from "./types";
 
 const root = "/analysis/manage";
@@ -24,7 +24,7 @@ export const readTask = (scope: ManagedScope, id: string, signal?: AbortSignal) 
 export const previewAction = (value: ActionRequest, signal?: AbortSignal) => api<ActionPreview>(`${root}/actions/preview`, { method: "POST", body: payload(value), signal });
 export const confirmAction = (preview_digest: string, signal?: AbortSignal) => api<ActionResult>(`${root}/actions/confirm`, { method: "POST", body: payload({ preview_digest }), signal });
 
-export function readUsage(scope: TaskListScope, dateFrom: string, dateTo: string, signal?: AbortSignal) {
+export function readUsage(scope: UsageScope, dateFrom: string, dateTo: string, signal?: AbortSignal) {
   const query = new URLSearchParams({ scope });
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo);

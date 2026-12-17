@@ -28,6 +28,8 @@ def select_sample(path, target=300):
             protected.update(row[0] for row in db.execute('SELECT DISTINCT paper_id FROM paper_fulltexts WHERE material IS NOT NULL'))
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='analysis_managed_tasks'").fetchone():
             protected.update(row[0] for row in db.execute('SELECT DISTINCT paper_id FROM analysis_managed_tasks'))
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='chat_conversations'").fetchone():
+            protected.update(row[0] for row in db.execute('SELECT DISTINCT paper_id FROM chat_conversations WHERE paper_id IS NOT NULL AND deleted_at IS NULL'))
         records={row['paper_id']:json.loads(row['data']) for row in db.execute('SELECT paper_id,data FROM publication_records')}
     if len(papers)<target:
         raise ValueError('The catalog contains fewer records than the requested target.')

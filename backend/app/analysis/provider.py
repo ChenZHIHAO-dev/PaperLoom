@@ -69,7 +69,7 @@ HTTP_ERROR_BODY_LIMIT = 16 * 1024
 _PROVIDER_ERROR_CODE = re.compile(r'(?:ModelArts\.[0-9]{5}|APIG\.[0-9]{4})\Z')
 
 
-def _http_error(error):
+def _http_error(error, *, has_images=False):
     """只保留HTTP状态/严格厂商码，消息仅在内存中做静态分类后丢弃。"""
     status = error.code if type(error.code) is int and 100 <= error.code <= 599 else None
     generic = 'provider_auth' if status in {401, 403} else 'provider_rate_limited' if status == 429 else 'provider_unavailable'
@@ -87,6 +87,12 @@ def _http_error(error):
         containers = [body]
         if isinstance(body.get('error'), dict):
             containers.append(body['error'])
+        if has_images and status in {400, 422}:
+            messages = '\n'.join(str(container.get('message') or container.get('error_msg') or '') for container in containers)
+            subject = r'(?:image|vision|multimodal|image_url|图片|图像)'
+            denied = r'(?:not support|unsupported|not allowed|does not accept|不支持|未支持)'
+            if re.search(subject + r'.{0,160}' + denied + '|' + denied + r'.{0,160}' + subject + r'|only (?:supports? )?text|仅支持(?:纯)?文本', messages, re.I | re.S):
+                return _safe_http_error('provider_image_not_supported', audit)
         for container in containers:
             for name in ('error_code', 'code'):
                 value = container.get(name)
@@ -130,7 +136,6 @@ def _safe_http_error(code, audit):
 
 def generate(settings, material, language):
     """只传题名、作者和选定材料；用户笔记、凭据及其他论文永不进入提示词。"""
-    url = endpoint(settings.analysis_api_base_url)
     options = profile(settings)
     narrative_workflow = material.get('analysis_workflow') == 'narrative-v1'
     if material.get('analysis_workflow') not in {None, 'narrative-v1'}:
@@ -158,18 +163,42 @@ def generate(settings, material, language):
             'Do not infer unseen figures or full-paper coverage. Write text in '
             + ('Simplified Chinese' if language == 'zh' else 'English')
             + '; preserve quotations in their original language. No Markdown fences. Schema: ' + json.dumps(contract))
-    payload = {'model': settings.analysis_model, 'messages': [
+    messages = [
         {'role': 'system', 'content': instruction},
-        {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}],
-        'stream': False}
+        {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}]
+    visual_images = (material.get('visuals') or {}).get('images') or []
+    if visual_images:
+        from ..vision import storage
+        messages[1]['content'] = [{'type': 'text', 'text': messages[1]['content']},
+                                  *storage.image_parts(settings, visual_images)]
+    audit = complete(settings, messages,
+                     response_format={'type': 'json_object'} if options['json_mode'] == 'json_object' else None,
+                     temperature=narrative.SAMPLING_TEMPERATURE if narrative_workflow else None)
+    try:
+        content = parse_content(audit['content'])
+    except ProviderError as error:
+        error.raw_response = audit
+        raise
+    return {'content': content, 'usage': dict(audit['usage']), 'raw_response': audit}
+
+
+def complete(settings, messages, *, response_format=None, temperature=None, on_delta=None):
+    """One shared text transport; callers choose their own output contract.
+
+    Chat uses free text rather than inheriting the paper-analysis JSON format.
+    Only visible content is delivered to the optional incremental callback.
+    """
+    url = endpoint(settings.analysis_api_base_url)
+    options = profile(settings)
+    payload = {'model': settings.analysis_model, 'messages': messages, 'stream': False}
     stream_requested = bool(getattr(settings, 'analysis_stream', False))
     if stream_requested:
         from . import streaming
         payload.update(stream=True, stream_options={'include_usage': True})
-    if narrative_workflow:
-        payload['temperature'] = narrative.SAMPLING_TEMPERATURE
-    if options['json_mode'] == 'json_object':
-        payload['response_format'] = {'type': 'json_object'}
+    if temperature is not None:
+        payload['temperature'] = temperature
+    if response_format is not None:
+        payload['response_format'] = response_format
     if options['thinking'] is not None:
         payload['chat_template_kwargs'] = {'thinking': options['thinking']}
     # Some compatible providers accept only the legacy output-limit parameter.
@@ -178,6 +207,11 @@ def generate(settings, material, language):
         raise ProviderError('invalid_configuration')
     if settings.analysis_max_output_tokens is not None:
         payload['max_tokens' if limit_key == 'max_tokens' else 'max_completion_tokens'] = settings.analysis_max_output_tokens
+    encoded_payload = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+    if len(encoded_payload) > 32 * 1024 * 1024:
+        raise ProviderError('model_input_too_large')
+    has_images = any(isinstance(message.get('content'), list) and
+                     any(part.get('type') == 'image_url' for part in message['content'] if isinstance(part, dict)) for message in messages)
     proxy = settings.analysis_proxy_url
     opener = build_opener(ProxyHandler({'http': proxy, 'https': proxy} if proxy else {}), NoRedirects())
     audit = None
@@ -188,12 +222,13 @@ def generate(settings, material, language):
                 raise ProviderError('invalid_configuration')
             deadline = time.monotonic() + timeout
             timeout = min(streaming.READ_TIMEOUT_SECONDS, timeout)
-        request = Request(url, data=json.dumps(payload).encode(), headers={
+        request = Request(url, data=encoded_payload, headers={
             'Authorization': 'Bearer ' + settings.analysis_api_key, 'Content-Type': 'application/json',
             'Accept': 'text/event-stream' if stream_requested else 'application/json', 'User-Agent': 'PaperLoom/0.1 analysis'})
         with opener.open(request, timeout=timeout) as response:
             if stream_requested:
-                audit = streaming.consume(response, deadline=deadline, clock=time.monotonic)
+                audit = (streaming.consume(response, deadline=deadline, clock=time.monotonic)
+                         if on_delta is None else streaming.consume(response, deadline=deadline, clock=time.monotonic, on_delta=on_delta))
             else:
                 raw = response.read(1024 * 1024 + 1)
                 if len(raw) > 1024 * 1024 or 'json' not in response.headers.get('Content-Type', '').lower():
@@ -204,19 +239,17 @@ def generate(settings, material, language):
             usage = body.get('usage') or {}
             audit = {'content': choice['message']['content'], 'finish_reason': choice.get('finish_reason'),
                      'usage': {'input_tokens': usage.get('prompt_tokens'), 'output_tokens': usage.get('completion_tokens')}}
+            if not isinstance(audit['content'], str):
+                raise ProviderError('invalid_model_response')
+            if on_delta is not None and audit['content']:
+                on_delta(audit['content'])
         if audit['finish_reason'] not in {None, 'stop'}:
             error = ProviderError('incomplete_model_output')
             error.raw_response = audit
             raise error
-        try:
-            content = parse_content(audit['content'])
-        except ProviderError as error:
-            error.raw_response = audit
-            raise
-        result = {'content': content, 'usage': dict(audit['usage']), 'raw_response': audit}
-        return result
+        return audit
     except HTTPError as exc:
-        raise _http_error(exc) from None
+        raise _http_error(exc, has_images=has_images) from None
     except (TimeoutError, URLError, OSError) as exc:
         cause = exc.reason if isinstance(exc, URLError) else exc
         error = ProviderError('provider_timeout' if isinstance(cause, TimeoutError) else 'provider_connection')

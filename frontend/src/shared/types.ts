@@ -1,7 +1,31 @@
 export type Locale = "zh" | "en";
 export type Theme = "light" | "dark" | "system";
+export interface VisionImage {
+  id: string;
+  url: string;
+  filename: string;
+  mime: string;
+  width: number;
+  height: number;
+  kind: "upload" | "paper_page";
+  page?: number;
+  label?: string;
+  source_url?: string;
+}
+export interface VisualManifest {
+  status: "disabled" | "ready" | "partial" | "unavailable";
+  images: VisionImage[];
+  total_pages: number | null;
+  candidate_pages: number[];
+  selected_pages: number[];
+  omitted_pages: number[];
+  failed_pages: number[];
+  reason: string | null;
+  source_url: string;
+  parser_version: string;
+}
 export type View =
-  "discover" | "search" | "library" | "deadlines" | "settings" | "profile";
+  "discover" | "search" | "library" | "deadlines" | "chat" | "settings" | "profile";
 export interface User {
   id: number | string;
   username: string;

@@ -5,6 +5,9 @@ import {
   Bookmark,
   CalendarDays,
   UserRound,
+  MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
 } from "lucide-react";
 import { Logo } from "./shared/Logo";
@@ -19,7 +22,12 @@ import { LibraryPage } from "./features/library/LibraryPage";
 import { PaperDetail } from "./features/paper/PaperDetail";
 import { ConferencesPage } from "./features/deadlines/ConferencesPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
-const views: View[] = ["discover", "search", "library", "deadlines", "profile"];
+import { ChatPage } from "./features/chat/ChatPage";
+const views: View[] = ["discover", "search", "library", "deadlines", "chat", "profile"];
+function storedSidebarCollapsed() {
+  try { return localStorage.getItem("pl.sidebarCollapsed") === "true"; }
+  catch { return false; }
+}
 function locationState() {
   const q = new URLSearchParams(location.search);
   const raw = q.get("view");
@@ -28,19 +36,25 @@ function locationState() {
     view: views.includes(view) ? view : ("discover" as View),
     query: q.get("q") || "",
     paper: q.get("paper"),
+    conversation: q.get("conversation") || null,
   };
 }
 export function App() {
   const { tr } = usePreferences();
   const { user, openLogin } = useAuth();
   const [route, setRoute] = useState(locationState);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(storedSidebarCollapsed);
   const { hidden: navHidden, navRef } = useAutoHideNavigation(
-    `${route.view}|${route.query}|${route.paper || ""}`,
+    `${route.view}|${route.query}|${route.paper || ""}|${route.conversation || ""}`,
   );
   const [query, setQuery] = useState(route.query);
   const [revision, setRevision] = useState(0);
   const [toast, setToast] = useState("");
   const [savingIds, setSavingIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    try { localStorage.setItem("pl.sidebarCollapsed", JSON.stringify(sidebarCollapsed)); }
+    catch { /* Keep the visibility control usable when device storage is blocked. */ }
+  }, [sidebarCollapsed]);
   useEffect(() => {
     const handle = () => {
       const next = locationState();
@@ -61,7 +75,7 @@ export function App() {
     if (view !== "discover") params.set("view", view);
     if (q) params.set("q", q);
     history.pushState({}, "", `/${params.toString() ? "?" + params : ""}`);
-    setRoute({ view, query: q, paper: null });
+    setRoute({ view, query: q, paper: null, conversation: null });
     setQuery(q);
     window.scrollTo(0, 0);
   }
@@ -70,6 +84,14 @@ export function App() {
     params.delete("paper");
     history.replaceState({}, "", `/${params.toString() ? "?" + params : ""}`);
     setRoute((v) => ({ ...v, paper: null }));
+  }, []);
+  const selectConversation = useCallback((id: string | null) => {
+    const params = new URLSearchParams(location.search);
+    if (id) params.set("conversation", id);
+    else params.delete("conversation");
+    const next = `/${params.toString() ? "?" + params : ""}`;
+    if (next !== location.pathname + location.search) history.pushState({}, "", next);
+    setRoute((previous) => ({ ...previous, conversation: id }));
   }, []);
   function openPaper(p: Paper) {
     const params = new URLSearchParams(location.search);
@@ -114,6 +136,7 @@ export function App() {
       Icon: CalendarDays,
       label: tr("会期", "Conferences"),
     },
+    { id: "chat" as View, Icon: MessageSquareText, label: tr("AI 对话", "AI chat") },
     { id: "profile" as View, Icon: UserRound, label: tr("我的", "My") },
   ];
   return (
@@ -121,49 +144,66 @@ export function App() {
       <a href="#main" className="skip-link">
         {tr("跳到内容", "Skip to content")}
       </a>
-      <aside className="sidebar">
-        <button
-          className="brand-button"
-          aria-label="PaperLoom home"
-          onClick={() => navigate("discover")}
-        >
-          <Logo />
-        </button>
-        <nav aria-label={tr("主导航", "Main navigation")}>
-          {nav
-            .filter((v) => v.id !== "profile")
-            .map(({ id, Icon, label }) => (
-              <button
-                className={`nav-item ${route.view === id ? "active" : ""}`}
-                key={id}
-                onClick={() => navigate(id)}
-                aria-current={route.view === id ? "page" : undefined}
-              >
-                <Icon size={21} />
-                <span>{label}</span>
-                {route.view === id && <span className="nav-indicator" />}
-              </button>
-            ))}
-        </nav>
-        <div className="profile-entry">
+      <aside className={`sidebar${sidebarCollapsed ? " is-collapsed" : ""}`}>
+        <div className="sidebar-header">
           <button
-            className={route.view === "profile" ? "active" : ""}
-            onClick={() => navigate("profile")}
-            aria-current={route.view === "profile" ? "page" : undefined}
+            id="sidebar-brand"
+            className="brand-button"
+            hidden={sidebarCollapsed}
+            aria-label="PaperLoom home"
+            onClick={() => navigate("discover")}
           >
-            <span className="avatar">
-              <UserRound size={21} />
-            </span>
-            <span>
-              <strong>{tr("我的", "My")}</strong>
-              <small>
-                {user ? user.username : tr("账户与设置", "Account & settings")}
-              </small>
-            </span>
+            <Logo />
+          </button>
+          <button
+            className="icon-button sidebar-toggle"
+            type="button"
+            aria-controls="desktop-navigation sidebar-brand"
+            aria-expanded={!sidebarCollapsed}
+            aria-label={sidebarCollapsed ? tr("显示左侧导航", "Show sidebar") : tr("隐藏左侧导航", "Hide sidebar")}
+            title={sidebarCollapsed ? tr("显示左侧导航", "Show sidebar") : tr("隐藏左侧导航", "Hide sidebar")}
+            onClick={() => setSidebarCollapsed((value) => !value)}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
           </button>
         </div>
+        <div id="desktop-navigation" className="sidebar-content" hidden={sidebarCollapsed} inert={sidebarCollapsed} aria-hidden={sidebarCollapsed}>
+          <nav aria-label={tr("主导航", "Main navigation")}>
+            {nav
+              .filter((v) => v.id !== "profile")
+              .map(({ id, Icon, label }) => (
+                <button
+                  className={`nav-item ${route.view === id ? "active" : ""}`}
+                  key={id}
+                  onClick={() => navigate(id)}
+                  aria-current={route.view === id ? "page" : undefined}
+                >
+                  <Icon size={21} />
+                  <span>{label}</span>
+                  {route.view === id && <span className="nav-indicator" />}
+                </button>
+              ))}
+          </nav>
+          <div className="profile-entry">
+            <button
+              className={route.view === "profile" ? "active" : ""}
+              onClick={() => navigate("profile")}
+              aria-current={route.view === "profile" ? "page" : undefined}
+            >
+              <span className="avatar">
+                <UserRound size={21} />
+              </span>
+              <span>
+                <strong>{tr("我的", "My")}</strong>
+                <small>
+                  {user ? user.username : tr("账户与设置", "Account & settings")}
+                </small>
+              </span>
+            </button>
+          </div>
+        </div>
       </aside>
-      <div className="app-shell">
+      <div className={`app-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`}>
         <header className="topbar">
           <button
             className="mobile-brand brand-button"
@@ -246,6 +286,8 @@ export function App() {
             />
           ) : route.view === "deadlines" ? (
             <ConferencesPage onOpenPaper={openPaper} />
+          ) : route.view === "chat" ? (
+            <ChatPage conversationId={route.conversation} onSelect={selectConversation} onConfigure={() => navigate("profile")} />
           ) : (
             <SettingsPage />
           )}
@@ -267,10 +309,11 @@ export function App() {
             className={route.view === id ? "active" : ""}
             key={id}
             onClick={() => navigate(id)}
+            aria-label={label}
             aria-current={route.view === id ? "page" : undefined}
           >
             <Icon size={21} />
-            <span>{label}</span>
+            <span>{id === "deadlines" ? tr("会期", "Dates") : label}</span>
           </button>
         ))}
       </nav>

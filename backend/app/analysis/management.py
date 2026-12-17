@@ -17,7 +17,7 @@ from datetime import date
 from fastapi import HTTPException
 
 from ..db import connect
-from . import automatic, control_settings as controls, materials, narrative, ownership, service
+from . import automatic, control_settings as controls, materials, narrative, ownership, service, visuals
 
 CANCELLABLE = {'queued', 'budget_wait', 'preparing'}
 BUSY = CANCELLABLE | {'running'}
@@ -101,6 +101,8 @@ def _task(db, scope, row):
             'status': row['status'], 'stage': 'preparing_material' if row['status'] == 'preparing' else data.get('analysis_stage'),
             'created_at': row['created_at'], 'updated_at': row['updated_at'], 'model': data.get('model', ''),
             'material_scope': data.get('material_scope'), 'source_format': metadata.get('format'),
+            'read_paper_figures': bool(data.get('read_paper_figures', False)),
+            'visuals': visuals.public_manifest(data['visuals']) if isinstance(data.get('visuals'), dict) else None,
             'error_code': code if code in safe_codes else 'analysis_failed' if code else None,
             'can_cancel': row['status'] in CANCELLABLE,
             'can_regenerate': row['status'] not in BUSY,
@@ -227,11 +229,14 @@ def _state(base, user_id, action, scope, paper_id=None, job_id=None):
                        for _, row in _rows(db, user_id, scope))
         snapshot = {'user_id': user_id, 'action': action, 'scope': scope, 'paper_id': paper['id'],
                     'job_id': job_id, 'paper_hash': _paper_hash(paper), 'parent_hash': _parent_hash(parent),
+                    'read_paper_figures': bool(getattr(settings, 'analysis_read_paper_figures', False))
+                        if scope == 'personal' and action != 'cancel' else False,
                     'configuration': controls.fingerprint(base, user_id)}
     return snapshot, {'allowed': reason is None, 'reason': reason, 'paper_id': paper['id'], 'title': paper['title'],
                       'scope': scope, 'action': action, 'job_id': job_id,
                       'estimated_calls': 0 if action == 'cancel' else 1,
                       'material_scope': material.get('scope') if material else None,
+                      'read_paper_figures': snapshot['read_paper_figures'],
                       'will_prepare_full_text': action != 'cancel' and scope == 'personal' and (not material or material['scope'] != 'full_text'),
                       'budget': controls.budget(base, user_id), 'previous_result_preserved': previous}
 
@@ -318,6 +323,7 @@ def confirm(base, user_id, token):
                 controls.error('job_busy', 409)
             data = {'model': settings.analysis_model, 'paper_hash': state['paper_hash'],
                     'configuration': state['configuration'], 'execution_configuration': controls.execution_fingerprint(base, user_id),
+                    'read_paper_figures': bool(snapshot.get('read_paper_figures', False)),
                     'material_scope': result['material_scope']}
             if state['scope'] == 'private':
                 parent = _find(db, user_id, 'private', snapshot['job_id'])
@@ -362,10 +368,19 @@ def _prepare_one(base, control):
             paper = automatic.raw_paper(db, control['paper_id'])
         if _paper_hash(paper) != data['paper_hash']:
             raise service.ProviderError('material_changed')
-        effective = replace(settings, analysis_enabled=True)
+        # This is an authorized material range, not a live preference. Controls
+        # confirmed before image support remain text-only when resumed.
+        effective = replace(settings, analysis_enabled=True,
+            analysis_read_paper_figures=bool(data.get('read_paper_figures', False)) if control['scope'] == 'personal' else False)
         material = data.get('private_material') if control['scope'] == 'private' else materials.prepare(effective, paper)
         if not material:
             raise service.ProviderError('material_unavailable')
+        if control['scope'] == 'personal':
+            with connect(base.database_path) as db:
+                current = db.execute('SELECT status FROM analysis_managed_tasks WHERE id=?', (job_id,)).fetchone()
+                if not current or current['status'] == 'cancelled':
+                    return False
+            material = {**material, 'visuals': visuals.prepare(effective, paper, material)}
         with connect(base.database_path) as db:
             db.execute('BEGIN IMMEDIATE')
             current = db.execute('SELECT * FROM analysis_managed_tasks WHERE id=?', (job_id,)).fetchone()
@@ -382,10 +397,15 @@ def _prepare_one(base, control):
                             'source_hash': material['source_hash'], 'model': effective.analysis_model,
                             'prompt_version': policy['prompt'], 'language_policy': policy['language_policy'],
                             'output_languages': ['zh', 'en'], 'material_metadata': material['metadata'],
+                            'read_paper_figures': effective.analysis_read_paper_figures,
+                            'visuals': material.get('visuals'),
                             'chunk_progress': {'completed': 0, 'total': len(chunks)}, **automatic.workflow_data(effective, policy)}
                 db.execute('INSERT INTO paper_analysis_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                            (job_id, paper['id'], 'zh', 'personal:' + job_id, 'queued', encoded(job_data), encoded(material), encoded(policy), now, now, None, None))
                 db.execute('INSERT INTO analysis_job_owners VALUES(?,?,?)', (job_id, control['user_id'], 'personal'))
+                if material.get('visuals', {}).get('images'):
+                    from ..vision import storage
+                    storage.bind_analysis(db, job_id, material['visuals']['images'])
                 db.executemany('INSERT INTO paper_analysis_parts VALUES(?,?,?,?,?,?,?)',
                                [(job_id, i, 'queued', encoded(chunk), None, None, now) for i, chunk in enumerate(chunks)])
             else:

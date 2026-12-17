@@ -1,9 +1,24 @@
-import { useEffect, useId, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useState } from "react";
+import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { api } from "../../shared/api";
+import { VisualCoverage } from "../../shared/VisionImages";
+import type { VisualManifest } from "../../shared/types";
 import { useAuth } from "../auth/AuthProvider";
 import { usePreferences } from "../settings/preferences";
 import "./analysis.css";
+
+const SourceText = lazy(() => import("./SourceText"));
+
+class OriginalTextBoundary extends Component<{ text: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <div className="reading-source-text">{this.props.text}</div> : this.props.children; }
+}
+
+function OriginalText({ text }: { text: string }) {
+  return <OriginalTextBoundary text={text}><Suspense fallback={<div className="reading-source-text">{text}</div>}><SourceText text={text} /></Suspense></OriginalTextBoundary>;
+}
 
 type ReadingStatus =
   | "not_configured"
@@ -64,6 +79,7 @@ type ReadingJob = {
   material_scope: "full_text" | "abstract";
   material_metadata?: MaterialMetadata | null;
   material_is_excerpt?: boolean;
+  visuals?: VisualManifest | null;
   chunk_progress?: { completed: number; total: number };
   analysis_stage?: "preparing_material" | "generating" | "validating_format" | "generation_failed" | "validating_draft" | "reviewing" | "validating_final" | "completed" | "quality_review_failed";
   api_progress?: { completed: number; total: number };
@@ -95,6 +111,7 @@ type ReadingJob = {
     language?: "zh" | "en";
   } | null;
   result?: {
+    visuals?: VisualManifest | null;
     sections: Partial<
       Record<"problem" | "evidence" | "method" | "validation", ReadingField>
     >;
@@ -191,7 +208,7 @@ function SourceQuotes({
                   {block?.label || tr("材料块", "Material block")} · <code>{item.block_id}</code>
                   {page !== null && <span> · {tr(`PDF文件第${page}页`, `PDF file page ${page}`)}</span>}
                 </figcaption>
-                <blockquote>{item.quote}</blockquote>
+                <blockquote><OriginalText text={item.quote} /></blockquote>
                 {url && (
                   <a className="reading-quote-source" href={url} target="_blank" rel="noreferrer">
                     {page !== null ? tr(`打开PDF第${page}页`, `Open PDF page ${page}`) : tr("查看引文原文来源", "View the quoted source")}
@@ -201,7 +218,7 @@ function SourceQuotes({
                 {block && (
                   <details className="reading-api-material">
                     <summary>{tr("展开完整材料块", "Expand the full material block")}</summary>
-                    <p>{block.text}</p>
+                    <OriginalText text={block.text} />
                   </details>
                 )}
               </figure>
@@ -303,6 +320,7 @@ function ReadingContent({ paperId }: { paperId: string }) {
       ? fullText
       : completeAbstract && !job.material_is_excerpt);
   const result = completed ? job?.result : null;
+  const visualManifest = job?.stale ? null : result && "visuals" in result ? result.visuals : job?.visuals;
   const materialSource = sourceUrl(metadata?.source_url);
   const progress = job?.chunk_progress;
   const showProgress =
@@ -349,6 +367,7 @@ function ReadingContent({ paperId }: { paperId: string }) {
       unsupported_condition: ["论断中的模型、设备或实验条件未在对应原文依据中得到支持。", "A model, hardware or experimental condition is not supported by the claim's cited source evidence."],
       bilingual_fact_mismatch: ["中英文版本的关键事实、数字或条件不一致，未作为有效双语解读展示。", "Key facts, numbers or conditions differ between Chinese and English; the bilingual review is not shown as valid."],
       provider_auth: ["模型服务身份验证失败，未取得可用解读。", "Model-provider authentication failed; no usable review was obtained."],
+      provider_image_not_supported: ["当前模型接口不接受图片。请更换支持图片的模型，或关闭自动图表后在任务管理中显式重新生成。", "This model API does not accept images. Choose an image-capable model, or disable automatic figures and explicitly regenerate in task management."],
       provider_model_not_enabled: ["该模型尚未开通，请先在模型服务中开通。", "This model is not enabled. Enable it with the model provider."],
       provider_model_restricted: ["当前 API Key 的模型白名单未允许此模型，请检查白名单。", "This model is not allowed by the API key's model allowlist. Check the allowlist."],
       provider_ip_restricted: ["当前请求来源未通过 API Key 的 IP 白名单，请检查白名单。", "The request's source IP is not allowed by the API key's IP allowlist. Check the allowlist."],
@@ -545,6 +564,7 @@ function ReadingContent({ paperId }: { paperId: string }) {
             <ExternalLink size={14} aria-hidden="true" />
           </a>
         )}
+        {!unavailable && (visualManifest || completed) && <VisualCoverage manifest={visualManifest} legacy={completed} context={!completed} />}
       </div>
       <div className="reading-grid">
         {sections.map(([key, title]) => {

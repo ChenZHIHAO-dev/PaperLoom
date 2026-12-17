@@ -40,9 +40,11 @@ def reservations(db, user_id=None):
             else:
                 private.setdefault(row['id'], row['user_id'])
     rows = db.execute('SELECT * FROM analysis_call_reservations').fetchall()
+    chats = {row['id']: row['user_id'] for row in db.execute('SELECT id,user_id FROM chat_turns WHERE user_id=?', (user_id,))} if user_id is not None and db.execute("SELECT 1 FROM sqlite_master WHERE name='chat_turns'").fetchone() else {}
     if user_id is None:
-        return [row for row in rows if row['owner_type'] != 'public' or
-                owners.get(row['job_id'], {}).get('visibility') != 'personal']
+        return [row for row in rows if row['owner_type'] != 'chat' and (row['owner_type'] != 'public' or
+                owners.get(row['job_id'], {}).get('visibility') != 'personal')]
     return [row for row in rows if
             (row['owner_type'] == 'public' and owners.get(row['job_id'], {}).get('user_id') == user_id) or
-            (row['owner_type'] == 'private' and private.get(row['job_id']) == user_id)]
+            (row['owner_type'] == 'private' and private.get(row['job_id']) == user_id) or
+            (row['owner_type'] == 'chat' and chats.get(row['job_id']) == user_id)]

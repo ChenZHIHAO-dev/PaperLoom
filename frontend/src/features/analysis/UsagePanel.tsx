@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { usePreferences } from "../settings/preferences";
 import { numberLabel } from "./copy";
-import type { ManagementOverview, TaskListScope, UsageAmounts, UsageSnapshot } from "./types";
+import type { ManagementOverview, UsageScope, UsageAmounts, UsageSnapshot } from "./types";
 
 function knownAmount(value: number, row: UsageAmounts, locale: string) {
   return value === 0 && row.requests > 0 && row.usage_known_requests === 0 ? "—" : numberLabel(value, locale);
@@ -10,8 +10,8 @@ function knownAmount(value: number, row: UsageAmounts, locale: string) {
 export function UsagePanel({ usage, budget, scope, onScope, dateFrom, dateTo, onRange }: {
   usage: UsageSnapshot | null;
   budget: ManagementOverview["budget"] | null;
-  scope: TaskListScope;
-  onScope: (value: TaskListScope) => void;
+  scope: UsageScope;
+  onScope: (value: UsageScope) => void;
   dateFrom: string;
   dateTo: string;
   onRange: (from: string, to: string) => void;
@@ -37,7 +37,7 @@ export function UsagePanel({ usage, budget, scope, onScope, dateFrom, dateTo, on
     <div className="analysis-usage-panel">
       <div className="analysis-section-heading"><div><h3>{tr("我的 token 用量", "My token usage")}</h3><p>{tr("汇总当前选定任务类型的已记录请求和 token，不包含其他用户。", "Recorded requests and tokens for the selected task type; other users are excluded.")}</p></div></div>
       {budget && <p className="analysis-help analysis-current-budget">{tr(`额度日 ${budget.day}（UTC）：今日已占用 ${numberLabel(budget.used, locale)} / ${numberLabel(budget.limit, locale)}，未发送预留 ${numberLabel(budget.reserved, locale)}，进行中 ${numberLabel(budget.in_flight, locale)}。每日北京时间08:00重置。`, `Allowance day ${budget.day} (UTC): used or reserved ${numberLabel(budget.used, locale)} / ${numberLabel(budget.limit, locale)}; reserved, not sent ${numberLabel(budget.reserved, locale)}; in flight ${numberLabel(budget.in_flight, locale)}. Resets at 00:00 UTC / 08:00 Beijing time.`)}</p>}
-      <label className="analysis-field analysis-usage-scope"><span>{tr("任务类型", "Task type")}</span><select value={scope} onChange={(event) => onScope(event.target.value as TaskListScope)}><option value="all">{tr("全部个人任务", "All my tasks")}</option><option value="personal">{tr("全文优先分析", "Full-text first")}</option><option value="private">{tr("历史私人任务", "Legacy private")}</option></select></label>
+      <label className="analysis-field analysis-usage-scope"><span>{tr("请求类型", "Request type")}</span><select value={scope} onChange={(event) => onScope(event.target.value as UsageScope)}><option value="all">{tr("全部个人请求", "All my requests")}</option><option value="personal">{tr("全文优先分析", "Full-text first")}</option><option value="private">{tr("历史私人任务", "Legacy private")}</option><option value="chat">{tr("AI 对话", "AI chat")}</option></select></label>
       <form className="analysis-usage-range" onSubmit={apply}>
         <label className="analysis-field"><span>{tr("开始日期（UTC）", "From (UTC)")}</span><input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} /></label>
         <label className="analysis-field"><span>{tr("结束日期（UTC）", "Through (UTC)")}</span><input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></label>

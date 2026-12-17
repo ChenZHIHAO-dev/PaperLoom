@@ -49,7 +49,7 @@ def effective(base, user_id):
     initial = dict(api_base_url='', model='', enabled=False, daily_requests=20,
                    thinking=None, json_mode='json_object', stream=True,
                    timeout_seconds=900, max_output_tokens=None,
-                   output_token_parameter='max_completion_tokens', proxy_url='')
+                   output_token_parameter='max_completion_tokens', proxy_url='', read_paper_figures=True)
     initial.update(data)
     key = row['api_key'] if row and row['api_key'] is not None else ''
     return replace(base, analysis_owner_id=user_id, analysis_api_base_url=initial['api_base_url'],
@@ -59,7 +59,7 @@ def effective(base, user_id):
                    analysis_stream=initial['stream'], analysis_timeout_seconds=initial['timeout_seconds'],
                    analysis_max_output_tokens=initial['max_output_tokens'],
                    analysis_output_token_parameter=initial['output_token_parameter'],
-                   analysis_proxy_url=initial['proxy_url'])
+                   analysis_proxy_url=initial['proxy_url'], analysis_read_paper_figures=initial['read_paper_figures'])
 
 
 def budget(base, user_id):
@@ -88,7 +88,7 @@ def get_config(base, user_id):
                        'timeout_seconds': settings.analysis_timeout_seconds,
                        'json_mode': settings.analysis_json_mode, 'max_output_tokens': settings.analysis_max_output_tokens,
                        'output_token_parameter': settings.analysis_output_token_parameter,
-                       'proxy_url': settings.analysis_proxy_url,
+                       'proxy_url': settings.analysis_proxy_url, 'read_paper_figures': settings.analysis_read_paper_figures,
                        'workflow': 'narrative'}, 'budget': budget(base, user_id)}
 
 
@@ -114,7 +114,7 @@ def save(base, user_id, value):
     user, _ = user_record(base, user_id)
     allowed = {'expected_revision', 'api_base_url', 'model', 'api_key', 'clear_api_key', 'daily_requests',
                'thinking', 'stream', 'timeout_seconds', 'json_mode', 'max_output_tokens',
-               'output_token_parameter', 'proxy_url'}
+               'output_token_parameter', 'proxy_url', 'read_paper_figures'}
     if not isinstance(value, dict) or set(value) - allowed:
         error('invalid_management_request')
     old = get_config(base, user_id)['config']
@@ -160,7 +160,7 @@ def save(base, user_id, value):
     if data['max_output_tokens'] is not None and (type(data['max_output_tokens']) is not int or not 1 <= data['max_output_tokens'] <= 1000000):
         error('invalid_management_request')
     if ((data['thinking'] is not None and type(data['thinking']) is not bool)
-            or type(data['stream']) is not bool or not isinstance(data['json_mode'], str)
+            or type(data['stream']) is not bool or type(data['read_paper_figures']) is not bool or not isinstance(data['json_mode'], str)
             or data['json_mode'] not in {'prompt', 'json_object'}):
         error('invalid_management_request')
     key = value.get('api_key')

@@ -12,7 +12,7 @@ import { UsagePanel } from "./UsagePanel";
 import { readConfig, readOverview, readTask, readTasks, readUsage, setAutomation } from "./api";
 import { managementError, numberLabel } from "./copy";
 import { useManagementEvents, useManagementResource } from "./useManagementUpdates";
-import type { ActionRequest, ActionResult, AvailablePaper, ConfigSnapshot, ManagedTask, TaskFilters, TaskGroup, TaskGroups, TaskListScope } from "./types";
+import type { ActionRequest, ActionResult, AvailablePaper, ConfigSnapshot, ManagedTask, TaskFilters, TaskGroup, TaskGroups, TaskListScope, UsageScope } from "./types";
 
 type Panel = "tasks" | "config" | "usage";
 
@@ -32,7 +32,7 @@ export function ManagementSession({ onExpired }: { onExpired: () => void }) {
   const [group, setGroup] = useState<TaskGroup>("active");
   const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters);
   const [offset, setOffset] = useState(0);
-  const [usageScope, setUsageScope] = useState<TaskListScope>("all");
+  const [usageScope, setUsageScope] = useState<UsageScope>("all");
   const [usageFrom, setUsageFrom] = useState("");
   const [usageTo, setUsageTo] = useState("");
   const [groupCache, setGroupCache] = useState<{ key: string; counts: TaskGroups } | null>(null);
