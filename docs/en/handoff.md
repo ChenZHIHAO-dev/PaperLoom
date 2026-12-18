@@ -10,8 +10,8 @@ Read this first, then start with [development](development.md). The product aims
 | --- | --- | --- |
 | Application | Bilingual/themed web, administrator, search, saved papers, notes, citation export and date snapshot | Integrate real data and services |
 | Sources | Persisted topic schedules, paged native sources/fixed catalogs and publication bibliography links | 300-paper acceptance, provider resilience and conservative aliases; broader editions/population evaluation remain extensions |
-| Recommendation | Topic filters, curated order and time order | REC-01: inputs/feedback, retrieval/ranking baseline and evaluation |
-| Analysis | Four-question UI, curated examples and selected v1 excerpt evidence | ANA-01: real model, material parsing, evidence and quality evaluation |
+| Recommendation | Any/all-topic and publication/citation/recognition metadata filters, curated order and time order | REC-01: inputs/feedback, retrieval/ranking baseline and evaluation |
+| Analysis | Full-text-first single-call bilingual narrative, personal API/automation/allowance/tasks/token UI, owned cache and optional related text; legacy history retained | ANA-01: coherent reading and mechanism checks; new live-paper quality remains to be sampled |
 | Engineering | Docker development/production configurations, shared AGENTS and basic tests | Preserve reproducibility and extend checks with each task |
 
 Collection size changes with refreshes. Accept working UI separately from complete data/algorithm capabilities. See the [technical plan](technical-plan.md) for the breakdown and upstream references.
@@ -38,7 +38,7 @@ Docker supplies repeatable dependencies. Edit the host Git worktree, not contain
 | 3 | `auth/dependencies.py`, `auth/routes.py`, `security.py` | Sessions, password hashing, permissions and logout |
 | 4 | `papers/repository.py` | Metadata, user state, material scope and version-bound curated cards |
 | 5 | `sources/routes.py` → `service.py` → `adapters.py` | Triggering, throttling/cache/upsert, parsing and failure retention |
-| 6 | `feed/routes.py`, `search/routes.py` | Current basic ordering/keyword matching and future recommendation boundaries |
+| 6 | `feed/routes.py` → `feed/filters.py`, `search/routes.py` | Real metadata filters before paging, option coverage, literal search and future recommendation boundaries |
 | 7 | `library`, `export` | Private records and citation output, including author/field completeness |
 | 8 | `deadlines`, `topics` | Date precision/zones and topic/account-preference API |
 
@@ -73,3 +73,13 @@ and report only checks that actually ran.
 In the same progress source, record the milestone, contributors, task state, changes and verification. Leave clear inputs/outputs and next steps for unfinished work. Update both language documents in the same commit; avoid parallel final-version copies.
 
 Production runs the app image through Docker Compose behind Caddy. Public GHCR is the normal release channel: Actions verifies/uploads images and the server anonymously pulls/upgrades; archives remain for offline delivery/recovery; the retired native deployment is archived and original paths are removed. The maintainer shares actual server addresses, SSH access, unrelated-project boundaries and release operations in a separate private local guide; the public repository does not contain that configuration.
+
+## ANA-01 handoff
+
+The current path is one whole-material API request for four connected Chinese/English explanations. `narrative.py` loads `policies/narrative.md` into the actual system message and performs basic JSON/nonempty checks. Known optional references resolve to frozen text; unknown references do not block prose. Complete body text takes priority, with complete-abstract fallback only for actual acquisition/parsing failure. Output is AI-generated rather than strictly fact-verified.
+
+Read `control_settings.py` → `ownership.py` → `management.py`/`management_routes.py` → `materials.py` → `automatic.py` → `narrative.py`/policy → `provider.py`; inspect `usage.py` for accounting, then frontend `features/analysis` and `ReadingAnalysis.tsx`. Model profiles, allowances and switches come only from each owner's persistent database row; saving is hot and does not enable automation. New accounts need their own connection/key, and personal advanced settings own the output-parameter name and model proxy. Deployment environment settings cover administrator/database/deployment/source/conference needs. Existing model environment settings are upgraded only through explicit `config_migration`, never by normal startup; fresh installs configure the UI directly.
+
+Keep personal automation off for controlled development. Generate/regenerate/cancel in My uses owner-bound ten-minute preview and idempotent confirmation. Preserve prior success during replacement, pending/cancelled owner state, call-free bilingual GETs and account isolation. Allowance/switch edits retain confirmed manual work; provider/material changes need fresh authorization. Count actual requests once, retain failed/uncertain charges and display unknown usage separately. Historical successes/failures are readable data, not a reason to restore retired execution tools or silently retry failures.
+
+Use offline providers for mechanism regressions and record actual browser/API outcomes in the shared progress source. Code changes, a higher allowance or synthetic examples do not grant paid-trial authorization or establish broad prose quality. See [architecture](architecture.md#ana-01-background-analysis-and-public-reading) for storage/API contracts and [development](development.md#ana-01-model-configuration) for configuration, upgrades and single-paper checks.

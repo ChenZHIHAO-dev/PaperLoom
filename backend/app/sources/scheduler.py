@@ -60,7 +60,7 @@ def toggle_schedule(path, enabled):
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM source_schedule WHERE id=1").fetchone()
         if enabled:
-            config = IngestionConfig.model_validate_json(row["config"])
+            config = IngestionConfig.model_validate_json(row["config"], context={"stored_schedule": True})
             if not config.research_topics or config.mode != "incremental" or config.date_from or config.date_to:
                 raise HTTPException(422, detail={"code": "invalid_schedule_scope", "message": "Save a rolling scope with research directions before enabling the schedule."})
             for source_id in config.sources:
@@ -86,7 +86,7 @@ def initialize(path):
             (default_config().model_dump_json(), stamp()))
         # 仅迁移下一轮的设置；已冻结的任务配置、断点和具体查询计划保持原样。
         row = db.execute("SELECT config FROM source_schedule WHERE id=1").fetchone()
-        canonical = IngestionConfig.model_validate_json(row["config"]).model_dump_json()
+        canonical = IngestionConfig.model_validate_json(row["config"], context={"stored_schedule": True}).model_dump_json()
         if canonical != row["config"]:
             db.execute("UPDATE source_schedule SET config=? WHERE id=1", (canonical,))
 
@@ -96,7 +96,7 @@ def get_schedule(path):
         row = db.execute("SELECT * FROM source_schedule WHERE id=1").fetchone()
     result = dict(row)
     result["enabled"] = bool(result["enabled"])
-    result["config"] = IngestionConfig.model_validate_json(result["config"]).model_dump(mode="json")
+    result["config"] = IngestionConfig.model_validate_json(result["config"], context={"stored_schedule": True}).model_dump(mode="json")
     result["running"] = bool(row["lease_until"] and row["lease_until"] > stamp())
     # 租约令牌属于调度协调状态，不进入公开接口。
     return {key: value for key, value in result.items()
@@ -139,14 +139,14 @@ def _claim(path, force=False):
         token = uuid.uuid4().hex
         db.execute("UPDATE source_schedule SET lease_token=?,lease_until=?,last_run_at=?,last_error=NULL WHERE id=1",
             (token, (current + timedelta(minutes=2)).isoformat(), current.isoformat()))
-    return token, IngestionConfig.model_validate_json(row["config"])
+    return token, IngestionConfig.model_validate_json(row["config"], context={"stored_schedule": True})
 
 
-def _release(path, token, error=None, continuation=False):
+def _release(path, token, error=None, continuation=False, limited=False):
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM source_schedule WHERE id=1").fetchone()
-        delay = 5 if error else 1 if continuation else row["interval_minutes"]
+        delay = row["interval_minutes"] if limited else 5 if error else 1 if continuation else row["interval_minutes"]
         next_run = (utcnow() + timedelta(minutes=delay)).isoformat() if row["enabled"] else None
         db.execute("""UPDATE source_schedule SET lease_token=NULL,lease_until=NULL,
             next_run_at=?,last_error=? WHERE id=1 AND lease_token=?""", (next_run, error, token))
@@ -159,7 +159,7 @@ def _finish_cycle(app, token, job_id):
     try:
         job = get_job(path, job_id)
         errors = job.get("errors") or []
-        _release(path, token, " ".join(errors)[:500] or None, job["resumable"])
+        _release(path, token, " ".join(errors)[:500] or None, job["resumable"], job["status"] == "limited")
     except Exception:
         _release(path, token, "Collection cycle could not finish; saved collection data is retained.")
 

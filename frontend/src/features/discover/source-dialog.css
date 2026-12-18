@@ -1,20 +1,23 @@
 /* Collection presentation belongs to this feature; all colors use shared tokens. */
 .source-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: min(940px, 100%);
   max-height: min(860px, calc(100dvh - 48px));
   border: 1px solid var(--line);
 }
 .source-dialog > .dialog-close {
-  position: sticky;
-  top: 12px;
-  float: right;
-  margin: 12px 16px -56px 0;
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  margin: 0;
   z-index: 6;
   background: var(--surface-alt);
 }
 .source-dialog-header {
-  position: sticky;
-  top: 0;
+  position: relative;
+  flex-shrink: 0;
   z-index: 4;
   padding: 24px 28px 0;
   background: var(--surface);
@@ -25,13 +28,6 @@
   font-size: 1.25rem;
   letter-spacing: 0;
   line-height: 1.5;
-}
-.source-dialog-header > p {
-  padding-right: 44px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.7;
-  margin-top: 4px;
 }
 .source-dialog-tabs {
   display: flex;
@@ -53,6 +49,9 @@
   font-weight: 600;
 }
 .source-dialog .source-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 22px 28px 30px;
   font-size: 0.9375rem;
   line-height: 1.75;
@@ -120,13 +119,6 @@
   gap: 12px;
   margin-bottom: 20px;
 }
-.collection-budget-note {
-  padding: 12px 16px;
-  border-left: 3px solid var(--accent);
-  background: var(--surface-alt);
-  color: var(--muted);
-  font-size: 0.875rem;
-}
 .source-status-panel .source-disclosure[aria-expanded="true"] svg {
   transform: none;
 }
@@ -143,6 +135,11 @@
   .source-dialog-tabs {
     gap: 16px;
   }
+  .source-dialog .automation-settings, .source-dialog .publication-automation-controls { grid-template-columns: minmax(0, 1fr); }
+  .source-dialog .automation-toggle, .source-dialog .publication-automation-controls > button { justify-self: start; }
+  .source-dialog .publication-batch-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .source-dialog .saved-scope-values > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .source-dialog .publication-provider-summary { display: block; margin-left: 0; margin-top: 3px; }
   .source-dialog .source-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 12px;

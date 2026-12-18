@@ -29,6 +29,7 @@ def test_frozen_config_keeps_original_parent_categories_and_old_scope_key():
     frozen = IngestionConfig.model_validate(raw, context={"frozen_scope": True})
     assert frozen.research_topics == ["embodied"] and frozen.categories == ["cs.RO"]
     previous = frozen.model_dump(mode="json")
+    previous.pop("max_new_papers", None)  # Keep the original frozen task key.
     previous["topic_rules_version"] = "unified-partitioned-2026-12-06-v2"
     assert TOPIC_RULES_VERSION != previous["topic_rules_version"]
     assert frozen.key() == hashlib.sha256(json.dumps(previous, sort_keys=True).encode()).hexdigest()

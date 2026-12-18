@@ -92,6 +92,7 @@ export function Dialog({
       >
         <button
           className="icon-button dialog-close"
+          type="button"
           onClick={onClose}
           aria-label="Close / 关闭"
         >

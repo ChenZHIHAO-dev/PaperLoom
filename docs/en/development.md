@@ -44,7 +44,7 @@ docker compose -f compose.dev.yaml up --build -d --wait
 docker compose -f compose.dev.yaml ps
 ```
 
-Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Registration is closed; sign in with the configured administrator. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
+Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Sign in with the configured administrator for collection maintenance. For personal features, register a reader account through the sign-in dialog. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
 
 `config --quiet` only parses/validates configuration, is silent on success, and may succeed while the engine is stopped. `--build` builds images before startup using available cache; `-d` leaves containers running in the background; `--wait` waits for backend health and frontend running state, rather than full functional acceptance. Without `-d`, `up --build` streams logs in the foreground and Ctrl+C stops services.
 
@@ -239,7 +239,7 @@ Resolve skills by name from the installed catalog and read `SKILL.md` plus requi
 | UI and interaction | `frontend-design`, `ui-ux-pro-max` | Design baseline, actual screenshots and viewport/theme checks |
 | Source acquisition | `nature-literature-pipeline`, `nature-academic-search` | Official channels, ID/date semantics and limit/failure/version fixtures |
 | Metadata and citations | `nature-ref-verifier` | Field verification, incomplete authors and unknown values |
-| Paper analysis | `nature-paper-card`, `nature-paper-xray` | Material inventory, method/evaluation and evidence locators; required preparation/audit |
+| Paper analysis | `paperloom-fulltext-analysis`, `nature-paper-card`, `nature-paper-xray` | Material inventory, method/evaluation and evidence locators; required preparation/audit |
 | Bilingual/PDF/figures | `nature-reader`, `pdf:pdf` | Source mappings and page/section/figure/layout checks |
 | Browser verification | `playwright`, optional `web-design-guidelines` | Real flows, focus, empty states, responsiveness and recovery |
 | Diagrams and future Zotero | `codegen-diagram`/`drawio-skill`, `zotero:Zotero` | Diagrams match code; connections/sync require real checks |
@@ -255,3 +255,102 @@ Check the affected flow, build/tests, progress and both language documents. Shar
 For a development reduction, disable both collection and automatic publication verification, finish active work and create a consistent SQLite recovery backup first. Preview `python tools/catalog_sample.py --database data/dev.sqlite3 --target 300`; applying additionally requires `--apply --backup .local/catalog-before.sqlite3`. Under a write lock, records and dependent source rows selected for deletion must match the backup; stale snapshots with unchanged IDs but changed content are rejected. Backup paths support URI-reserved characters. All private library references are protected, source dependencies remain consistent, and old resumable scopes are archived. Re-enabling collection can grow the catalog again.
 
 Run `python tools/catalog_quality.py --database data/dev.sqlite3 --target 300` for integrity, aliases, idempotent deduplication, direction/source coverage and the frozen public bibliographic case set. This is acceptance of the named sample, not a global retrieval/association recall estimate. Long CLI containers must disable the image web health check so an autoheal service does not restart them.
+
+## Source candidate budget contract
+
+New collection payloads use `max_candidates`: a strict integer from 1 to 2000, default 150. It caps raw candidates across every selected source for one run/resume; duplicates, filters and invalid records count. Native pages rotate between sources. An indivisible frozen cursor page, including Crossref's, may leave unused allowance rather than skip its tail. `max_new_papers` separately counts new canonical papers across the same collection cycle and its continuations.
+
+Do not silently rewrite old `page_size`/`max_pages` payloads. Reading a frozen job or stored schedule preserves its legacy keys and checkpoints; explicit new Start/Save adopts the global budget. Public `max_candidates: null` is invalid; internal legacy mode omits the field when serializing. Global job keys exclude obsolete page settings, and candidate limits stay outside the watermark scope key. Cover these boundaries in `tests/test_source_candidate_limit.py`, alongside adapter and unified-scope regressions.
+
+## ANA-01 model configuration
+
+Use My → Paper analysis & tasks to save your own API base URL, model, key and daily request allowance. The persistent database is the only runtime source for model settings. Saving applies immediately, preserves the automatic switch and makes no model request; no environment edit or container recreation is needed. Each account, including administrators, sees only its own configuration, jobs and usage. Configuration GET returns `has_api_key`, never the key; a blank key field retains the saved key and explicit clearing removes it.
+
+| New account setting | Default |
+| --- | --- |
+| API base URL / model / key | Blank; configure in My |
+| Automatic analysis | Off |
+| Daily request allowance | 20, per UTC day |
+| Request timeout / streaming | 900 seconds / on |
+| Thinking | Unspecified; provider default |
+| JSON mode | `json_object` |
+| Output token cap | Unset; omit application token-limit fields |
+| Automatic paper figures | On by default, `read_paper_figures=true`; captured for new chat/reading work |
+| Output cap parameter / model proxy | `max_completion_tokens` / blank, in personal advanced settings |
+
+The adapter appends `/chat/completions` to the configured base URL. Set provider-specific thinking, JSON mode, streaming, timeout and an optional output cap through the same personal UI. The advanced output parameter can be `max_completion_tokens` or `max_tokens`; an unset cap sends neither. The model-only proxy does not inherit system proxies. Paper input uses all acquired text with no user truncation option; provider context/output limits and extraction/transport safety bounds still apply.
+
+Personal automation is independent of source collection and publication verification. Enabling it permits bounded background analysis for that owner; disabling stops new automatic task creation. Confirmed manual work can run while automatic analysis is off. Changes to a saved API profile affect subsequent dispatch; provider/material changes require a new authorized preview, while allowance/switch edits preserve already confirmed manual work.
+
+The allowance counts the owner's actual requests and unsent reservations by UTC day, resetting the day at 08:00 Beijing time. It is not a monetary or per-paper cap. A normal narrative task uses one request for both languages. Started, failed and uncertain sent requests remain counted; increasing the limit or reopening a page never clears the ledger or automatically retries failures.
+
+## One-paper API run and cost control
+
+For a controlled test, keep personal automation off and use the UI paper picker. Preview generate/regenerate without downloading material, reserving budget or calling a model, then confirm within ten minutes. Confirmation is owner-bound and idempotent. The worker acquires complete body text first; only body retrieval/parsing failure permits a complete acquired abstract fallback, with its actual reason retained. A model failure cannot downgrade available body text to an abstract.
+
+One request generates connected motivation, problem evidence, method and evaluation in Chinese and English. The actual system policy is `backend/app/analysis/policies/narrative.md`, loaded by `narrative.py`; the model does not independently read repository skills. The server checks complete JSON and nonempty required prose, resolving optional valid source IDs and dropping unknown references. These checks do not establish scientific correctness.
+
+Check progress, safe failure reasons and persisted results in the task list. Cancel only queued, budget-waiting or preparing work before a model request starts. Running requests cannot be cancelled; regeneration preserves old tasks/charges and the previous successful reading until a replacement succeeds. Retry a failed or interrupted attempt only through a new controlled action within the user's authorized scope.
+
+Reading GET, refresh, reopening and language changes read the saved bilingual result without extra model calls or material preparation. Original titles, abstracts and quotations retain their language. The page renders connected prose and one collapsed related-source area per section, preserving old paragraph associations. Stored material provenance remains available although the requested reading UI omits the scope/generation disclaimers and repeated abstract buttons.
+
+## Upgrade from model environment configuration
+
+Fresh deployments need no migration: configure personal settings in My. An existing deployment must first make the new upgrade tool available while retaining its old environment values and original mounted, initialized database. Preview without writes:
+
+```sh
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.config_migration
+```
+
+Review the count-only report, then explicitly apply with a new private backup path:
+
+```sh
+docker compose -f compose.dev.yaml exec -T backend python -m app.analysis.config_migration --apply --backup /data/analysis-config-before.sqlite3
+```
+
+The tool freezes effective old defaults for existing accounts. Explicit personal fields, cleared keys and automatic switches win; only the original administrator can inherit their old connection/key/proxy in this one-time migration. It does not enable a closed personal switch, create tasks or call a network service. Changed profiles increment their revision; unchanged profiles are not rewritten. Invalid configuration fails with a fixed error without revealing its values. Backups contain private credentials and must stay private.
+
+After a successful apply, remove every `ANALYSIS_*` entry from the private `.env.local`, retaining administrator, database, deployment, source and conference settings. Recreate the backend runtime without removing data volumes:
+
+```sh
+docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
+```
+
+Use `docker-compose` where standalone Compose is installed. See [deployment](deployment.md#analysis-runtime-configuration) for the production `app` service and image preparation. This tool is never run automatically by application startup; leaving obsolete model variables in the environment does not configure the current runtime.
+
+## Personal management and filter regression checks
+
+Management APIs are documented in [architecture](architecture.md#personal-modeltask-management). Exercise account switching, key retention/clear, configuration revisions, personal advanced settings, independent automation, preview expiry/staleness, duplicate confirmation, pending cancellation and dispatch races, running-call rejection, per-user allowance reservation and safe failures with offline providers. Confirm allowance/switch edits preserve confirmed work, a lowered cap is checked again before dispatch, and existing successful readings survive replacement. Administrators and ordinary users follow the same ownership boundary.
+
+Usage tests cover actual-attempt precedence, failed/partial/unknown usage, no-network seeds, historical fallback, UTC range/model/day totals and account isolation. Do not sum streaming cumulative chunks or count cached results as another request. Keep keys, raw material/provider payloads and reasoning out of ordinary responses and browser storage. Reading pending/cancelled states and repeated Chinese/English GETs must not write queues or ledgers.
+
+For discovery, apply any/all topics, venue type/name, formal year and recorded citation/recognition filters before pagination. Check unknown versus zero, explicit award evidence, out-of-range pages, clear/apply/reset, interest preservation and source-modal drafts. `/feed/filters` returns read-only catalog-wide options and coverage; do not fabricate metadata or call external services to fill an empty result.
+
+Run focused backend tests, the production frontend build and desktop/mobile language/theme flows. Offline tests do not authorize a paid experiment. Record exact integrated outcomes in the shared progress source; mechanism checks do not demonstrate broad live-paper quality.
+
+## AI chat and vision regression boundary
+
+Chat reuses the owner's saved model profile and UTC request allowance; do not add model environment fields or a separate chat credential store. Its free-text policy is independent of the narrative JSON contract. Test direct chat and first-send complete-body preparation/complete-abstract fallback, frozen paper/version reuse, complete history transmission and explicit size-limit errors. Creation, paper lookup, history reads, refresh, event reconnection and language changes must make no model/material request or new reservation.
+
+Use offline providers to check streaming text without reasoning, persistent partial/final state, safe failures, owner/session isolation including administrators, and account-switch cleanup. Verify duplicate request IDs/payloads after unknown network outcomes, changed-payload conflicts, no automatic retry after provider failure/restart, cancellation only before dispatch, active-delete conflicts and inactive text clearing with retained accounting. Chat and analysis must compete atomically for the same daily allowance; `scope=chat` usage counts actual requests once, unknown tokens stay unknown, and chat does not add analyzed papers. Cover 12,000-character questions, 100-turn and 1,000,000-character history/request bounds without silently truncating or starting summarization calls.
+
+Upload regression uses raw File bodies, MIME and encoded filenames. Cover PNG/JPEG/WebP, 8 MiB raw/four per turn, 2 MiB/2048-pixel normalization, actual-type/animation rejection, private previews/enlargement, unbound removal/bound 409, draft retention on 413/415, image-only questions, complete image history and abort/file/URL cleanup on owner changes. Requests allow 24 images/16 MiB binary plus a separate 32 MiB JSON bound; excess must not drop history or add summarization calls.
+
+`read_paper_figures` defaults true and is captured for new work. Disabling neither blocks uploads nor regenerates old results or removes adopted conversation images. Chat and four-section readings can include at most eight actual whole-PDF-page images. Synthetic manifests cover candidate/selected/omitted/failed one-based pages, disabled/partial/unavailable states and renderer failure. Check each turn/result's own manifest, never the current preference or fresh material cache. Registered paths are not limited to arXiv. The material-only KPerfIR check acquired its official USENIX 17-page PDF, 84,393 body characters and eight actual page images with zero model calls; metadata or synthetic tests alone would not establish this result. Model visual compatibility and answer quality require a separate authorized model test.
+
+Explicit unknown-network retries retain original `request_id`, text, `image_ids`, language and revision; editing images changes the payload. `provider_image_not_supported` must not trigger a text-only resend. Rename checks cover `title_revision`/`expected_title_revision`, 1–120 characters, retained conflict drafts, changes during generation and deterministic short defaults. Uploads/naming make zero model calls.
+
+Inspect 1440/390, both languages/themes, equal-height desktop history/long titles without horizontal scrolling, five-item navigation, copy, composer/nested-image-dialog focus, owner cleanup and actual coverage. Web tools, multi-paper retrieval and broader scientific Q&A remain unfinished. Program image support does not prove current model/proxy compatibility. This increment makes zero paid calls; live image compatibility/content quality remain untested. Record actual checks in progress.
+
+## Chat reply presentation
+
+For chat rendering changes, build the frontend and inspect Chinese/English, light/dark and desktop/mobile. Cover existing replies, partial streamed Markdown/math, invalid equations, wide tables/code/inline math, bottom pinning versus reading earlier text, original-source copy, per-answer footnotes and loader failure. Assert no raw HTML execution, remote Markdown image request, API write or model call.
+
+For this rollback/UI increment verify that the evidence endpoint/module/client entry are absent and original chat context is restored without deleting records. Check source-quote plain prose, the standalone naked TeX equation, explicit math delimiters, invalid formulas, safe HTML, short-script visibility and wide-math containment. Inspect desktop/mobile, language/theme, input metadata geometry, answer height, retained uploads/history, sidebar focus/storage, draft preservation and zero business/model writes. Do not regenerate readings to test presentation.
+
+For sidebar/header layout changes, check the expanded header and 56px restore rail at desktop breakpoints, navigation focus exclusion while collapsed, saved device state and the unchanged mobile dock. Chat's title/model/allowance/actions form one wrapping toolbar; use remaining workspace height for equal-height history and conversation. Inspect long model names, narrow tablets, short viewports and bilingual themes. Toggle/resize must preserve unsent text, earlier-message scroll position and existing streams without reads or model submissions.
+
+
+## Embedded composer and documents
+
+Verify Enter sends once, Shift+Enter preserves a newline, IME composition/keyCode229 and held/modified keys do not submit, and uncertain sends require an explicit retry arrow with identical document/image IDs. Check embedded 44px plus/send controls, bounded auto-grow, no counter/help, recovered answer space and mobile reachability. Document checks use synthetic raw PDF/TXT/Markdown/DOCX with offline providers and temporary databases: complete extraction/history, MIME/content mismatch, malformed/encrypted/empty/oversize, ZIP/XML/page/stream bounds, private parser diagnostics, owner isolation, ordered idempotency/quota races, preview/deletion and retained charges. Closing a shared preview must never submit its surrounding form. Verify live upload/preview/remove only with a disposable synthetic draft and no /turns requests; never regenerate existing readings or use a real model merely for layout.

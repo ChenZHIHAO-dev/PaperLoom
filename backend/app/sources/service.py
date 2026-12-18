@@ -218,8 +218,15 @@ def begin_refresh(app, force=False, config=None):
         start, end = window(db, config)
         job_id = uuid.uuid4().hex
         checkpoints = {source_id: {"offset": 0, "pages": 0, "complete": False, "reason": "queued"} for source_id in config.sources}
-        db.execute("INSERT INTO source_jobs(id,status,started_at,config,config_key,stats,checkpoints,window_start,window_end,topic_rules_version) VALUES(?,?,?,?,?,?,?,?,?,?)",
-            (job_id, "queued", now(), config.model_dump_json(), config.key(), json.dumps(dict.fromkeys(COUNTERS, 0)), json.dumps(checkpoints), start, end,config._rules_version))
+        continued = recent if recent and recent['status'] == 'limited' else None
+        if continued:
+            # 新的定时轮次获得新名额，但沿用尚未扫描完的冻结范围，避免永远重复第一页。
+            start, end = continued['window_start'], continued['window_end']
+            checkpoints = json.loads(continued['checkpoints'])
+        db.execute("INSERT INTO source_jobs(id,status,started_at,config,config_key,stats,checkpoints,window_start,window_end,topic_rules_version,continuation_from_job_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (job_id, "queued", now(), config.model_dump_json(), config.key(), json.dumps(dict.fromkeys(COUNTERS, 0)), json.dumps(checkpoints), start, end,config._rules_version,continued['id'] if continued else None))
+        if continued:
+            db.execute('INSERT INTO source_catalog_snapshots SELECT ?,source_id,body FROM source_catalog_snapshots WHERE job_id=?', (job_id,continued['id']))
     app.state.source_executor.submit(run_refresh, path, job_id)
     return {"job_id": job_id, "status": "queued"}
 

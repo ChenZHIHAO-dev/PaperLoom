@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
 import pytest
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 from app.db import connect
 from app.auth.reset_password import reset_administrator
 from app.main import create_app
-from app.security import hash_password
+from app.security import hash_password, verify_password
 from app.settings import Settings, get_settings
 
 
@@ -71,12 +72,90 @@ def test_login_cookie_logout_and_secret_storage(client, settings):
     assert client.put("/api/v1/library/2309.06180", json={"saved": True}).status_code == 401
 
 
-def test_registration_never_creates_an_account(client, settings):
-    response = client.post("/api/v1/auth/register", json={"username": "new-person", "password": "unused"})
-    assert response.status_code == 403
-    assert response.json()["detail"]["code"] == "registration_closed"
+def register(client, username="NewReader", password="test-reader-2026", **fields):
+    return client.post("/api/v1/auth/register", json={"username": username, "password": password, **fields})
+
+
+def test_registration_open_creates_only_reader_and_signs_in(client, settings):
+    assert client.get("/api/v1/auth/me").json() == {"user": None, "registration_open": True}
+    assert client.get("/api/v1/health").json()["registration_open"] is True
+    response = register(client)
+    assert response.status_code == 201
+    user = response.json()["user"]
+    assert user == {"id": 2, "username": "NewReader", "role": "reader"}
+    assert "HttpOnly" in response.headers["set-cookie"]
+    assert "SameSite=lax" in response.headers["set-cookie"]
+    assert client.get("/api/v1/auth/me").json()["user"] == user
+    assert client.get("/api/v1/sources/schedule").status_code == 403
+    assert client.post("/api/v1/sources/refresh").status_code == 403
+    config = client.get("/api/v1/analysis/manage/config").json()["config"]
+    assert not config["api_base_url"]
+    with connect(settings.database_path) as db:
+        reader = db.execute("SELECT password_hash,role FROM users WHERE id=?", (user["id"],)).fetchone()
+        assert reader["role"] == "reader"
+        assert "test-reader-2026" not in reader["password_hash"]
+        assert verify_password("test-reader-2026", reader["password_hash"])
+    client.post("/api/v1/auth/logout")
+    assert sign_in(client, "newreader", "test-reader-2026").json()["user"] == user
+
+
+def test_registration_closed_status_and_existing_login(settings):
+    with TestClient(create_app(replace(settings, registration_open=False))) as client:
+        assert client.get("/api/v1/auth/me").json()["registration_open"] is False
+        assert client.get("/api/v1/health").json()["registration_open"] is False
+        assert register(client).json()["detail"]["code"] == "registration_closed"
+        assert sign_in(client).json()["registration_open"] is False
     with connect(settings.database_path) as db:
         assert db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+
+
+def test_registration_duplicate_validation_and_origin(client, settings):
+    cases = [
+        ({"username": "a"}, 422, "invalid_username"),
+        ({"username": "-bad"}, 422, "invalid_username"),
+        ({"password": "short"}, 422, "weak_password"),
+        ({"password": "        "}, 422, "weak_password"),
+        ({"password": "x" * 129}, 422, "weak_password"),
+        ({"role": "admin"}, 422, "invalid_registration_request"),
+        ({"username": "TEST-ADMIN"}, 409, "username_taken"),
+    ]
+    for fields, status, code in cases:
+        response = register(client, **fields)
+        assert response.status_code == status
+        assert response.json()["detail"]["code"] == code
+        assert "test-reader-2026" not in response.text
+        assert "set-cookie" not in response.headers
+    response = client.post("/api/v1/auth/register", json={"username": "OriginBlocked", "password": "test-reader-2026"},
+                           headers={"Origin": "https://unrelated.invalid"})
+    assert response.status_code == 403
+    with connect(settings.database_path) as db:
+        assert db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 1
+
+
+def test_registration_case_variants_cannot_be_created_concurrently(client, settings):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda name: register(client, username=name), ("ConcurrentReader", "concurrentreader")))
+    assert sorted(response.status_code for response in results) == [201, 409]
+    with connect(settings.database_path) as db:
+        assert db.execute("SELECT COUNT(*) FROM users WHERE username='ConcurrentReader' COLLATE NOCASE").fetchone()[0] == 1
+
+
+def test_registration_rate_limit_is_separate_and_bounded(client):
+    for index in range(5):
+        assert register(client, username=f"limited-{index}").status_code == 201
+    limited = register(client, username="limited-extra")
+    assert limited.status_code == 429
+    assert limited.json()["detail"]["code"] == "registration_rate_limited"
+    assert limited.headers["retry-after"] == "60"
+    assert sign_in(client).json()["user"]["role"] == "admin"
+
+
+def test_registration_secure_cookie(settings):
+    with TestClient(create_app(replace(settings, cookie_secure=True)), base_url="https://testserver") as client:
+        response = register(client)
+        assert response.status_code == 201
+        assert "Secure" in response.headers["set-cookie"]
+        assert client.get("/api/v1/auth/me").json()["user"]["role"] == "reader"
 
 
 def test_bookmarks_notes_persist_after_restart(client, settings):
@@ -157,3 +236,10 @@ def test_password_changes_are_explicit_and_revoke_sessions(client, settings):
     reset_administrator(changed)
     assert client.get("/api/v1/auth/me").json()["user"] is None
     sign_in(client, password=changed.admin_password)
+
+
+def test_admin_reset_cannot_change_a_registered_reader(client, settings):
+    assert register(client).status_code == 201
+    with pytest.raises(RuntimeError, match="not an administrator"):
+        reset_administrator(replace(settings, admin_username="NewReader", admin_password="replacement-password"))
+    assert sign_in(client, "NewReader", "test-reader-2026").json()["user"]["role"] == "reader"

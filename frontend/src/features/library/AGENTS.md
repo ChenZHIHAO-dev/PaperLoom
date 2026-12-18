@@ -1,5 +1,6 @@
-# Saved-paper UI
+# Personal library UI
 
-- Own the saved-paper list and its filters. Private data and export links require a session.
+- Own the combined, paginated collection of local uploads and saved cloud papers. Leave the public catalogue in Discover. Local titles and notes use an owner-scoped dialog, while cloud records retain the standard paper-detail flow. Private data and export links require a session.
 - Preserve notes and saved state when switching views, and clear private results after logout/account changes.
+- Expose the dedicated reader for owned uploads alongside the existing metadata editor and PDF download.
 - Use `ui-ux-pro-max` for layout changes and `playwright` to verify save/unsave, export, failure and identity transitions.
