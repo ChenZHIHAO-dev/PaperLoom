@@ -43,9 +43,9 @@ function standalone(text: string) {
   return !(/[a-zA-Z]{3,}/.test(plain) || proseWords.test(plain) || /[\u3400-\u9fff\u3040-\u30ff]/.test(plain));
 }
 
-function valid(tex: string) {
+function valid(tex: string, display: boolean) {
   if (!tex.trim() || tex.length > 20000) return false;
-  try { katex.renderToString(tex, { ...sourceMathOptions, throwOnError: true }); return true; }
+  try { katex.renderToString(tex, { ...sourceMathOptions, displayMode: display, throwOnError: true }); return true; }
   catch { return false; }
 }
 
@@ -58,7 +58,7 @@ function closeDelimiter(text: string, delimiter: string, start: number) {
 
 function plainSegments(text: string, atStart: boolean, atEnd: boolean): SourceSegment[] {
   const trimmed = text.trim();
-  if (atStart && atEnd && standalone(trimmed) && valid(trimmed)) {
+  if (atStart && atEnd && standalone(trimmed) && valid(trimmed, true)) {
     const start = text.indexOf(trimmed);
     return [
       ...(start ? [{ kind: "text" as const, text: text.slice(0, start) }] : []),
@@ -69,7 +69,7 @@ function plainSegments(text: string, atStart: boolean, atEnd: boolean): SourceSe
   const lines = text.split(/(\r?\n)/);
   return lines.map((line, index) => {
     const fullLine = (index > 0 || atStart) && (index < lines.length - 1 || atEnd);
-    return fullLine && !/^\r?\n$/.test(line) && standalone(line.trim()) && valid(line.trim())
+    return fullLine && !/^\r?\n$/.test(line) && standalone(line.trim()) && valid(line.trim(), true)
       ? { kind: "math" as const, text: line, tex: line.trim(), display: true }
       : { kind: "text" as const, text: line };
   });
@@ -99,7 +99,7 @@ export function sourceSegments(text: string): SourceSegment[] {
     if (end < 0) { index += open.length; continue; }
     const tex = text.slice(index + open.length, end);
     const display = open === "$$" || open === "\\[";
-    if ((!display && (/^\s|\s$/.test(tex) || /\n\s*\n/.test(tex))) || !valid(tex)) { index += open.length; continue; }
+    if ((!display && (/^\s|\s$/.test(tex) || /\n\s*\n/.test(tex))) || !valid(tex, display)) { index += open.length; continue; }
     plain(index);
     const stop = end + close.length;
     segments.push({ kind: "math", text: text.slice(index, stop), tex: tex.trim(), display });

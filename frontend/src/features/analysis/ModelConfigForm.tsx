@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { KeyRound, RotateCcw, Save } from "lucide-react";
 import { ApiError } from "../../shared/api";
+import { missingModelFields, modelConfigMessage } from "../../shared/modelConfig";
 import { usePreferences } from "../settings/preferences";
 import { saveConfig } from "./api";
 import { managementError } from "./copy";
@@ -70,6 +71,11 @@ export function ModelConfigForm({ snapshot, state, onChange, onSaved, onBusyChan
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const dirty = draftIsDirty(state);
+  const missing = missingModelFields({
+    api_base_url: draft.api_base_url,
+    model: draft.model,
+    has_api_key: !clearKey && (!!apiKey.trim() || snapshot.config.has_api_key),
+  });
 
   function loadSaved() {
     onChange(savedDraft(snapshot));
@@ -125,7 +131,9 @@ export function ModelConfigForm({ snapshot, state, onChange, onSaved, onBusyChan
       if (controller.signal.aborted) return;
       onSaved(value);
       onChange(savedDraft(value));
-      setMessage(tr("配置已保存，对后续任务生效。自动分析开关保持原状态。", "Saved for subsequent tasks. The automatic-analysis switch is unchanged."));
+      setMessage(missingModelFields(value.config).length
+        ? tr("当前设置已保存，补齐 API 配置后即可使用模型。", "Current settings saved. Complete the API configuration to use the model.")
+        : tr("配置已保存，对后续任务生效。自动分析开关保持原状态。", "Saved for subsequent tasks. The automatic-analysis switch is unchanged."));
     } catch (failure) {
       if (controller.signal.aborted) return;
       if (failure instanceof ApiError && failure.status === 401) onExpired();
@@ -144,28 +152,35 @@ export function ModelConfigForm({ snapshot, state, onChange, onSaved, onBusyChan
           <h3>{tr("模型 API 配置", "Model API configuration")}</h3>
           <p>{tr("使用自己的 API 和额度生成个人解读。保存立即生效，密钥不会回显。", "Generate personal readings with your own API and allowance. Saved settings take effect immediately; keys are never returned.")}</p>
         </div>
-        {dirty && <span className="analysis-status-pill">{tr("未保存", "Unsaved")}</span>}
+        {dirty ? <span className="analysis-status-pill">{tr("未保存", "Unsaved")}</span>
+          : !!missing.length && <span className="analysis-status-pill">{tr("配置未完成", "Configuration incomplete")}</span>}
       </div>
       {snapshot.revision !== revision && (
         <p className="analysis-notice" role="status">{tr("服务器配置已更新。当前草稿已保留，请先重新载入再修改保存。", "The server configuration changed. Your draft is retained; reload the saved settings before saving a new version.")}</p>
       )}
+      {!!missing.length && <p id={`${helpId}-missing`} className="analysis-notice" role="status">{modelConfigMessage(missing, tr)}</p>}
       <fieldset disabled={busy} className="analysis-fields-reset">
         <div className="analysis-form-grid">
           <label className="analysis-field analysis-field-wide">
             <span>API Base URL</span>
             <input type="url" autoComplete="off" spellCheck={false} value={draft.api_base_url}
+              aria-invalid={missing.includes("api_base_url") || undefined}
+              aria-describedby={missing.includes("api_base_url") ? `${helpId}-missing` : undefined}
               placeholder="https://api.example.com/v1"
               onChange={(event) => setDraft({ ...draft, api_base_url: event.target.value })} />
           </label>
           <label className="analysis-field analysis-field-wide">
             <span>{tr("模型名称", "Model name")}</span>
             <input autoComplete="off" spellCheck={false} value={draft.model}
+              aria-invalid={missing.includes("model") || undefined}
+              aria-describedby={missing.includes("model") ? `${helpId}-missing` : undefined}
               placeholder={tr("填写服务商提供的模型 ID", "Model ID supplied by your provider")}
               onChange={(event) => setDraft({ ...draft, model: event.target.value })} />
           </label>
           <label className="analysis-field analysis-field-wide">
             <span><KeyRound size={15} aria-hidden="true" /> API Key</span>
             <input type="password" aria-label="API Key" aria-describedby={`${helpId}-key-help`} autoComplete="new-password" spellCheck={false} value={apiKey} disabled={clearKey}
+              aria-invalid={missing.includes("api_key") || undefined}
               placeholder={snapshot.config.has_api_key ? tr("已配置；留空保留原密钥", "Configured; leave blank to retain the key") : tr("输入 API Key", "Enter an API key")}
               onChange={(event) => setApiKey(event.target.value)} />
             <small id={`${helpId}-key-help`}>{snapshot.config.has_api_key

@@ -15,6 +15,7 @@ def optional_user(request: Request) -> dict | None:
 
     仅返回账户标识、名称与角色，不把密码哈希带入接口结果。
     """
+    expected = request.headers.get("X-PaperLoom-Owner")
     token = request.cookies.get(COOKIE_NAME)
     if not token:
         return None
@@ -24,6 +25,8 @@ def optional_user(request: Request) -> dict | None:
             JOIN users ON users.id=sessions.user_id
             WHERE token_hash=? AND expires_at>?
         """, (session_hash(token), int(time.time()))).fetchone()
+    if expected is not None and (row is None or str(row["id"]) != expected):
+        raise HTTPException(401, detail={"code": "session_changed", "message": "The signed-in account has changed."})
     return dict(row) if row else None
 
 

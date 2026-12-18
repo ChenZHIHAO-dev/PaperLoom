@@ -14,7 +14,10 @@ import { api } from "../../shared/api";
 import type { Topic, Theme } from "../../shared/types";
 import { visibleTopics } from "../../shared/topics";
 import { AnalysisManager } from "../analysis/AnalysisManager";
-export function SettingsPage() {
+export function SettingsPage({ openModelConfig, onModelConfigClose }: {
+  openModelConfig?: boolean;
+  onModelConfigClose?: () => void;
+}) {
   const { locale, theme, setLocale, setTheme, interests, setInterests, tr } =
     usePreferences();
   const { user, openLogin, logout } = useAuth();
@@ -68,7 +71,7 @@ export function SettingsPage() {
             </button>
           )}
         </section>
-        <AnalysisManager />
+        <AnalysisManager openModelConfig={openModelConfig} onModelConfigClose={onModelConfigClose} />
         <h2 className="profile-settings-heading">{tr("设置", "Settings")}</h2>
         <section className="settings-section">
           <div className="settings-title">
@@ -192,7 +195,7 @@ export function SettingsPage() {
             </button>
           ) : (
             <button className="button primary" onClick={openLogin}>
-              {tr("管理员登录", "Admin sign in")}
+              {tr("登录", "Sign in")}
             </button>
           )}
           {message && (

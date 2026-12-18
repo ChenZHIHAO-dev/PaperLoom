@@ -22,12 +22,17 @@ function resultGroup(task: ManagedTask): TaskGroup {
   return task.status === "cancelled" || task.status === "superseded" ? "other" : "active";
 }
 
-export function ManagementSession({ onExpired }: { onExpired: () => void }) {
+export function ManagementSession({ onExpired, openModelConfig, onModelConfigClose }: {
+  onExpired: () => void;
+  openModelConfig?: boolean;
+  onModelConfigClose?: () => void;
+}) {
   const { locale, tr } = usePreferences();
   const helpId = useId();
   const { versions, connection, reconnect, initialFallback, sessionCheck } = useManagementEvents(onExpired);
   const initialVersion = initialFallback ? "initial" : null;
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(openModelConfig ? "config" : null);
+  useEffect(() => { if (openModelConfig) setPanel("config"); }, [openModelConfig]);
   const [scope, setScope] = useState<TaskListScope>("all");
   const [group, setGroup] = useState<TaskGroup>("active");
   const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters);
@@ -77,7 +82,8 @@ export function ManagementSession({ onExpired }: { onExpired: () => void }) {
     setPickerOpen(false);
     setAction(null);
     setDetailTarget(null);
-  }, [configBusy]);
+    if (panel === "config") onModelConfigClose?.();
+  }, [configBusy, panel, onModelConfigClose]);
   const closePicker = useCallback(() => setPickerOpen(false), []);
   const closeDetail = useCallback(() => setDetailTarget(null), []);
   const closeAutomation = useCallback(() => { if (!automationPending.current) setAutomationPreview(null); }, []);
@@ -200,7 +206,8 @@ export function ManagementSession({ onExpired }: { onExpired: () => void }) {
         </div>
       </Dialog>}
       {pickerOpen && <PaperPicker onClose={closePicker} onSelect={choosePaper} onExpired={onExpired} />}
-      {action && <ActionDialog request={action} onClose={closeAction} onComplete={completedAction} onExpired={onExpired} />}
+      {action && <ActionDialog request={action} onClose={closeAction} onComplete={completedAction} onExpired={onExpired}
+        onConfigure={() => { setDetailTarget(null); setPickerOpen(false); setPanel("config"); }} />}
       {detailTarget && <Dialog label={tr("分析任务详情", "Analysis task details")} onClose={closeDetail} className="analysis-detail-dialog"><h2>{tr("分析任务详情", "Analysis task details")}</h2>{readError(detail.error, detail.invalidate)}{detail.value ? <TaskDetails task={detail.value} /> : !detail.error && <p className="analysis-help" role="status">{tr("正在读取任务详情…", "Loading task details…")}</p>}</Dialog>}
       {automationPreview !== null && <Dialog label={tr("开启我的自动分析", "Enable my automatic analysis")} onClose={closeAutomation} className="analysis-action-dialog"><h2>{tr("开启我的自动分析", "Enable my automatic analysis")}</h2><p className="analysis-confirm-paper">{tr("启用后，将使用你保存的 API 和日额度，逐步为目录中的论文创建分析任务。", "Enabling this uses your saved API and daily allowance to gradually create analysis tasks for papers in the catalog.")}</p><p className="analysis-help">{tr("此操作可能产生模型费用。你可以随时关闭自动创建任务，并在任务列表取消尚未执行的任务。", "This may incur model charges. You can disable automatic creation and cancel pending tasks in Tasks at any time.")}</p><div className="analysis-actions"><button className="button primary" type="button" disabled={automationBusy} onClick={() => void changeAutomation(true, automationPreview)}>{automationBusy ? tr("正在开启…", "Enabling…") : tr("确认开启", "Confirm enabling")}</button><button className="button secondary" type="button" disabled={automationBusy} onClick={closeAutomation}>{tr("返回", "Back")}</button></div></Dialog>}
     </div>

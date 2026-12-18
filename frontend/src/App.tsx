@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   Search,
   Compass,
@@ -23,6 +23,9 @@ import { PaperDetail } from "./features/paper/PaperDetail";
 import { ConferencesPage } from "./features/deadlines/ConferencesPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { ChatPage } from "./features/chat/ChatPage";
+import type { ReaderKind } from "./features/reader/types";
+
+const ReaderPage = lazy(() => import("./features/reader/ReaderPage").then((module) => ({ default: module.ReaderPage })));
 const views: View[] = ["discover", "search", "library", "deadlines", "chat", "profile"];
 function storedSidebarCollapsed() {
   try { return localStorage.getItem("pl.sidebarCollapsed") === "true"; }
@@ -32,11 +35,17 @@ function locationState() {
   const q = new URLSearchParams(location.search);
   const raw = q.get("view");
   const view = raw === "settings" ? "profile" : (raw as View);
+  const readerId = q.get("reader");
+  const readerKind = q.get("readerSource");
   return {
     view: views.includes(view) ? view : ("discover" as View),
     query: q.get("q") || "",
     paper: q.get("paper"),
     conversation: q.get("conversation") || null,
+    modelConfig: view === "profile" && q.get("panel") === "model-config",
+    reader: readerId && (readerKind === "cloud" || readerKind === "local")
+      ? { id: readerId, kind: readerKind as ReaderKind }
+      : null,
   };
 }
 export function App() {
@@ -70,15 +79,23 @@ export function App() {
     const timer = setTimeout(() => setToast(""), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
-  function navigate(view: View, q = "") {
+  function navigate(view: View, q = "", modelConfig = false) {
     const params = new URLSearchParams();
     if (view !== "discover") params.set("view", view);
     if (q) params.set("q", q);
+    if (view === "profile" && modelConfig) params.set("panel", "model-config");
     history.pushState({}, "", `/${params.toString() ? "?" + params : ""}`);
-    setRoute({ view, query: q, paper: null, conversation: null });
+    setRoute({ view, query: q, paper: null, conversation: null, reader: null, modelConfig: view === "profile" && modelConfig });
     setQuery(q);
     window.scrollTo(0, 0);
   }
+  const closeModelConfig = useCallback(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("panel") !== "model-config") return;
+    params.delete("panel");
+    history.replaceState(history.state, "", `/${params.size ? "?" + params : ""}`);
+    setRoute((previous) => ({ ...previous, modelConfig: false }));
+  }, []);
   const closePaper = useCallback(() => {
     const params = new URLSearchParams(location.search);
     params.delete("paper");
@@ -99,6 +116,27 @@ export function App() {
     history.pushState({}, "", `/?${params}`);
     setRoute((v) => ({ ...v, paper: p.id }));
   }
+  const openReader = useCallback((kind: ReaderKind, id: string) => {
+    const params = new URLSearchParams(location.search);
+    params.set("reader", id);
+    params.set("readerSource", kind);
+    history.pushState({ paperLoomReader: true }, "", `/?${params}`);
+    setRoute((previous) => ({ ...previous, reader: { kind, id } }));
+  }, []);
+  const closeReader = useCallback(() => {
+    if (history.state?.paperLoomReader === true) {
+      history.back();
+      return;
+    }
+    const params = new URLSearchParams(location.search);
+    const local = params.get("readerSource") === "local";
+    params.delete("reader");
+    params.delete("readerSource");
+    if (local && !params.get("view")) params.set("view", "library");
+    history.replaceState({}, "", `/${params.size ? "?" + params : ""}`);
+    setRoute(locationState());
+  }, []);
+  const readerNoteSaved = useCallback(() => setRevision((value) => value + 1), []);
   async function toggleSaved(p: Paper): Promise<boolean | null> {
     if (!user) {
       openLogin();
@@ -130,7 +168,7 @@ export function App() {
   }
   const nav = [
     { id: "discover" as View, Icon: Compass, label: tr("发现", "Discover") },
-    { id: "library" as View, Icon: Bookmark, label: tr("收藏", "Saved") },
+    { id: "library" as View, Icon: Bookmark, label: tr("论文库", "Library") },
     {
       id: "deadlines" as View,
       Icon: CalendarDays,
@@ -141,6 +179,7 @@ export function App() {
   ];
   return (
     <>
+      <div className={route.reader ? "app-under-reader" : undefined} inert={!!route.reader}>
       <a href="#main" className="skip-link">
         {tr("跳到内容", "Skip to content")}
       </a>
@@ -281,15 +320,16 @@ export function App() {
           ) : route.view === "library" ? (
             <LibraryPage
               openPaper={openPaper}
+              openLocalReader={(id) => openReader("local", id)}
               toggleSaved={toggleSaved}
               revision={revision}
             />
           ) : route.view === "deadlines" ? (
             <ConferencesPage onOpenPaper={openPaper} />
           ) : route.view === "chat" ? (
-            <ChatPage conversationId={route.conversation} onSelect={selectConversation} onConfigure={() => navigate("profile")} />
+            <ChatPage conversationId={route.conversation} onSelect={selectConversation} onConfigure={() => navigate("profile", "", true)} />
           ) : (
-            <SettingsPage />
+            <SettingsPage openModelConfig={route.modelConfig} onModelConfigClose={closeModelConfig} />
           )}
         </main>
         <footer className="site-footer">
@@ -317,10 +357,11 @@ export function App() {
           </button>
         ))}
       </nav>
-      {route.paper && (
+      {route.paper && !route.reader && (
         <PaperDetail
           id={route.paper}
           onClose={closePaper}
+          onRead={(id) => openReader("cloud", id)}
           toggleSaved={toggleSaved}
           onNoteSaved={() => setRevision((v) => v + 1)}
         />
@@ -329,6 +370,13 @@ export function App() {
         <div className="toast" role="status">
           {toast}
         </div>
+      )}
+      </div>
+      {route.reader && (
+        <Suspense fallback={<div className="reader-loading-route" role="status">{tr("正在打开阅读器…", "Opening reader…")}</div>}>
+          <ReaderPage key={`${route.reader.kind}:${route.reader.id}`} target={route.reader} onClose={closeReader}
+            onConfigure={() => navigate("profile", "", true)} onNoteSaved={readerNoteSaved} />
+        </Suspense>
       )}
     </>
   );

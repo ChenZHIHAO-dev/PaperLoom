@@ -44,7 +44,7 @@ docker compose -f compose.dev.yaml up --build -d --wait
 docker compose -f compose.dev.yaml ps
 ```
 
-打开 **http://127.0.0.1:5173**；后端与OpenAPI为 **http://127.0.0.1:8091/docs**。注册关闭，使用自己配置的管理员登录。每位开发者使用自己的`.env.local`和本机数据卷，真实配置不进入Git。
+打开 **http://127.0.0.1:5173**；后端与OpenAPI为 **http://127.0.0.1:8091/docs**。采集维护使用部署配置的管理员账户。个人功能可从登录弹窗注册普通账户。每位开发者使用自己的`.env.local`和本机数据卷，真实配置不进入Git。
 
 `config --quiet`只解析并校验配置，成功时无输出，即使引擎未启动也可能通过。`--build`在启动前构建镜像，复用可用的缓存；`-d`让容器留在后台运行，终端可以继续使用；`--wait`等待后端健康和前端运行，不代替完整功能验证。不带`-d`的`up --build`在前台显示日志，Ctrl+C会停止服务。
 

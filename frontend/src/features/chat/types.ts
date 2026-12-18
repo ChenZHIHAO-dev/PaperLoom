@@ -1,3 +1,5 @@
+import type { ModelConfigField } from "../../shared/modelConfig";
+
 export interface ChatBudget {
   day: string;
   timezone: "UTC";
@@ -10,6 +12,7 @@ export interface ChatBudget {
 
 export interface ChatStatus {
   configured: boolean;
+  missing_config_fields?: ModelConfigField[];
   revision: number;
   model: string;
   image_input: boolean;

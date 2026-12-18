@@ -6,9 +6,9 @@ This page covers current operations. See [development](development.md) for start
 
 ## Account and navigation
 
-Guests can browse, search, open papers and view conference dates. Saving, private notes, citation export, AI chat and personal model/task management require login. The deployment starts with its configured administrator; other already provisioned accounts have isolated analysis settings and tasks. Registration remains closed. The deployment maintainer shares credentials separately.
+Guests can browse, search, open papers and view conference dates. Saving, private notes, citation export, AI chat and personal model/task management require login. Open **My → Sign in → Create account**, enter a username and password, and confirm the password. Successful registration signs you in as a reader. Usernames take 3–32 ASCII letters, digits, underscores or hyphens and start with a letter or digit. Passwords take 8–128 characters. The configured administrator continues to manage collection. Each reader has private records, model settings and tasks.
 
-Desktop navigation and the mobile dock contain Discover, Saved, Conferences, AI chat and My. On mobile, downward scrolling hides the dock; upward scrolling or returning to the top restores it, including inside paper dialogs. Tab navigation also reveals it.
+Desktop navigation and the mobile dock contain Discover, Library, Conferences, AI chat and My. On mobile, downward scrolling hides the dock; upward scrolling or returning to the top restores it, including inside paper dialogs. Tab navigation also reveals it.
 
 ## Discovery and filters
 
@@ -33,7 +33,7 @@ Submit a title, author, arXiv ID or keywords in the top search box. Search reads
 
 ## Paper detail
 
-The paper identity and close button remain fixed at the top while the body scrolls. Open reader is reserved for a later dedicated reading page and currently shows Coming soon; abstracts, source links, bookmarks and notes remain available.
+The paper identity and close button remain fixed at the top while the body scrolls. Select **Open reader** to read within PaperLoom. Your uploaded PDFs also open directly from Library.
 
 | Area | Use |
 | --- | --- |
@@ -45,17 +45,20 @@ The paper identity and close button remain fixed at the top while the body scrol
 
 Existing reading content includes curated examples. The PagedAttention card covers selected v1 sections with four locators, rather than a completed analysis of every paper. Imports can be marked awaiting analysis; the four Technical review fields display background full-text-first analysis with complete-abstract fallback. Curated records remain stored and are not presented as model output.
 
-## Saving, notes and export
+### In-app reader
 
-- Sign in and use the bookmark to save or unsave a paper.
-- Saved shows all saved papers or those with notes. Open an entry to continue reading.
-- In My notes, edit and save. Saving a note also saves the paper; notes are private to that account.
-- Download BibTeX from detail/Saved. The backend export API also supports RIS. One-click Zotero synchronization is not implemented; files support manual import, whose actual compatibility example still needs verification.
+- Use the toolbar to jump to a page, zoom, find text or open thumbnails. Collapse the tools panel to make space for the original. Cloud records open an available PDF first, followed by HTML full text. Abstracts and excerpts show their actual coverage and link to the source page.
+- Sign in to save your position and notes automatically. Select text in a PDF or HTML body to highlight, annotate or insert a passage into the chat input. Locate an annotation or mark the paper as read under My notes.
+- Open **Translation** to keep the original and matching translation visible together. The right panel contains collapsible Selection translation and Page/Paragraph translation sections. Selecting text and choosing Translate opens the selection section, where the user can choose the target language and translate. Translate the current unit or confirm translation of remaining readable full text. Abstracts and excerpts use the actual displayed scope. Paragraphs have first-line indentation, equations are separated and centered, and a copied PDF formula with a reliable match is displayed using its exact original glyphs. Each new request shares the personal daily allowance. Saved translations are bound to the original version and language. Scrolling, folding sections and reopening use the saved results. Scanned pages without extractable text are marked unavailable, and very long materials can be translated one unit at a time.
+- Open Technical review or AI chat to work with the current paper. Confirm a new review or send a question to use your personal model and allowance. Analysis of uploaded papers requires extractable PDF text.
+- Select Link a local PDF to choose or upload an original for a cloud paper. Reopening that version under the same account restores its saved position.
 
-Exports use available fields and retain incomplete-author/missing-field information. Each deployment/account has independent records.
+## Personal library and export
 
-
-There is currently no catalog-wide paper deletion API or button. Removing a bookmark only changes the current user’s saved flag and preserves the note. Unchecking a source stops collecting it on future saved scopes; already imported papers remain. A future global-removal workflow needs recovery and re-import suppression before it can safely replace this behavior.
+- In **Library**, upload PDFs from your computer and view them alongside saved cloud papers. Each file can be up to 20 MiB. Uploaded originals are stored under your server account and available after sign-in on another device.
+- Library only shows your uploads and saved cloud papers. Filter by source, notes or keywords. Browse the public catalog in **Discover** and save a paper to add it to your library.
+- On an uploaded PDF, you can edit its title and note, download the original or delete it from your library. Uploading the identical file again brings up the existing record and preserves its edits.
+- BibTeX and RIS exports use saved cloud bibliographies. Cloud notes and PDF records are private to their respective accounts. The shared collection schedule is managed by the deployment administrator.
 
 ## Source state and unified collection scope
 
@@ -141,7 +144,7 @@ Saved papers/notes are stored under the server account. Sign out from My after u
 
 | Situation | Action |
 | --- | --- |
-| Registration is missing/blocked | Registration is closed; ask the maintainer for a configured account |
+| Registration is unavailable | The deployment owner can enable new accounts with `REGISTRATION_OPEN=true`. Existing accounts can still sign in when registration is closed. |
 | An import has no abstract/analysis | Only obtained material is shown; visit the source. Missing abstracts retain a material status; interactive excerpt analysis is deferred |
 | Source refresh fails | Inspect state, retain the existing collection and retry later or contact the maintainer |
 | Mobile dock disappears | Scroll upward or return to the top; this is the shared scroll policy |
@@ -174,7 +177,7 @@ Sign in and open AI chat for a private, multi-turn text/image/document conversat
 4. Cancel only queued/preparing work before dispatch. A running call cannot be cancelled. Failed/interrupted turns are not retried automatically. After an unknown network outcome, Retry send reuses the original submission identity, text, image and document selection to avoid a duplicate request.
 5. Rename beside the title, including during generation. Saves check the title revision; conflicts retain the draft until an explicit reload. Default short names combine paper name and first question, using Paper discussion when empty, without a naming model call. Confirm deletion only when inactive; it clears messages/context and image references while retaining request/token metadata for accounting.
 
-Use the plus inside the input to add static PNG, JPEG or WebP files, at most four per turn and 8 MiB per raw file. Preview, enlarge or remove them, or send images without text. Uploading only stores data and uses no model request or request allowance; Send explicitly authorizes a model request. Failures preserve question/images. Saved images can reopen, and later requests include complete text-and-image history without silent truncation. Logout/account changes abort uploads and clear private files, URLs and drafts.
+Use the plus inside the input or paste an image from the clipboard into the question field to add static PNG, JPEG or WebP files, at most four per turn and 8 MiB per raw file. Preview, enlarge or remove them, or send images without text. Uploading only stores data and uses no model request or request allowance; Send explicitly authorizes a model request. Failures preserve question/images. Saved images can reopen, and later requests include complete text-and-image history without silent truncation. Logout/account changes abort uploads and clear private files, URLs and drafts.
 
 Automatically read paper figures defaults on and is captured for new work. Chat and four-section readings can include available whole-PDF-page images, at most eight per paper. The compact header omits context-image prose; each answer retains its own actual image manifest. Adopted conversation page images are not silently removed when the option is later disabled. Expand coverage for actual pages, omissions and failures. Legacy text is neither relabeled as image-based nor regenerated automatically. Image-preparation failure retains available body text instead of substituting an abstract.
 
@@ -195,7 +198,7 @@ Sign in, open My → Paper analysis and tasks, then open the Tasks, Model config
 5. Cancel pending applies to queued, allowance-waiting or material-preparation tasks before their model request starts. Running model calls cannot be cancelled here. Cancellation retains history and existing results; it does not undo already sent usage. Closing the browser or signing out does not cancel confirmed background work.
 6. Filter the task list by type, status, title/ID and UTC creation-date range; open details for progress, safe failure reasons, available result and request/token records. Other users' excerpts, keys, model responses and reasoning are not exposed. The old excerpt/paste analysis panel remains deferred.
 
-The daily allowance uses UTC days and resets at 00:00 UTC, or 08:00 Beijing time. The overview shows the daily limit, remaining allowance and today’s distinct successful papers; detailed request reservations, in-flight work and token counts are available in Usage. Increasing the allowance does not replay failures. Usage supports UTC date ranges and model/day totals for the selected request type, including AI chat. Actual calls and their recorded usage are counted once; cached results and ledgers are not added again, and reused no-network seeds are excluded. Missing provider usage remains unknown rather than zero. Token totals are not monetary charges; the provider's bill determines the actual cost.
+The daily allowance uses UTC days and resets at 00:00 UTC, or 08:00 Beijing time. The overview shows the daily limit, remaining allowance and today’s distinct successful papers; detailed request reservations, in-flight work and token counts are available in Usage. Increasing the allowance does not replay failures. Usage supports UTC date ranges and model/day totals for the selected request type, including AI chat and reader translation. Translation shares the same allowance and does not increase the analyzed-paper metric. Actual calls and their recorded usage are counted once; cached results and ledgers are not added again, and reused no-network seeds are excluded. Missing provider usage remains unknown rather than zero. Token totals are not monetary charges; the provider's bill determines the actual cost.
 
 The backend polls about every twenty seconds and processes analysis through one executor. Dispatch therefore depends on a running backend, available queue and allowance. New personal automation defaults off. Fresh-model quality acceptance and larger concurrent-operation evaluation remain separate follow-up work.
 

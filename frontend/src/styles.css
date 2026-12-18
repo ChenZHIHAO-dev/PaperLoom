@@ -40,6 +40,18 @@
   --motion-fast: 130ms;
   --motion-ui: 190ms;
 }
+
+.app-under-reader { visibility: hidden; }
+body:has(.app-under-reader) { overflow: hidden; }
+.reader-loading-route {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0d1117;

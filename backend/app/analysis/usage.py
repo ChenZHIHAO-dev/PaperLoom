@@ -13,7 +13,7 @@ from ..db import connect
 from . import ownership
 
 
-SCOPES = {"all", "personal", "private", "chat"}
+SCOPES = {"all", "personal", "private", "chat", "translation"}
 ACTUAL_STATUSES = {"started", "running", "completed", "failed", "interrupted"}
 SAFE_STATUSES = ACTUAL_STATUSES | {"queued", "budget_wait", "preparing", "cancelled", "released", "superseded"}
 
@@ -233,15 +233,20 @@ def summary(base, user_id, scope="all", date_from=None, date_to=None):
                 _add(total, call)
                 _add(daily.setdefault(call["day"] or "unknown", _empty()), call)
                 _add(models.setdefault(model, _empty()), call)
-        if scope in {'all', 'chat'} and _exists(db, 'chat_turns'):
-            calls = db.execute("""SELECT t.id,t.model,t.usage,c.day,c.status
-                FROM chat_turns t JOIN analysis_call_reservations c ON c.owner_type='chat' AND c.job_id=t.id
-                WHERE t.user_id=? ORDER BY c.created_at,c.id""", (user_id,))
+        for owner_type, table in (('chat', 'chat_turns'), ('translation', 'reader_translation_jobs')):
+            if scope not in {'all', owner_type} or not _exists(db, table):
+                continue
+            calls = db.execute(f"""SELECT t.id,t.model,t.usage,c.day,c.status,c.id AS call_id
+                FROM {table} t JOIN analysis_call_reservations c ON c.owner_type=? AND c.job_id=t.id
+                WHERE t.user_id=? ORDER BY c.created_at,c.id""", (owner_type, user_id)).fetchall()
+            # Keep stored aggregate usage once even if a historical job has more
+            # than one real ledger entry; released/unsent entries never get it.
+            last_actual = {row['id']: row['call_id'] for row in calls if row['status'] in ACTUAL_STATUSES}
             for row in calls:
-                allowed.add(('chat', row['id']))
+                allowed.add((owner_type, row['id']))
                 if row['status'] not in ACTUAL_STATUSES or not _included(row['day'], start, end):
                     continue
-                call = _tokens(row['usage'])
+                call = _tokens(row['usage'] if last_actual[row['id']] == row['call_id'] else None)
                 _add(total, call)
                 _add(daily.setdefault(row['day'], _empty()), call)
                 _add(models.setdefault(row['model'], _empty()), call)

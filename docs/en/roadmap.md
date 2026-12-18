@@ -71,7 +71,7 @@ This handoff may be completed on main. Subsequent features default to `feat/...`
 
 | Direction | Requirements | Verify first |
 | --- | --- | --- |
-| Full-paper reader, figures, translation and expanded Q&A | FR-08, 11–15 | Permitted text, finer page/section/figure mapping and evidence beyond bounded page-image input |
+| Bilingual reading, figures and expanded Q&A | FR-08, 11, 12, 14, 15 | Page/block comparison and selected-text translation are implemented. Verify live-model quality, glossaries, scan OCR and finer figure coverage |
 | Publication, affiliation and CCF enrichment | FR-07, 09, 17, 21, 22, 36 | Official fields, rate limits, version linking and conflicts |
 | Conference following/ICS | FR-23–25 | Ongoing updates, zones and stable event UIDs |
 | Zotero and cross-paper organization | FR-19, 27–30 | Actual file import, then authorized collections and sync conflicts |

@@ -6,6 +6,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
+from ..public_http import PublicHTTPSHandler
+
 class ProviderError(Exception):
     def __init__(self, code, detail=None):
         self.code = code
@@ -213,7 +215,12 @@ def complete(settings, messages, *, response_format=None, temperature=None, on_d
     has_images = any(isinstance(message.get('content'), list) and
                      any(part.get('type') == 'image_url' for part in message['content'] if isinstance(part, dict)) for message in messages)
     proxy = settings.analysis_proxy_url
-    opener = build_opener(ProxyHandler({'http': proxy, 'https': proxy} if proxy else {}), NoRedirects())
+    handlers = [ProxyHandler({'http': proxy, 'https': proxy} if proxy else {}), NoRedirects()]
+    if settings.analysis_public_network_only:
+        if urlsplit(url).scheme != 'https':
+            raise ProviderError('invalid_configuration')
+        handlers.append(PublicHTTPSHandler())
+    opener = build_opener(*handlers)
     audit = None
     try:
         timeout, deadline = settings.analysis_timeout_seconds, None

@@ -44,7 +44,7 @@ docker compose -f compose.dev.yaml up --build -d --wait
 docker compose -f compose.dev.yaml ps
 ```
 
-Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Registration is closed; sign in with the configured administrator. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
+Open **http://127.0.0.1:5173**. The backend/OpenAPI is **http://127.0.0.1:8091/docs**. Sign in with the configured administrator for collection maintenance. For personal features, register a reader account through the sign-in dialog. Each developer keeps a private environment file and local data volume. Real configuration stays out of Git.
 
 `config --quiet` only parses/validates configuration, is silent on success, and may succeed while the engine is stopped. `--build` builds images before startup using available cache; `-d` leaves containers running in the background; `--wait` waits for backend health and frontend running state, rather than full functional acceptance. Without `-d`, `up --build` streams logs in the foreground and Ctrl+C stops services.
 

@@ -1,6 +1,8 @@
+import type { ModelConfigField } from "../../shared/modelConfig";
+
 export type ManagedScope = "personal" | "private";
 export type TaskListScope = "all" | ManagedScope;
-export type UsageScope = TaskListScope | "chat";
+export type UsageScope = TaskListScope | "chat" | "translation";
 export type TaskGroup = "active" | "success" | "failed" | "other";
 export type TaskGroups = Record<TaskGroup, number>;
 export type ManagementVersions = Record<"overview" | "config" | "tasks" | "usage", string>;
@@ -134,6 +136,7 @@ export interface ActionRequest {
 
 export interface ActionPreview {
   allowed: boolean;
+  missing_config_fields?: ModelConfigField[];
   digest: string | null;
   reason: string | null;
   expires_at: string | null;

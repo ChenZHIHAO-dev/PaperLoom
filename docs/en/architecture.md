@@ -32,13 +32,14 @@ Ordinary browsing reads the local database. Feed/search filter the full local co
 
 | Feature | Frontend directory | Backend directory / responsibility |
 | --- | --- | --- |
-| Login and sessions | `features/auth` | `auth`: login, logout, sessions and closed registration |
+| Login and sessions | `features/auth` | `auth`: login, logout, sessions and reader registration |
 | Discovery and source status | `features/discover` | `feed`: list filters/order; `sources`: adapters, jobs and cache |
 | Search | `features/search` | `search`: queries and filters |
 | Paper detail | `features/paper` | `papers`: metadata, material scope, curated cards and locators |
+| In-app reader | `features/reader` | `reader`: originals, reading position, annotations, links to owner uploads and personal translation |
 | Personal analysis management | `features/analysis`, mounted in My | `analysis`: owner settings, preview/confirm actions, queues, readings and usage |
 | AI chat | `features/chat` | `chat`: private conversations, frozen optional paper context and single-request turns; shared personal profile/accounting |
-| Saved papers and notes | `features/library`, notes in detail | `library`: owner-scoped records |
+| Personal library | `features/library`, notes in detail | `library`: cloud bookmarks and owner-only PDF records |
 | My and preferences | `features/settings` | The UI stores language/theme/interests locally; `topics` also exposes a preference API |
 | Conferences | `features/deadlines` | `deadlines`: CCF directory, daily date cache, official adapters, state and pagination |
 | Citation export | Saved/detail entry points | `export`: BibTeX and RIS |
@@ -46,6 +47,10 @@ Ordinary browsing reads the local database. Feed/search filter the full local co
 Frontend paths are relative to `frontend/src/`; backend paths are relative to `backend/app/`. The entry composes routes and layout. Feature forms, validation, request state and styling stay within their feature. Shared infrastructure provides transport, types, security primitives, database connections and stable visual controls.
 
 ## Acquisition and reading records
+
+The reader reuses validation and request pacing for registered open sources. A same-origin endpoint supplies PDF bytes to the bundled PDF.js viewer. HTML bodies render as structured text. Public documents can share a cache. Uploads and links follow session ownership. Positions and annotations are keyed by account, paper and content version. A linked upload supplies its own context for personal analysis and chat.
+
+Reader translation uses the currently displayed version. Explicit page/block, whole-material and selected-text jobs run in a bounded executor and reuse the personal model profile and request ledger. Acquired text is divided by actual PDF page or HTML source block. Only readable, uncached units enter a whole-material request. The format check requires one nonempty translation per submitted unit. Missing text is tracked separately. Cache entries are keyed by owner, target, original version, language and page. Selected text uses the same version guard and idempotent request contract. Opening and navigating read the cache without creating work. Translation tokens are accounted for separately from analyzed-paper counts. The non-modal Translation panel preserves the selection and page workflows independently and suspends hidden reads. Valid math notation is typeset in the client. If a saved standalone numbered formula exactly matches the original PDF text and a unique glyph region, a bounded read-only renderer shows the original equation pixels on demand, without a model request or a change to stored translations.
 
 DATA-01 round one adds frozen scopes and atomic page checkpoints; see [usage](usage.md) for registered sources and limits. Replaced material is stored in `source_versions`; only completed source scopes advance their own `source_watermarks`. A lifecycle poller dispatches persisted due schedules through short leases and resumes budget-paused scopes.
 
@@ -80,6 +85,7 @@ Registered CVPR/CoRL catalogs join the finite-snapshot path. OpenReview uses pub
 | Papers | SQLite `papers` | Stable ID and JSON record with source/version fields |
 | Users and sessions | SQLite `users`, `sessions` | Password hashes, hashed session tokens and expiry |
 | Saved papers and notes | SQLite `library` | User–paper association, filtered by owner |
+| Uploaded personal PDFs | SQLite `local_library_papers` | Original bytes and editable metadata scoped to the signed-in owner. Duplicate detection uses the file SHA-256 per owner. |
 | Schedule | SQLite `source_schedule` | Enabled state, rolling scope, next/last runs and short dispatch leases |
 | Publication links | SQLite `publication_*` tables | Bibliographic identity evidence, publication year, retry cache and batch state |
 | Source state, cache and jobs | SQLite `source_*` tables | Outcomes, cache validators, job state and failures |
@@ -97,7 +103,7 @@ Conference events separate abstracts, full papers, notifications, supplementary 
 
 ## Access and deployment
 
-Guests can browse papers, search and conference dates. Saving, notes and exports require login; source refresh requires an administrator. Registration is closed. Sessions use HttpOnly and SameSite cookies with Secure enabled for HTTPS. Write requests check origins, and private notes are scoped to their owner.
+Guests can browse papers, search and conference dates. Saving, notes and exports require login; source refresh requires an administrator. Self-service registration creates reader accounts and starts a session. The deployment can disable new registrations. Usernames are unique without regard to ASCII case. Personal provider connections for readers resolve to public addresses. Sessions use HttpOnly and SameSite cookies with Secure enabled for HTTPS. Write requests check origins, and private notes are scoped to their owner.
 
 Production now runs an app container through Docker Compose, with Caddy forwarding to host loopback 8091. The image contains backend runtime/source and frontend dist; SQLite uses a separate production volume. The retired native deployment and unit are consolidated in a root-only archive; original paths have been removed. Development uses separate Vite/API services with mounted host source and an independent volume. See [development](development.md) and [deployment](deployment.md).
 

@@ -13,13 +13,18 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 
 from . import db
-from .auth.routes import router as auth
+from .auth.routes import RegistrationLimiter, router as auth
 from .deadlines.routes import router as deadlines
 from .deadlines.service import DeadlineScheduler
 from .export.routes import router as exports
 from .feed.routes import router as feed
 from .library.routes import router as library
+from .library.local_papers import initialize as initialize_local_papers
 from .papers.routes import router as papers
+from .reader import initialize as initialize_reader
+from .reader.routes import router as reader
+from .reader.translation_routes import router as reader_translations
+from .reader import translation_service
 from .search.routes import router as search
 from .settings import PROJECT_ROOT, Settings, get_settings
 from .topics.routes import router as topics
@@ -46,7 +51,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         """启动时初始化数据库与来源状态，关闭时回收来源任务线程。"""
         app.state.settings = settings or get_settings()
+        app.state.registration_limiter = RegistrationLimiter()
         db.initialize(app.state.settings)
+        initialize_local_papers(app.state.settings.database_path)
         initialize_sources(app.state.settings.database_path)
         initialize_schedule(app.state.settings.database_path)
         initialize_enrichment(app.state.settings.database_path)
@@ -57,7 +64,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         initialize_analysis_management(app.state.settings)
         initialize_chat(app.state.settings.database_path)
         initialize_vision(app.state.settings.database_path)
+        initialize_reader(app.state.settings.database_path)
+        translation_service.initialize(app.state.settings.database_path)
         app.state.chat_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='paperloom-chat')
+        app.state.translation_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='paperloom-translation')
         app.state.analysis_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='paperloom-analysis')
         app.state.analysis_scheduler = AnalysisScheduler(app)
         app.state.analysis_scheduler.start()
@@ -77,11 +87,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.source_executor.shutdown(wait=True, cancel_futures=True)
             app.state.analysis_executor.shutdown(wait=True, cancel_futures=True)
             app.state.chat_executor.shutdown(wait=True, cancel_futures=True)
+            app.state.translation_executor.shutdown(wait=True, cancel_futures=True)
+            translation_service.interrupt(app.state.settings.database_path)
 
     app = FastAPI(title="Paperloom API", version="0.1.0", lifespan=lifespan)
 
     @app.exception_handler(RequestValidationError)
     async def safe_management_validation(request: Request, exc: RequestValidationError):
+        if request.url.path in {"/api/v1/auth/login", "/api/v1/auth/register"}:
+            code = "invalid_registration_request" if request.url.path.endswith("/register") else "invalid_credentials"
+            return JSONResponse({"detail": {"code": code, "message": "Invalid account request."}}, status_code=422)
+        if request.url.path.startswith("/api/v1/library/local"):
+            return JSONResponse({"detail": {"code": "invalid_local_upload", "message": "Invalid local paper request."}}, status_code=422)
+        if request.url.path.startswith(("/api/v1/reader/", "/api/v1/reader-translations/")):
+            return JSONResponse({"detail": {"code": "invalid_reader_request", "message": "Invalid reader request."}}, status_code=422)
         if request.url.path.startswith(('/api/v1/chat', '/api/v1/vision')):
             return JSONResponse({'detail': {'code': 'invalid_chat_request',
                                            'message': 'Invalid chat request.'}}, status_code=422)
@@ -106,13 +125,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (auth, papers, feed, search, library, topics, deadlines, exports, sources, analysis_management, analysis, chat, vision):
+    for router in (auth, papers, feed, search, library, reader, reader_translations, topics, deadlines, exports, sources, analysis_management, analysis, chat, vision):
         app.include_router(router, prefix="/api/v1")
 
     # 供容器和运维检查进程响应；来源服务状态由独立接口提供。
     @app.get("/api/v1/health", tags=["health"])
-    def health():
-        return {"status": "ok", "version": "0.1.0", "mode": "demo", "registration_open": False}
+    def health(request: Request):
+        return {"status": "ok", "version": "0.1.0", "mode": "demo",
+                "registration_open": request.app.state.settings.registration_open}
 
     frontend = PROJECT_ROOT / "frontend" / "dist"
     if (frontend / "assets").is_dir():

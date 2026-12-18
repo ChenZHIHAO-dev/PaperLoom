@@ -1,4 +1,4 @@
-"""Prepare registered public PDF page images without changing obtained text.
+"""Prepare registered public or owned PDF page images without changing obtained text.
 
 Image preparation is explicit background work. Reads project only saved scope;
 an existing text result is never upgraded to visual coverage or regenerated here.
@@ -10,6 +10,9 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from typing import TypedDict
 
+from fastapi import HTTPException
+
+from ..library.local_papers import is_local_id
 from ..vision import images
 from . import materials
 
@@ -89,6 +92,39 @@ def _key(paper, material, url):
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
 
+def _prepare_upload(settings, paper, material, storage):
+    """只读取已确认的本人原件，缓存及可见范围由资产所有者约束。"""
+    from . import local_materials
+
+    owner_id = settings.analysis_owner_id
+    url = material['metadata']['source_url']
+    if owner_id is None:
+        return empty('unavailable', 'image_storage_unavailable', url)
+    identity = [PARSER_VERSION, 'personal_pdf', owner_id, paper['id'], paper['source_version']]
+    cache_key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+    try:
+        cached = storage.paper_cache(settings, cache_key, owner_id=owner_id)
+    except Exception:
+        return empty('unavailable', 'image_storage_unavailable', url)
+    if cached is not None:
+        return public_manifest(cached)
+    try:
+        raw = local_materials.pdf_bytes(settings, paper)
+        rendered = images.render_pdf(raw)
+    except (materials.MaterialError, images.ImageError) as error:
+        rendered = empty('unavailable', error.code, url)
+    except HTTPException:
+        rendered = empty('unavailable', 'no_full_text_link', url)
+    except Exception:
+        rendered = empty('unavailable', 'pdf_render_failed', url)
+    try:
+        saved = storage.save_paper_cache(settings, None, cache_key, rendered, url, paper['source_version'],
+                                         owner_id=owner_id)
+        return public_manifest(saved)
+    except Exception:
+        return empty('unavailable', 'image_storage_unavailable', url)
+
+
 def prepare(settings, paper, material, *, fetch_transport=None) -> VisualManifest:
     """Freeze a bounded page-image manifest; never mutate the text or its cache."""
     if not getattr(settings, 'analysis_read_paper_figures', False):
@@ -97,6 +133,8 @@ def prepare(settings, paper, material, *, fetch_transport=None) -> VisualManifes
         from ..vision import storage
     except ImportError:
         return empty('unavailable', 'image_storage_unavailable')
+    if is_local_id(paper['id']):
+        return _prepare_upload(settings, paper, material, storage)
     target_error = None
     try:
         url = _target(paper, material)

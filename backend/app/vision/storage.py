@@ -43,7 +43,8 @@ def initialize(path):
         CREATE INDEX IF NOT EXISTS vision_asset_paper ON vision_assets(paper_id);
         CREATE TABLE IF NOT EXISTS paper_visual_cache (
             cache_key TEXT PRIMARY KEY, paper_id TEXT REFERENCES papers(id) ON DELETE SET NULL,
-            source_hash TEXT NOT NULL, manifest TEXT NOT NULL, retry_after REAL NOT NULL
+            source_hash TEXT NOT NULL, manifest TEXT NOT NULL, retry_after REAL NOT NULL,
+            owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE
         ); CREATE TABLE IF NOT EXISTS chat_turn_images (
             turn_id TEXT NOT NULL REFERENCES chat_turns(id), asset_id TEXT NOT NULL REFERENCES vision_assets(id),
             position INTEGER NOT NULL, PRIMARY KEY(turn_id,position), UNIQUE(turn_id,asset_id)
@@ -56,6 +57,9 @@ def initialize(path):
             job_id TEXT NOT NULL REFERENCES paper_analysis_jobs(id) ON DELETE CASCADE, asset_id TEXT NOT NULL REFERENCES vision_assets(id),
             position INTEGER NOT NULL, PRIMARY KEY(job_id,position)
         );''')
+        columns = {row['name'] for row in db.execute('PRAGMA table_info(paper_visual_cache)')}
+        if 'owner_id' not in columns:
+            db.execute('ALTER TABLE paper_visual_cache ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE')
 
 
 def _valid_id(value):
@@ -118,7 +122,8 @@ def upload(base, user_id, body, filename='image'):
             error('login_required', 401)
         used = db.execute('SELECT COALESCE(sum(length(data)),0) FROM vision_assets WHERE owner_id=?', (user_id,)).fetchone()[0]
         unused = db.execute('''SELECT count(*),COALESCE(sum(length(data)),0) FROM vision_assets a
-            WHERE owner_id=? AND NOT EXISTS(SELECT 1 FROM chat_turn_images t WHERE t.asset_id=a.id)''', (user_id,)).fetchone()
+            WHERE owner_id=? AND kind='upload'
+                AND NOT EXISTS(SELECT 1 FROM chat_turn_images t WHERE t.asset_id=a.id)''', (user_id,)).fetchone()
         if used + len(image['data']) > MAX_USER_BYTES or unused[0] >= MAX_UNUSED_IMAGES or unused[1] + len(image['data']) > MAX_UNUSED_BYTES:
             error('image_storage_limit', 413)
         return _save(db, image, owner_id=user_id, filename=filename)
@@ -180,21 +185,25 @@ def turn_images(db, turn_id):
     return [public(_row(db, row['asset_id'])) for row in db.execute('SELECT asset_id FROM chat_turn_images WHERE turn_id=? ORDER BY position', (turn_id,))]
 
 
-def _bind_paper(db, table, foreign_column, foreign_id, images):
+def _bind_paper(db, table, foreign_column, foreign_id, images, owner_id):
     for index, image in enumerate(images):
         row = _row(db, image['id'])
-        if row['owner_id'] is not None or row['kind'] != 'paper_page':
+        if row['kind'] != 'paper_page' or (row['owner_id'] is not None and row['owner_id'] != owner_id):
             error('invalid_image_selection', 422)
         db.execute(f'INSERT OR IGNORE INTO {table}({foreign_column},asset_id,position) VALUES(?,?,?)',
                    (foreign_id, row['id'], index))
 
 
 def bind_conversation(db, conversation_id, images):
-    _bind_paper(db, 'chat_paper_images', 'conversation_id', conversation_id, images)
+    owner = db.execute('SELECT user_id FROM chat_conversations WHERE id=? AND deleted_at IS NULL',
+                       (conversation_id,)).fetchone()
+    _bind_paper(db, 'chat_paper_images', 'conversation_id', conversation_id, images, owner['user_id'] if owner else None)
 
 
 def bind_analysis(db, job_id, images):
-    _bind_paper(db, 'analysis_job_images', 'job_id', job_id, images)
+    owner = db.execute("SELECT user_id FROM analysis_job_owners WHERE job_id=? AND visibility='personal'",
+                       (job_id,)).fetchone()
+    _bind_paper(db, 'analysis_job_images', 'job_id', job_id, images, owner['user_id'] if owner else None)
 
 
 def release_conversation(db, user_id, conversation_id):
@@ -207,33 +216,44 @@ def release_conversation(db, user_id, conversation_id):
             AND NOT EXISTS(SELECT 1 FROM chat_turn_images WHERE asset_id=?)''', (asset_id, user_id, asset_id))
 
 
-def paper_cache(base, cache_key):
+def paper_cache(base, cache_key, *, owner_id=None):
     with connect(base.database_path) as db:
-        row = db.execute('SELECT manifest,retry_after FROM paper_visual_cache WHERE cache_key=?', (cache_key,)).fetchone()
+        row = db.execute('SELECT manifest,retry_after FROM paper_visual_cache WHERE cache_key=? AND owner_id IS ?',
+                         (cache_key, owner_id)).fetchone()
         if not row or (row['retry_after'] and row['retry_after'] <= time.time()):
             return None
         return json.loads(row['manifest'])
 
 
-def save_paper_cache(base, paper_id, cache_key, rendered, source_url, source_hash):
+def save_paper_cache(base, paper_id, cache_key, rendered, source_url, source_hash, *, owner_id=None):
     with connect(base.database_path) as db:
         db.execute('BEGIN IMMEDIATE')
-        existing = db.execute('SELECT manifest,retry_after FROM paper_visual_cache WHERE cache_key=?', (cache_key,)).fetchone()
+        existing = db.execute('SELECT manifest,retry_after,owner_id FROM paper_visual_cache WHERE cache_key=?',
+                              (cache_key,)).fetchone()
+        if existing and existing['owner_id'] != owner_id:
+            error('image_not_found', 404)
         if existing and (not existing['retry_after'] or existing['retry_after'] > time.time()):
             return json.loads(existing['manifest'])
         if paper_id is not None and not db.execute('SELECT 1 FROM papers WHERE id=?', (paper_id,)).fetchone():
             paper_id = None
         images = rendered.get('images') or []
-        if len(images) > 8 or sum(len(image.get('data', b'')) for image in images) > MAX_MODEL_IMAGE_BYTES:
+        incoming = sum(len(image.get('data', b'')) for image in images)
+        if len(images) > 8 or incoming > MAX_MODEL_IMAGE_BYTES:
             error('image_too_large', 413)
+        if owner_id is not None:
+            used = db.execute('SELECT COALESCE(sum(length(data)),0) FROM vision_assets WHERE owner_id=?',
+                              (owner_id,)).fetchone()[0]
+            if used + incoming > MAX_USER_BYTES:
+                error('image_storage_limit', 413)
         manifest = {key: rendered.get(key) for key in ('status', 'total_pages', 'reason')}
         manifest.update({key: list(rendered.get(key) or []) for key in ('candidate_pages', 'selected_pages', 'omitted_pages', 'failed_pages')})
         manifest.update(source_url=source_url, parser_version='paper-page-images-v1', images=[
-            _save(db, image, paper_id=paper_id, kind='paper_page', source_url=source_url) for image in images])
+            _save(db, image, owner_id=owner_id, paper_id=paper_id, kind='paper_page', source_url=source_url) for image in images])
         retry = time.time() + 600 if manifest['status'] == 'unavailable' or manifest['failed_pages'] else 0
-        db.execute('''INSERT INTO paper_visual_cache VALUES(?,?,?,?,?) ON CONFLICT(cache_key) DO UPDATE SET
+        db.execute('''INSERT INTO paper_visual_cache(cache_key,paper_id,source_hash,manifest,retry_after,owner_id)
+            VALUES(?,?,?,?,?,?) ON CONFLICT(cache_key) DO UPDATE SET
             paper_id=excluded.paper_id,source_hash=excluded.source_hash,manifest=excluded.manifest,retry_after=excluded.retry_after''',
-            (cache_key, paper_id, source_hash, json.dumps(manifest, ensure_ascii=False), retry))
+            (cache_key, paper_id, source_hash, json.dumps(manifest, ensure_ascii=False), retry, owner_id))
         return manifest
 
 

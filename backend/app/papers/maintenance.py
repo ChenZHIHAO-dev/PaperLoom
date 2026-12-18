@@ -31,6 +31,7 @@ def select_sample(path, target=300):
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='chat_conversations'").fetchone():
             protected.update(row[0] for row in db.execute('SELECT DISTINCT paper_id FROM chat_conversations WHERE paper_id IS NOT NULL AND deleted_at IS NULL'))
         records={row['paper_id']:json.loads(row['data']) for row in db.execute('SELECT paper_id,data FROM publication_records')}
+    protected.intersection_update(papers)
     if len(papers)<target:
         raise ValueError('The catalog contains fewer records than the requested target.')
     if len(protected)>target:

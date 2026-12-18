@@ -4,12 +4,17 @@
 """
 # 本模块提供收藏与笔记相关的 API。
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+import asyncio
+from typing import Literal
+from urllib.parse import quote, unquote
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth.dependencies import require_user
 from ..db import connect
-from ..papers.repository import get_paper, list_papers
+from ..papers.repository import get_paper, list_saved_papers
+from . import collection, local_papers
 
 router = APIRouter(prefix="/library", tags=["library"])
 
@@ -28,8 +33,70 @@ class NoteInput(BaseModel):
 # 从当前账户的关联结果筛出已收藏论文。
 @router.get("")
 def library(request: Request, user: dict = Depends(require_user)):
-    items = [paper for paper in list_papers(request.app.state.settings.database_path, user["id"]) if paper["saved"]]
+    items = list_saved_papers(request.app.state.settings.database_path, user["id"])
     return {"items": items, "total": len(items)}
+
+
+class LocalPaperUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(None, max_length=300)
+    note: str | None = Field(None, max_length=20_000)
+
+
+@router.get("/collection")
+def personal_collection(request: Request, source: Literal["all", "local", "cloud"] = "all",
+                        filter: Literal["all", "notes"] = "all",
+                        q: str = Query("", max_length=300),
+                        offset: int = Query(0, ge=0), limit: int = Query(24, ge=1, le=100),
+                        user: dict = Depends(require_user)):
+    return collection.browse(request.app.state.settings.database_path, user["id"], source, filter, q,
+                             offset, limit)
+
+
+@router.post("/local", status_code=201)
+async def upload_local_pdf(request: Request, response: Response, user: dict = Depends(require_user)):
+    declared = request.headers.get("content-length", "")
+    if declared.isascii() and declared.isdigit() and len(declared) <= 12 and int(declared) > local_papers.MAX_PDF_BYTES:
+        local_papers.error("local_pdf_too_large", 413)
+    try:
+        filename = unquote(request.headers.get("x-filename", ""), errors="strict")
+    except UnicodeError:
+        local_papers.error("invalid_local_upload")
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > local_papers.MAX_PDF_BYTES:
+            local_papers.error("local_pdf_too_large", 413)
+        body.extend(chunk)
+    result = await asyncio.to_thread(
+        local_papers.save_pdf, request.app.state.settings.database_path, user["id"], bytes(body),
+        filename, request.headers.get("content-type", ""),
+    )
+    if result["duplicate"]:
+        response.status_code = 200
+    return result
+
+
+@router.patch("/local/{paper_id}")
+def update_local_paper(paper_id: str, value: LocalPaperUpdate, request: Request, user: dict = Depends(require_user)):
+    return local_papers.update(request.app.state.settings.database_path, user["id"], paper_id,
+                               value.title, value.note)
+
+
+@router.delete("/local/{paper_id}", status_code=204)
+def delete_local_paper(paper_id: str, request: Request, user: dict = Depends(require_user)):
+    local_papers.remove(request.app.state.settings.database_path, user["id"], paper_id)
+    return Response(status_code=204)
+
+
+@router.get("/local/{paper_id}/pdf")
+def download_local_paper(paper_id: str, request: Request, user: dict = Depends(require_user)):
+    name, contents = local_papers.pdf(request.app.state.settings.database_path, user["id"], paper_id)
+    return Response(
+        contents, media_type="application/pdf",
+        headers={"Content-Disposition": "attachment; filename=paper.pdf; filename*=UTF-8''" + quote(name, safe=""),
+                 "Cache-Control": "private, no-store", "Content-Security-Policy": "sandbox",
+                 "X-Content-Type-Options": "nosniff"},
+    )
 
 
 # 幂等设置收藏标志；取消收藏保留已有笔记。
@@ -49,7 +116,7 @@ def save(paper_id: str, body: SaveInput, request: Request, user: dict = Depends(
 
 
 # 保存当前账户笔记时同时收藏论文，便于再次找到记录。
-@router.patch("/{paper_id}/note")
+@router.patch("/{paper_id:path}/note")
 def note(paper_id: str, body: NoteInput, request: Request, user: dict = Depends(require_user)):
     path = request.app.state.settings.database_path
     paper=get_paper(path,paper_id)

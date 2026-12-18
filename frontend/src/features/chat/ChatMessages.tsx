@@ -41,7 +41,7 @@ function Turn({ turn, busy, onCancel, onExpired }: { turn: ChatTurn; busy: boole
   </section>;
 }
 
-export function ChatMessages({ turns, busy, onCancel, onExpired }: { turns: ChatTurn[]; busy: boolean; onCancel: (turn: ChatTurn) => void; onExpired: () => void }) {
+export function ChatMessages({ turns, busy, onCancel, onExpired, paperContext = false }: { turns: ChatTurn[]; busy: boolean; onCancel: (turn: ChatTurn) => void; onExpired: () => void; paperContext?: boolean }) {
   const { tr } = usePreferences();
   const container = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export function ChatMessages({ turns, busy, onCancel, onExpired }: { turns: Chat
   }, []);
   return <div className="chat-message-region">
     <div className="chat-messages" ref={container} tabIndex={0} aria-label={tr("对话消息", "Conversation messages")} onScroll={(event) => { const node = event.currentTarget; pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80; setAtBottom(pinned.current); }}>
-      <div ref={content}>{turns.length ? turns.map((turn) => <Turn key={turn.id} turn={turn} busy={busy} onCancel={onCancel} onExpired={onExpired} />) : <div className="chat-empty"><h3>{tr("开始新对话", "Start a new chat")}</h3><p>{tr("输入问题，或先选择一篇论文。", "Ask a question, or choose a paper first.")}</p></div>}</div>
+      <div ref={content}>{turns.length ? turns.map((turn) => <Turn key={turn.id} turn={turn} busy={busy} onCancel={onCancel} onExpired={onExpired} />) : <div className="chat-empty"><h3>{tr("开始新对话", "Start a new chat")}</h3><p>{paperContext ? tr("围绕当前论文提问。", "Ask about this paper.") : tr("输入问题，或先选择一篇论文。", "Ask a question, or choose a paper first.")}</p></div>}</div>
     </div>
     {!atBottom && <button className="button secondary chat-latest" type="button" onClick={() => { if (container.current) container.current.scrollTop = container.current.scrollHeight; pinned.current = true; setAtBottom(true); }}>{tr("回到最新", "Latest messages")}</button>}
   </div>;

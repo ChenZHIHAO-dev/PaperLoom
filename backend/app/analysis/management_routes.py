@@ -109,7 +109,7 @@ def confirm(value: Confirm, request: Request, user=Depends(require_user)):
 
 
 @router.get('/usage')
-def token_usage(request: Request, scope: Literal['all', 'personal', 'private', 'chat'] = 'all',
+def token_usage(request: Request, scope: Literal['all', 'personal', 'private', 'chat', 'translation'] = 'all',
                 date_from: str | None = Query(None, max_length=10), date_to: str | None = Query(None, max_length=10),
                 user=Depends(require_user)):
     management._date_range(date_from, date_to)

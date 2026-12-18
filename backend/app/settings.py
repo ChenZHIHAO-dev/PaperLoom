@@ -37,6 +37,8 @@ class Settings:
     # Direct/legacy Settings are text-only; personal UI profiles choose this
     # explicitly and snapshot it with each new material task.
     analysis_read_paper_figures: bool = False
+    registration_open: bool = True
+    analysis_public_network_only: bool = False
 
 
 def get_settings() -> Settings:
@@ -52,5 +54,6 @@ def get_settings() -> Settings:
         admin_username=os.getenv("ADMIN_USERNAME", "admin"),
         admin_password=password,
         cookie_secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        registration_open=os.getenv("REGISTRATION_OPEN", "true").strip().lower() in {"true", "1", "yes", "on"},
         allowed_origins=tuple(value.strip().rstrip("/") for value in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8091,http://127.0.0.1:8091").split(",") if value.strip()),
     )

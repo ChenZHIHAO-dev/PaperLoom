@@ -47,6 +47,7 @@ export function managementError(error: unknown, tr: Translate) {
 export function reasonLabel(value: string | null, tr: Translate) {
   const reasons: Record<string, [string, string]> = {
     not_configured: ["请先保存完整的模型 API 配置。", "Save a complete model API configuration first."],
+    analysis_not_configured: ["请检查并保存完整的模型 API 配置。", "Check and save a complete model API configuration."],
     configuration_changed: ["模型配置已变化，请重新预览任务操作。", "The model configuration changed. Preview the task action again."],
     material_changed: ["论文材料已变化，请重新预览任务操作。", "The paper material changed. Preview the task action again."],
     admin_required: ["需要管理员权限。", "Administrator access is required."],

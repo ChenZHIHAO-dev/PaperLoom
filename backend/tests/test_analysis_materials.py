@@ -281,9 +281,9 @@ def test_material_cache_is_version_abstract_and_parser_specific_and_never_stores
 
 
 def test_dns_private_addresses_are_rejected_before_connect(monkeypatch):
-    monkeypatch.setattr(materials.socket, "getaddrinfo", lambda *args, **kwargs: [
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [
         (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443))])
-    monkeypatch.setattr(materials.socket, "socket", lambda *args: pytest.fail("Private DNS must not be connected"))
+    monkeypatch.setattr(socket, "socket", lambda *args: pytest.fail("Private DNS must not be connected"))
     with pytest.raises(materials.MaterialError) as caught:
         materials._public_connection(("arxiv.org", 443), timeout=1)
     assert caught.value.code == "unsafe_url"

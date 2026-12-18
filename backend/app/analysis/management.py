@@ -17,7 +17,8 @@ from datetime import date
 from fastapi import HTTPException
 
 from ..db import connect
-from . import automatic, control_settings as controls, materials, narrative, ownership, service, visuals
+from ..library import local_papers
+from . import automatic, control_settings as controls, local_materials, materials, narrative, ownership, service, target_schema, visuals
 
 CANCELLABLE = {'queued', 'budget_wait', 'preparing'}
 BUSY = CANCELLABLE | {'running'}
@@ -36,15 +37,17 @@ def encoded(value):
 
 def initialize(base):
     controls.initialize(base)
+    target_schema.initialize(base.database_path, 'analysis_managed_tasks', """
+        id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+        paper_id TEXT NOT NULL REFERENCES papers(id), scope TEXT NOT NULL,
+        action TEXT NOT NULL, status TEXT NOT NULL, parent_job_id TEXT,
+        preview_key TEXT NOT NULL UNIQUE, data TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, error_code TEXT
+    """)
     with connect(base.database_path) as db:
-        db.executescript('''CREATE TABLE IF NOT EXISTS analysis_managed_tasks (
-            id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
-            paper_id TEXT NOT NULL REFERENCES papers(id), scope TEXT NOT NULL,
-            action TEXT NOT NULL, status TEXT NOT NULL, parent_job_id TEXT,
-            preview_key TEXT NOT NULL UNIQUE, data TEXT NOT NULL,
-            created_at TEXT NOT NULL, updated_at TEXT NOT NULL, error_code TEXT
-        ); CREATE INDEX IF NOT EXISTS analysis_managed_queue ON analysis_managed_tasks(status,created_at);
+        db.executescript('''CREATE INDEX IF NOT EXISTS analysis_managed_queue ON analysis_managed_tasks(status,created_at);
         CREATE INDEX IF NOT EXISTS analysis_managed_owner ON analysis_managed_tasks(user_id);
+        CREATE INDEX IF NOT EXISTS analysis_managed_catalog ON analysis_managed_tasks(catalog_paper_id);
         CREATE TABLE IF NOT EXISTS analysis_user_activity (
             user_id INTEGER PRIMARY KEY REFERENCES users(id), last_run_at TEXT NOT NULL
         );''')
@@ -53,7 +56,7 @@ def initialize(base):
         primary = db.execute('SELECT id FROM users WHERE username=?', (base.admin_username,)).fetchone()
         if primary:
             db.execute('''INSERT OR IGNORE INTO analysis_job_owners
-                SELECT id,?,'shared' FROM paper_analysis_jobs''', (primary['id'],))
+                SELECT id,?,'shared' FROM paper_analysis_jobs WHERE catalog_paper_id IS NOT NULL''', (primary['id'],))
         db.execute("UPDATE analysis_managed_tasks SET status='queued' WHERE status='preparing' AND id NOT IN (SELECT id FROM paper_analysis_jobs UNION SELECT id FROM analysis_jobs)")
 
 
@@ -91,12 +94,12 @@ def _task(db, scope, row):
     from . import usage
     data = json.loads(row['data'])
     paper = db.execute('SELECT data FROM papers WHERE id=?', (row['paper_id'],)).fetchone()
-    title = json.loads(paper['data']).get('title', row['paper_id']) if paper else row['paper_id']
+    title = json.loads(paper['data']).get('title', row['paper_id']) if paper else data.get('paper_title', row['paper_id'])
     control = db.execute('SELECT parent_job_id FROM analysis_managed_tasks WHERE id=?', (row['id'],)).fetchone()
     metadata = data.get('material_metadata') or {}
     owner = ownership.mappings(db).get(row['id']) if scope == 'personal' else None
     code = row['error_code']
-    safe_codes = set(service.ERRORS) | materials.FALLBACK_REASONS | {'configuration_changed', 'material_changed', 'private_material_unavailable'}
+    safe_codes = set(service.ERRORS) | materials.FALLBACK_REASONS | {'configuration_changed', 'material_changed', 'private_material_unavailable', 'material_unavailable'}
     return {'id': row['id'], 'scope': scope, 'paper_id': row['paper_id'], 'title': title,
             'status': row['status'], 'stage': 'preparing_material' if row['status'] == 'preparing' else data.get('analysis_stage'),
             'created_at': row['created_at'], 'updated_at': row['updated_at'], 'model': data.get('model', ''),
@@ -172,10 +175,18 @@ def papers(base, user_id, q='', offset=0, limit=10):
                 material = None
             items.append({'id': row['id'], 'title': title, 'has_full_text': bool(material and material['scope'] == 'full_text'),
                           'analysis_status': jobs.get(row['id'])})
+        uploads = db.execute('SELECT id,title FROM local_library_papers WHERE user_id=? ORDER BY created_at DESC,id DESC',
+                             (user_id,)).fetchall()
+        for record in uploads:
+            if all(word in (record['title'] + ' ' + record['id']).casefold() for word in words):
+                items.append({'id': record['id'], 'title': record['title'], 'has_full_text': False,
+                              'analysis_status': jobs.get(record['id'])})
     return page(items, offset, limit)
 
 
 def _paper_hash(paper):
+    if local_papers.is_local_id(paper['id']):
+        return paper['source_version']
     value = {key: paper.get(key) for key in ('id', 'title', 'authors', 'abstract', 'abstract_is_excerpt', 'arxiv_id', 'source_version', 'updated_at', 'pdf_url')}
     return hashlib.sha256(encoded(value).encode()).hexdigest()
 
@@ -208,7 +219,19 @@ def _state(base, user_id, action, scope, paper_id=None, job_id=None):
             controls.error('analysis_not_found', 404)
         if action == 'generate' and (scope != 'personal' or job_id or not paper_id):
             controls.error('invalid_management_request')
-        paper = automatic.raw_paper(db, parent['paper_id'] if parent else paper_id)
+        target_id = parent['paper_id'] if parent else paper_id
+        is_upload = local_papers.is_local_id(target_id)
+        if is_upload and scope != 'personal':
+            controls.error('invalid_management_request')
+        try:
+            paper = local_materials.raw_paper(db, target_id, user_id)
+        except HTTPException:
+            if not is_upload or action != 'cancel':
+                raise
+            # 删除上传不会取消正在准备的任务，仍可显式释放其预留。
+            old_data = json.loads(parent['data'])
+            paper = {'id': target_id, 'title': old_data.get('paper_title', target_id),
+                     'source_version': old_data.get('paper_hash') or old_data.get('paper_version')}
         active = next((row for _, row in _rows(db, user_id) if row['paper_id'] == paper['id'] and row['status'] in BUSY), None)
         reason = None
         if action == 'cancel':
@@ -221,10 +244,15 @@ def _state(base, user_id, action, scope, paper_id=None, job_id=None):
         private_material = _private_material(db, parent, paper) if scope == 'private' and parent and action == 'regenerate' else None
         if scope == 'private' and action == 'regenerate' and private_material is None:
             reason = reason or 'private_material_unavailable'
-        try:
-            material = private_material if scope == 'private' else materials.select(settings, paper)
-        except HTTPException:
-            material = None
+        material = private_material
+        if scope == 'personal' and not is_upload:
+            try:
+                material = materials.select(settings, paper)
+            except HTTPException:
+                material = None
+        material_scope = material['scope'] if material else None
+        if is_upload:
+            material_scope = 'full_text'
         previous = any(row['status'] == 'completed' and row['paper_id'] == paper['id']
                        for _, row in _rows(db, user_id, scope))
         snapshot = {'user_id': user_id, 'action': action, 'scope': scope, 'paper_id': paper['id'],
@@ -233,9 +261,10 @@ def _state(base, user_id, action, scope, paper_id=None, job_id=None):
                         if scope == 'personal' and action != 'cancel' else False,
                     'configuration': controls.fingerprint(base, user_id)}
     return snapshot, {'allowed': reason is None, 'reason': reason, 'paper_id': paper['id'], 'title': paper['title'],
+                      'missing_config_fields': service.missing_configuration_fields(settings),
                       'scope': scope, 'action': action, 'job_id': job_id,
                       'estimated_calls': 0 if action == 'cancel' else 1,
-                      'material_scope': material.get('scope') if material else None,
+                      'material_scope': material_scope,
                       'read_paper_figures': snapshot['read_paper_figures'],
                       'will_prepare_full_text': action != 'cancel' and scope == 'personal' and (not material or material['scope'] != 'full_text'),
                       'budget': controls.budget(base, user_id), 'previous_result_preserved': previous}
@@ -315,7 +344,7 @@ def confirm(base, user_id, token):
                        (job_id, user_id, state['paper_id'], state['scope'], 'cancel', 'cancelled', selected,
                         key, encoded({'target_id': selected, 'hidden_action': True}), now, now, None))
         else:
-            paper = automatic.raw_paper(db, state['paper_id'])
+            paper = local_materials.raw_paper(db, state['paper_id'], user_id)
             if _paper_hash(paper) != snapshot['paper_hash']:
                 controls.error('stale_preview', 409)
             # The write lock serializes two different preview intents too.
@@ -325,6 +354,8 @@ def confirm(base, user_id, token):
                     'configuration': state['configuration'], 'execution_configuration': controls.execution_fingerprint(base, user_id),
                     'read_paper_figures': bool(snapshot.get('read_paper_figures', False)),
                     'material_scope': result['material_scope']}
+            if local_papers.is_local_id(paper['id']):
+                data['paper_title'] = paper['title']
             if state['scope'] == 'private':
                 parent = _find(db, user_id, 'private', snapshot['job_id'])
                 data['private_material'] = _private_material(db, parent, paper)
@@ -364,15 +395,21 @@ def _prepare_one(base, control):
                 return False
         db.execute("UPDATE analysis_managed_tasks SET status='preparing',updated_at=? WHERE id=?", (service.stamp(), job_id))
     try:
+        is_upload = local_papers.is_local_id(control['paper_id'])
         with connect(base.database_path) as db:
-            paper = automatic.raw_paper(db, control['paper_id'])
+            paper = local_materials.raw_paper(db, control['paper_id'], control['user_id'])
         if _paper_hash(paper) != data['paper_hash']:
             raise service.ProviderError('material_changed')
         # This is an authorized material range, not a live preference. Controls
         # confirmed before image support remain text-only when resumed.
         effective = replace(settings, analysis_enabled=True,
             analysis_read_paper_figures=bool(data.get('read_paper_figures', False)) if control['scope'] == 'personal' else False)
-        material = data.get('private_material') if control['scope'] == 'private' else materials.prepare(effective, paper)
+        if is_upload:
+            material = local_materials.prepare(effective, paper)
+        elif control['scope'] == 'private':
+            material = data.get('private_material')
+        else:
+            material = materials.prepare(effective, paper)
         if not material:
             raise service.ProviderError('material_unavailable')
         if control['scope'] == 'personal':
@@ -400,6 +437,8 @@ def _prepare_one(base, control):
                             'read_paper_figures': effective.analysis_read_paper_figures,
                             'visuals': material.get('visuals'),
                             'chunk_progress': {'completed': 0, 'total': len(chunks)}, **automatic.workflow_data(effective, policy)}
+                if is_upload:
+                    job_data['paper_title'] = paper['title']
                 db.execute('INSERT INTO paper_analysis_jobs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                            (job_id, paper['id'], 'zh', 'personal:' + job_id, 'queued', encoded(job_data), encoded(material), encoded(policy), now, now, None, None))
                 db.execute('INSERT INTO analysis_job_owners VALUES(?,?,?)', (job_id, control['user_id'], 'personal'))
@@ -421,7 +460,9 @@ def _prepare_one(base, control):
         return True
     except Exception as exc:
         reason = exc.detail.get('code') if isinstance(exc, HTTPException) and isinstance(exc.detail, dict) else getattr(exc, 'code', None)
-        safe = set(service.ERRORS) | materials.FALLBACK_REASONS | {'material_changed', 'configuration_changed'}
+        safe = set(service.ERRORS) | materials.FALLBACK_REASONS | {'material_changed', 'configuration_changed', 'material_unavailable'}
+        if reason == 'local_paper_not_found':
+            reason = 'material_changed'
         reason = reason if reason in safe else 'analysis_failed'
         with connect(base.database_path) as db:
             db.execute('BEGIN IMMEDIATE')
@@ -501,15 +542,19 @@ def personal_reading(base, user_id, paper_id, language):
     """Read-only owner projection; a pending replacement keeps its last success."""
     settings = controls.effective(base, user_id)
     with connect(base.database_path) as db:
-        paper = automatic.raw_paper(db, paper_id)
+        paper = local_materials.raw_paper(db, paper_id, user_id)
+        is_upload = local_papers.is_local_id(paper['id'])
         owned = [row for kind, row in _rows(db, user_id, 'personal') if row['paper_id'] == paper['id']]
         rows = [row for row in owned if 'result' in row.keys()]
         rows.sort(key=lambda row: (row['created_at'], row['id']), reverse=True)
         try:
-            material = materials.select(settings, paper)
+            material = None if is_upload else materials.select(settings, paper)
         except HTTPException:
             material = None
-        current = [row for row in rows if material and automatic.material_identity(json.loads(row['material'])) == automatic.material_identity(material)]
+        if is_upload:
+            current = [row for row in rows if local_materials.matches(paper, json.loads(row['material']))]
+        else:
+            current = [row for row in rows if material and automatic.material_identity(json.loads(row['material'])) == automatic.material_identity(material)]
         completed = next((row for row in current if row['status'] == 'completed' and row['result']), None)
         chosen = completed or next(iter(current), None)
         if chosen:
@@ -521,13 +566,16 @@ def personal_reading(base, user_id, paper_id, language):
             status = 'running' if preparing['status'] == 'preparing' else preparing['status']
             metadata = material.get('metadata') if material else None
             data = json.loads(preparing['data'])
+            scope = material['scope'] if material else data.get('material_scope') or 'abstract'
             return {'status': status, 'material_metadata': metadata,
                     'analysis': {'id': preparing['id'], 'paper_id': paper['id'], 'language': language,
-                                 'status': status, 'material_scope': material['scope'] if material else 'abstract',
+                                 'status': status, 'material_scope': scope,
                                  'material_metadata': metadata, 'material_is_excerpt': False,
                                  'model': data.get('model'), 'result': None, 'stale': False,
                                  'created_at': preparing['created_at'], 'updated_at': preparing['updated_at'],
                                  'error_code': preparing['error_code'],
                                  'analysis_stage': 'preparing_material' if status in {'queued', 'running', 'budget_wait'} else 'generation_failed',
                                  'api_progress': {'completed': 0, 'total': 1}}}
+        if is_upload:
+            return {'status': 'not_analyzed' if service.configured(settings) else 'not_configured', 'analysis': None}
     return None

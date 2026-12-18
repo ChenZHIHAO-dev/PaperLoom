@@ -8,7 +8,7 @@ from fastapi import HTTPException
 
 from ..db import connect
 from ..papers.identity import resolve_id
-from . import service, materials, evidence, narrative, ownership
+from . import service, materials, evidence, narrative, ownership, target_schema
 from .provider import ProviderError, profile
 
 LANGUAGES = ('zh', 'en')
@@ -25,14 +25,16 @@ def encoded(value):
 
 def initialize(path):
     """只恢复尚未调用模型的队列；已开始的请求中断后不自动再次计费。"""
+    target_schema.initialize(path, 'paper_analysis_jobs', """
+        id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),
+        language TEXT NOT NULL, cache_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL,
+        data TEXT NOT NULL, material TEXT NOT NULL, policy TEXT NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, result TEXT, error_code TEXT
+    """)
     with connect(path) as db:
-        db.executescript('''CREATE TABLE IF NOT EXISTS paper_analysis_jobs (
-            id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id),
-            language TEXT NOT NULL, cache_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL,
-            data TEXT NOT NULL, material TEXT NOT NULL, policy TEXT NOT NULL,
-            created_at TEXT NOT NULL, updated_at TEXT NOT NULL, result TEXT, error_code TEXT
-        ); CREATE INDEX IF NOT EXISTS paper_analysis_lookup ON paper_analysis_jobs(paper_id,language);
-        CREATE INDEX IF NOT EXISTS paper_analysis_queue ON paper_analysis_jobs(status,created_at);''')
+        db.executescript('''CREATE INDEX IF NOT EXISTS paper_analysis_lookup ON paper_analysis_jobs(paper_id,language);
+        CREATE INDEX IF NOT EXISTS paper_analysis_queue ON paper_analysis_jobs(status,created_at);
+        CREATE INDEX IF NOT EXISTS paper_analysis_catalog ON paper_analysis_jobs(catalog_paper_id);''')
         ownership.initialize(db)
         db.execute('''CREATE TABLE IF NOT EXISTS paper_analysis_parts (
             job_id TEXT NOT NULL REFERENCES paper_analysis_jobs(id) ON DELETE CASCADE,

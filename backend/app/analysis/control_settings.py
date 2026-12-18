@@ -42,7 +42,7 @@ def user_record(base, user_id):
 
 
 def effective(base, user_id):
-    _, row = user_record(base, user_id)
+    user, row = user_record(base, user_id)
     data = json.loads(row['data']) if row else {}
     # Runtime has one source of truth. Legacy environment settings are migrated
     # explicitly once; no account inherits deployment credentials while reading.
@@ -59,7 +59,8 @@ def effective(base, user_id):
                    analysis_stream=initial['stream'], analysis_timeout_seconds=initial['timeout_seconds'],
                    analysis_max_output_tokens=initial['max_output_tokens'],
                    analysis_output_token_parameter=initial['output_token_parameter'],
-                   analysis_proxy_url=initial['proxy_url'], analysis_read_paper_figures=initial['read_paper_figures'])
+                   analysis_proxy_url=initial['proxy_url'], analysis_read_paper_figures=initial['read_paper_figures'],
+                   analysis_public_network_only=user['role'] != 'admin')
 
 
 def budget(base, user_id):

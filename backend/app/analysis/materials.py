@@ -7,10 +7,8 @@ to full-paper coverage. Extraction covers readable text, not visual figure revie
 
 import hashlib
 import http.client
-import ipaddress
 import json
 import re
-import socket
 import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -23,6 +21,7 @@ from fastapi import HTTPException
 
 from ..db import connect
 from ..papers.identity import resolve_id
+from ..public_http import NonPublicAddress, connect_public
 from ..sources.service import reserve_request
 from . import service, usenix_fulltext
 
@@ -116,22 +115,10 @@ def _public_connection(address, timeout=None, source_address=None, **kwargs):
     host, port = address
     if host not in HOSTS or port != 443:
         raise MaterialError("unsafe_url")
-    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(item[4][0]).is_global for item in addresses):
-        raise MaterialError("unsafe_url")
-    last = None
-    for family, kind, protocol, _, destination in addresses[:16]:
-        connection = socket.socket(family, kind, protocol)
-        try:
-            connection.settimeout(timeout)
-            if source_address:
-                connection.bind(source_address)
-            connection.connect(destination)
-            return connection
-        except OSError as exc:
-            last = exc
-            connection.close()
-    raise last or OSError("No usable public address")
+    try:
+        return connect_public(address, timeout, source_address, **kwargs)
+    except NonPublicAddress:
+        raise MaterialError("unsafe_url") from None
 
 
 class PublicHTTPSConnection(http.client.HTTPSConnection):

@@ -17,10 +17,11 @@ function requestId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export function useChatWorkspace({ routeId, onSelect, onExpired }: {
+export function useChatWorkspace({ routeId, onSelect, onExpired, contextPaper }: {
   routeId: string | null;
   onSelect: (id: string | null) => void;
   onExpired: () => void;
+  contextPaper?: ChatPaper;
 }) {
   const [selectedId, setSelectedId] = useState(routeId);
   const selected = useRef(selectedId);
@@ -44,8 +45,9 @@ export function useChatWorkspace({ routeId, onSelect, onExpired }: {
 
   const status = useChatRead("status", getChatStatus, onExpired);
   const documents = useChatDocuments(attachmentChanged, onExpired, status.value?.limits);
-  const readHistory = useCallback((signal: AbortSignal) => getConversations(offset, signal), [offset]);
-  const history = useChatRead(String(offset), readHistory, onExpired);
+  const contextId = contextPaper?.id;
+  const readHistory = useCallback((signal: AbortSignal) => getConversations(offset, signal, contextId), [offset, contextId]);
+  const history = useChatRead(`${contextId ?? ""}:${offset}`, readHistory, onExpired);
   const readConversation = useCallback((signal: AbortSignal) => getConversation(selectedId!, signal), [selectedId]);
   const conversation = useChatRead(selectedId, readConversation, onExpired, mergeConversation);
   const active = !!conversation.value?.turns.some(isActiveTurn);
@@ -136,7 +138,7 @@ export function useChatWorkspace({ routeId, onSelect, onExpired }: {
     let attempt: RetrySend | null = stored;
     try {
       if (!target) {
-        const created = await createConversation(paper?.id ?? null, controller.signal, language);
+        const created = await createConversation(contextId ?? paper?.id ?? null, controller.signal, language);
         if (!live.current) return;
         target = created.id;
         selected.current = target;

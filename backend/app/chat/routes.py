@@ -80,8 +80,9 @@ def papers(request: Request, q: str = Query('', max_length=500), offset: int = Q
 
 
 @router.get('/conversations')
-def conversations(request: Request, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), user=Depends(require_user)):
-    return service.list_conversations(request.app.state.settings, user['id'], offset=offset, limit=limit)
+def conversations(request: Request, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100),
+                  paper_id: str | None = Query(None, min_length=1, max_length=200), user=Depends(require_user)):
+    return service.list_conversations(request.app.state.settings, user['id'], offset=offset, limit=limit, paper_id=paper_id)
 
 
 @router.post('/conversations', status_code=201)

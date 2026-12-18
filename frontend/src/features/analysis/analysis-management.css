@@ -32,6 +32,7 @@
 .analysis-field > span { display: flex; gap: 6px; align-items: center; }
 .analysis-field input, .analysis-field select { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 44px; width: 100%; min-width: 0; max-width: 100%; font-size: 1rem; line-height: 1.5; }
 .analysis-field input::placeholder { color: var(--muted); opacity: 1; }
+.analysis-field input[aria-invalid="true"] { border-color: var(--danger); }
 .analysis-field small { color: var(--muted); font-size: .8125rem; line-height: 1.7; }
 .analysis-field-wide { grid-column: 1 / -1; }
 .analysis-fields-reset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -89,7 +90,13 @@
 .analysis-modal-heading h2 { font-size: 1.2rem; line-height: 1.6; }
 .analysis-modal-body { padding: 24px 28px 28px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .analysis-modal-body .analysis-section-heading { margin-bottom: 16px; }
-.analysis-action-dialog > .dialog-close, .analysis-detail-dialog > .dialog-close, .analysis-picker-dialog > .dialog-close { position: sticky; top: 0; right: auto; margin: -8px 0 -36px auto; }
+.analysis-action-dialog > .dialog-close, .analysis-detail-dialog > .dialog-close, .analysis-picker-dialog > .dialog-close {
+  display: flex;
+  position: sticky;
+  top: 0;
+  right: auto;
+  margin: -8px 0 -36px auto;
+}
 .analysis-action-dialog > h2, .analysis-detail-dialog > h2, .analysis-picker-dialog > h2 { padding-right: 46px; font-size: 1.2rem; line-height: 1.6; margin-bottom: 20px; }
 .analysis-confirm-paper { font-size: 1rem; line-height: 1.8; margin: 12px 0 18px; font-weight: 500; }
 .analysis-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }

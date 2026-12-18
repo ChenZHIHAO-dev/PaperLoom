@@ -1,13 +1,9 @@
 """Private immutable document uploads and bounded, model-free text extraction."""
 import hashlib
 import io
-import logging
 import re
-import sys
 import uuid
 import zipfile
-from contextlib import contextmanager
-from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from xml.etree import ElementTree
@@ -15,6 +11,7 @@ from xml.etree import ElementTree
 from fastapi import HTTPException
 
 from ..db import connect
+from ..pdf_support import private_pdf_diagnostics
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_TEXT_CHARS = 200000
@@ -33,36 +30,6 @@ MIMES = {'.pdf': 'application/pdf', '.txt': 'text/plain', '.md': 'text/markdown'
 WORD_NS = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 MATH_NS = '{http://schemas.openxmlformats.org/officeDocument/2006/math}'
 METADATA = ('id', 'filename', 'mime', 'byte_size', 'characters', 'pages')
-_PDF_DIAGNOSTICS = ContextVar('chat_private_pdf_diagnostics', default=None)
-
-
-class _PrivatePDFLogs(logging.Filter):
-    def filter(self, record):
-        state = _PDF_DIAGNOSTICS.get()
-        if state is None:
-            return True
-        if record.levelno >= logging.WARNING:
-            state[0] = True
-        return False
-
-
-_PDF_LOG_FILTER = _PrivatePDFLogs()
-
-
-@contextmanager
-def _private_pdf_diagnostics():
-    # pypdf diagnostics can interpolate uploaded operands/objects. Its loaded
-    # module loggers share a permanent filter that is active only in this
-    # worker context; unrelated threads retain their ordinary diagnostics.
-    for name in list(sys.modules):
-        if name == 'pypdf' or name.startswith('pypdf.'):
-            logging.getLogger(name).addFilter(_PDF_LOG_FILTER)
-    state = [False]
-    token = _PDF_DIAGNOSTICS.set(state)
-    try:
-        yield state
-    finally:
-        _PDF_DIAGNOSTICS.reset(token)
 
 
 def error(code, status=422):
@@ -142,7 +109,7 @@ def _plain(body):
 
 def _pdf(body):
     import pypdf  # Load parser modules before installing context-scoped filters.
-    with _private_pdf_diagnostics() as diagnostics:
+    with private_pdf_diagnostics() as diagnostics:
         value = _read_pdf(body)
         if diagnostics[0]:
             # A parser-recovered/partial text result must not become a complete upload.

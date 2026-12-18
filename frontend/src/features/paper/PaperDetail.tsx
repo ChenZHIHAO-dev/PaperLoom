@@ -15,22 +15,22 @@ import { Dialog } from "../../shared/Dialog";
 import { Failure, Loading } from "../../shared/State";
 import { PublicationInfo } from "../../shared/PublicationInfo";
 import { loadPaper, saveNote } from "./api";
-import { useFeatureNotice } from "../../shared/FeatureNotice";
 import { ReadingAnalysis } from "./ReadingAnalysis";
 export function PaperDetail({
   id,
   onClose,
+  onRead,
   toggleSaved,
   onNoteSaved,
 }: {
   id: string;
   onClose: () => void;
+  onRead: (id: string) => void;
   toggleSaved: (p: Paper) => Promise<boolean | null>;
   onNoteSaved: () => void;
 }) {
   const { locale, tr } = usePreferences();
   const { user, openLogin } = useAuth();
-  const notifyPending = useFeatureNotice();
   const [paper, setPaper] = useState<Paper | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -143,7 +143,7 @@ export function PaperDetail({
             </p>
             <PublicationInfo paper={paper} />
             <div className="detail-actions">
-              <button className="button primary" onClick={notifyPending}>
+              <button className="button primary" type="button" onClick={() => onRead(paper.id)}>
                 <BookOpen size={17} />
                 {tr("进入阅读", "Open reader")}
               </button>

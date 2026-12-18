@@ -63,7 +63,7 @@ Linux/macOS：
 if [ ! -f .env.local ]; then cp .env.example .env.local; fi
 ```
 
-编辑 `.env.local`，设置 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。已有配置继续保留；这些值用于首次初始化管理员，注册暂未开放。
+编辑 `.env.local`，设置 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`。已有配置继续保留；这些值用于首次初始化管理员。访客可以从“登录”弹窗注册普通账户。设置 `REGISTRATION_OPEN=false` 可关闭新账户注册。
 
 ### 3. 构建并启动
 

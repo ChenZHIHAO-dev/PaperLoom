@@ -125,6 +125,16 @@ def finish_call(db, owner, job_id, part_id, status):
         (status, owner, job_id, str(part_id)))
 
 
+def missing_configuration_fields(settings):
+    """Return only the names of empty required personal configuration fields."""
+    required = {
+        "api_base_url": settings.analysis_api_base_url,
+        "model": settings.analysis_model,
+        "api_key": settings.analysis_api_key,
+    }
+    return [field for field, value in required.items() if not value]
+
+
 def configured(settings):
     try:
         endpoint(settings.analysis_api_base_url)

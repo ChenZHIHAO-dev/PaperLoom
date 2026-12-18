@@ -1,5 +1,7 @@
 """Personal full-text jobs reuse the engine without entering the public cache."""
 
+from ..library.local_papers import is_local_id
+
 
 def initialize(db):
     db.execute('''CREATE TABLE IF NOT EXISTS analysis_job_owners (
@@ -18,7 +20,8 @@ def mappings(db):
 def visible_rows(db, rows, user_id=None):
     owners = mappings(db)
     if user_id is None:
-        return [row for row in rows if row['id'] not in owners or owners[row['id']]['visibility'] == 'shared']
+        return [row for row in rows if not is_local_id(row['paper_id'])
+                and (row['id'] not in owners or owners[row['id']]['visibility'] == 'shared')]
     return [row for row in rows if owners.get(row['id'], {}).get('user_id') == user_id]
 
 
@@ -40,11 +43,15 @@ def reservations(db, user_id=None):
             else:
                 private.setdefault(row['id'], row['user_id'])
     rows = db.execute('SELECT * FROM analysis_call_reservations').fetchall()
-    chats = {row['id']: row['user_id'] for row in db.execute('SELECT id,user_id FROM chat_turns WHERE user_id=?', (user_id,))} if user_id is not None and db.execute("SELECT 1 FROM sqlite_master WHERE name='chat_turns'").fetchone() else {}
     if user_id is None:
-        return [row for row in rows if row['owner_type'] != 'chat' and (row['owner_type'] != 'public' or
-                owners.get(row['job_id'], {}).get('visibility') != 'personal')]
+        return [row for row in rows if row['owner_type'] not in {'chat', 'translation'} and
+                (row['owner_type'] != 'public' or owners.get(row['job_id'], {}).get('visibility') != 'personal')]
+    personal_calls = set()
+    for owner_type, table in (('chat', 'chat_turns'), ('translation', 'reader_translation_jobs')):
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+            personal_calls.update((owner_type, row['id']) for row in db.execute(
+                f'SELECT id FROM {table} WHERE user_id=?', (user_id,)))
     return [row for row in rows if
             (row['owner_type'] == 'public' and owners.get(row['job_id'], {}).get('user_id') == user_id) or
             (row['owner_type'] == 'private' and private.get(row['job_id']) == user_id) or
-            (row['owner_type'] == 'chat' and chats.get(row['job_id']) == user_id)]
+            (row['owner_type'], row['job_id']) in personal_calls]

@@ -850,7 +850,7 @@ def test_pending_task_survives_sampling_and_canonical_identity_merge(harness, tm
     assert any(group["canonical_id"] == PAPER_ID and alias in group["merged_ids"] for group in merged["groups"])
     with connect(harness.settings.database_path) as db:
         pending_after = dict(db.execute("SELECT * FROM analysis_managed_tasks WHERE id=?", (task["id"],)).fetchone())
-        assert pending_after == {**pending_before, "paper_id": PAPER_ID}
+        assert pending_after == {**pending_before, "paper_id": PAPER_ID, "catalog_paper_id": PAPER_ID}
         assert not db.execute("SELECT 1 FROM papers WHERE id=?", (alias,)).fetchone()
         assert identity.resolve_id(db, alias) == PAPER_ID
         assert not db.execute("PRAGMA foreign_key_check").fetchall()

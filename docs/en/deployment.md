@@ -4,6 +4,11 @@
 
 This guide covers the running production architecture, normal releases and maintenance. See [development](development.md) for local work. Actual addresses, SSH configuration and shared-server boundaries remain in the private local operator guide.
 
+
+## Registration
+
+Self-service sign-up is enabled by default and creates reader accounts. Set `REGISTRATION_OPEN=false` in the backend environment and recreate the backend container to close new registrations. Existing sessions and accounts continue working. The deployment-provisioned administrator retains collection and catalogue maintenance privileges. Readers can configure HTTPS-compatible model providers, with public addresses enforced when opening the connection.
+
 ## Current deployment
 
 Docker migration completed on 2026-12-05. Docker Engine 29.1.3 and Compose 2.40.3 run one production `app`; Caddy retains host loopback `127.0.0.1:8091` for HTTPS. The image contains Python, dependencies, backend source and compiled frontend dist. It runs as UID10001 with default limits of 512 MiB, 1 CPU and 128 PIDs. The native service is retired; its source, environment, configuration, old database and unit are archived, and original paths have been removed.

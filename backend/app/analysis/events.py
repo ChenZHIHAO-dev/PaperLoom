@@ -36,12 +36,13 @@ def versions(base, user_id):
         attempts = overview.attempt_rows(db, user_id)
         reservations = overview.reservation_rows(db, user_id)
         chat_usage = overview.chat_usage_rows(db, user_id)
+        translation_usage = overview.translation_usage_rows(db, user_id)
     # usage 同时驱动任务详情中的 token 列；正文/私密笔记/原始提供商回答不参与哈希。
     usage_data = [attempts, reservations,
                   [{key: job[key] for key in ('scope', 'id', 'status', 'model', 'recorded_usage')}
                    for job in jobs]]
     # tasks 中的用量不含日历日；午夜只让日额/今日统计与用量视图更新。
-    paper_reservations = [row for row in reservations if row['owner_type'] != 'chat']
+    paper_reservations = [row for row in reservations if row['owner_type'] in {'public', 'private'}]
     task_usage = _version([attempts, paper_reservations, usage_data[2]])
     today = [row for row in reservations if row['day'] == day and row['status'] != 'released']
     budget = {'used': len(today), 'reserved': sum(row['status'] == 'reserved' for row in today),
@@ -49,7 +50,8 @@ def versions(base, user_id):
     overview_data = [day, profile['revision'] or 0, budget, management.group_counts(tasks),
                      overview.completed_count(jobs, attempts, reservations, day)]
     return {'overview': _version([user_id, overview_data]), 'config': _version(dict(profile)),
-            'tasks': _version([user_id, tasks, task_usage]), 'usage': _version([user_id, day, usage_data, chat_usage])}
+            'tasks': _version([user_id, tasks, task_usage]),
+            'usage': _version([user_id, day, usage_data, chat_usage, translation_usage])}
 
 
 class _ChangeMonitor:

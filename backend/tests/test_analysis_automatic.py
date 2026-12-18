@@ -154,7 +154,7 @@ def test_deduplication_preserves_public_results_and_alias_reuses_material_cache(
     assert {row["paper_id"] for row in before} == {PAPER_ID, duplicate["id"]}
     identity.deduplicate(path)
     assert identity.resolve_id(path, duplicate["id"]) == PAPER_ID
-    assert rows(path) == [{**row, "paper_id": PAPER_ID} for row in before]
+    assert rows(path) == [{**row, "paper_id": PAPER_ID, "catalog_paper_id": PAPER_ID} for row in before]
     canonical_state = automatic.reading_status(app.state.settings, PAPER_ID, "zh")
     assert canonical_state["status"] == "completed"
     assert automatic.reading_status(app.state.settings, duplicate["id"], "zh") == canonical_state

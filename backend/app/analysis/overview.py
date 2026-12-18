@@ -46,7 +46,7 @@ def owned_jobs(db, user_id):
             stage=_json('j.data', '$.analysis_stage'), api=_json('j.data', '$.api_progress'),
             chunks=_json('j.data', '$.chunk_progress'), model=_json('j.data', '$.model'),
             scope=_json('j.data', '$.material_scope'), format=_json('j.data', '$.material_metadata.format'),
-            title=_json('p.data', '$.title'))
+            title=f"COALESCE({_json('p.data', '$.title')},{_json('j.data', '$.paper_title')})")
     if usage._exists(db, 'paper_analysis_jobs') and usage._exists(db, 'analysis_job_owners'):
         tokens = _usage_fields('j.result', unless_attempts=usage._exists(db, 'paper_analysis_attempts'))
         rows.extend(_safe_usage(row) for row in db.execute(f"""SELECT {common},{tokens},'personal' AS scope,o.visibility
@@ -66,7 +66,7 @@ def task_rows(db, user_id, *, jobs=None):
         controls_rows = db.execute(f"""SELECT c.id,c.paper_id,c.scope,c.status,c.created_at,c.updated_at,
             c.error_code,c.parent_job_id,{_json('c.data', '$.model')} AS model,
             {_json('c.data', '$.material_scope')} AS material_scope,
-            {_json('p.data', '$.title')} AS title
+            COALESCE({_json('p.data', '$.title')},{_json('c.data', '$.paper_title')}) AS title
             FROM analysis_managed_tasks c LEFT JOIN papers p ON p.id=c.paper_id
             WHERE c.user_id=? AND c.action<>'cancel'""", (user_id,))
         rows.extend(dict(row) for row in controls_rows if (row['scope'], row['id']) not in present)
@@ -100,6 +100,10 @@ def reservation_rows(db, user_id):
         clauses.append("""(c.owner_type='chat' AND EXISTS (
             SELECT 1 FROM chat_turns t WHERE t.id=c.job_id AND t.user_id=?))""")
         parameters.append(user_id)
+    if usage._exists(db, 'reader_translation_jobs'):
+        clauses.append("""(c.owner_type='translation' AND EXISTS (
+            SELECT 1 FROM reader_translation_jobs t WHERE t.id=c.job_id AND t.user_id=?))""")
+        parameters.append(user_id)
     if usage._exists(db, 'analysis_jobs'):
         clauses.append("""(c.owner_type='private' AND EXISTS (
             SELECT 1 FROM analysis_jobs j WHERE j.id=c.job_id AND j.user_id=?))""")
@@ -121,6 +125,17 @@ def chat_usage_rows(db, user_id):
         return []
     return [_safe_usage(row) for row in db.execute(f"""SELECT j.id,j.model,j.status,j.created_at,
         {_usage_fields('j.usage', prefix='$')} FROM chat_turns j WHERE j.user_id=? ORDER BY j.id""", (user_id,))]
+
+
+def translation_usage_rows(db, user_id):
+    """Project ledger-backed model and token values; translation progress is separate."""
+    if not usage._exists(db, 'reader_translation_jobs') or not usage._exists(db, 'analysis_call_reservations'):
+        return []
+    return [_safe_usage(row) for row in db.execute(f"""SELECT j.id,j.model,
+        {_usage_fields('j.usage', prefix='$')} FROM reader_translation_jobs j WHERE j.user_id=?
+        AND EXISTS (SELECT 1 FROM analysis_call_reservations c
+            WHERE c.owner_type='translation' AND c.job_id=j.id)
+        ORDER BY j.id""", (user_id,))]
 
 
 def actual_attempt(row):

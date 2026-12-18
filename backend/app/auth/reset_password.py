@@ -12,7 +12,9 @@ def reset_administrator(settings: Settings) -> None:
     """显式更新指定管理员的密码哈希，并撤销其全部已有会话。"""
     initialize(settings)
     with connect(settings.database_path) as db:
-        user = db.execute("SELECT id FROM users WHERE username=?", (settings.admin_username,)).fetchone()
+        user = db.execute("SELECT id FROM users WHERE username=? AND role='admin'", (settings.admin_username,)).fetchone()
+        if user is None:
+            raise RuntimeError("The configured account is not an administrator.")
         db.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(settings.admin_password), user["id"]))
         # 密码轮换同时使旧 cookie 失效，账户无需等待会话自然过期。
         db.execute("DELETE FROM sessions WHERE user_id=?", (user["id"],))

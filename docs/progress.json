@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-17",
+  "updated_at": "2026-12-18",
   "current_milestone": "release-manager-2026-12-09",
   "runtime_version": "0.1.0",
   "authoritative_note": {
@@ -28,8 +28,8 @@
         "en": "Administrator and personal records"
       },
       "scope": {
-        "zh-CN": "管理员登录、收藏、私有笔记、BibTeX/RIS按当前范围可用；注册关闭。",
-        "en": "Administrator login, saved papers, private notes and BibTeX/RIS work within the current scope; registration is closed."
+        "zh-CN": "普通账户与管理员可同等管理个人库，仅显示本人上传的 PDF 与已收藏的云端论文，支持独立笔记和云端书目导出。",
+        "en": "Readers and administrators manage their own libraries of uploaded PDFs and saved cloud papers with private notes and cloud citation export."
       }
     },
     {
@@ -90,8 +90,8 @@
         "en": "Accounts and sessions"
       },
       "scope": {
-        "zh-CN": "管理员登录、退出与私有记录隔离可用；邀请账户和注册待开发。",
-        "en": "Administrator login, logout and record isolation work; invitations and registration remain pending."
+        "zh-CN": "普通账户自助注册、登录、退出和私有记录隔离可用，部署可关闭注册。邀请账户流程待开发。",
+        "en": "Reader signup, sign-in, sign-out and private records are available. Deployments can disable registration. Invitations remain pending."
       }
     },
     {
@@ -228,26 +228,26 @@
     },
     {
       "id": "FR-13",
-      "status": "todo",
+      "status": "done",
       "title": {
         "zh-CN": "全文阅读与进度",
         "en": "Full-paper reader and progress"
       },
       "scope": {
-        "zh-CN": "当前通过外部原文链接阅读；内置全文阅读器、返回位置与标注待开发。",
-        "en": "Full text opens externally; an integrated reader, return position and annotations remain pending."
+        "zh-CN": "本地 PDF 与可取得的云端全文支持站内阅读，含翻页、缩放、搜索、缩略图、版本化续读、高亮和批注，可关联本人上传的原件。",
+        "en": "The reader opens uploaded PDFs and available cloud full text, with page controls, zoom, search, thumbnails, versioned resume, highlights, annotations and links to owner uploads."
       }
     },
     {
       "id": "FR-14",
-      "status": "todo",
+      "status": "partial",
       "title": {
         "zh-CN": "按段翻译与术语",
         "en": "Paragraph translation and terminology"
       },
       "scope": {
-        "zh-CN": "界面双语与人工示例已具备；自动论文翻译与术语表待开发。",
-        "en": "Bilingual UI and editorial examples exist; automatic paper translation and glossaries remain pending."
+        "zh-CN": "站内阅读器支持按实际 PDF 页、HTML 段、摘要及所选文字进行中英文翻译，原文与译文对照，结果按账户、原文版本和目标语言保存。显式请求复用个人日额及用量统计。扫描页 OCR、独立术语表和广泛真实模型译文质量验收待完善。 阅读翻译面板可同时展示、折叠划词及整页结果；译文分段缩进，可靠定位的编号 PDF 公式按原字形呈现。",
+        "en": "The reader translates actual PDF pages, HTML blocks, abstracts and selected text into Chinese or English, with bilingual comparison and account-, version- and language-scoped results. Explicit requests share personal allowance and usage. OCR of scanned pages, glossaries and broad live-model translation quality remain follow-up. The in-reader translation panel shows collapsible selection and page results together, with indented translation paragraphs and exact original glyphs for reliably matched numbered PDF equations."
       }
     },
     {
@@ -258,8 +258,8 @@
         "en": "Paper-grounded Q&A"
       },
       "scope": {
-        "zh-CN": "个人多轮文字／图片对话支持通用提问与单论文上下文、完整历史、确定性短名及手动重命名。新工作可随正文加入有界真实论文页图像并显示实际范围。联网、多论文检索和广泛问答内容质量仍待完成；当前代理图片兼容性未实测。 AI对话引用定位已按用户要求撤回。聊天头部精简，回答区域增大；桌面左导航可隐藏／恢复并记住本设备选择。 桌面显隐按钮已移到左栏顶部，收起后保留56px恢复窄栏；对话标题／模型／额度与操作使用紧凑工具栏，记录／对话区域占用剩余高度。 输入框内嵌“＋”附件及向上箭头发送按钮，移除计数／快捷键文字；Enter发送、Shift+Enter换行，保护输入法与未知发送的明确重试，自动增高有上限并释放回答空间。支持图片及私有PDF、UTF-8 TXT/Markdown、DOCX文档的上传／预览／移除；文档文字完整进入历史与提交身份，上传不调用模型。",
-        "en": "Private multi-turn text/image chat supports general questions, one-paper context, complete history, deterministic short names and manual renaming. New work can include bounded actual paper page images with complete body text and recorded coverage. Web tools, multi-paper retrieval and broad answer-quality acceptance remain pending; current proxy image compatibility is untested live. Paper-chat citation locators were withdrawn at the user's request. Compact headers, a larger answer area and a remembered desktop sidebar visibility control are implemented. The desktop visibility control now sits in the sidebar header, retaining a 56px restore rail when collapsed. Chat title/model/allowance/actions use a compact toolbar, with history/conversation filling the remaining height. The input embeds plus/arrow attachment/send controls without counters or shortcut prose. Enter sends, Shift+Enter adds a newline, IME and explicit uncertain-send retries are protected, and bounded auto-grow frees answer space. Images and private PDF/UTF-8 TXT/Markdown/DOCX documents support upload/preview/removal; complete extracted document text remains in history/request identity, with model-free uploads."
+        "zh-CN": "个人多轮文字／图片对话支持通用提问与单论文上下文、完整历史、确定性短名及手动重命名。新工作可随正文加入有界真实论文页图像并显示实际范围。联网、多论文检索和广泛问答内容质量仍待完成；当前代理图片兼容性未实测。 AI对话引用定位已按用户要求撤回。聊天头部精简，回答区域增大；桌面左导航可隐藏／恢复并记住本设备选择。 桌面显隐按钮已移到左栏顶部，收起后保留56px恢复窄栏；对话标题／模型／额度与操作使用紧凑工具栏，记录／对话区域占用剩余高度。 输入框内嵌“＋”附件及向上箭头发送按钮，移除计数／快捷键文字；Enter发送、Shift+Enter换行，保护输入法与未知发送的明确重试，自动增高有上限并释放回答空间。支持图片及私有PDF、UTF-8 TXT/Markdown、DOCX文档的上传／预览／移除；文档文字完整进入历史与提交身份，上传不调用模型。独立及嵌入阅读器的输入框支持从剪贴板粘贴图片，沿用附件预览和显式发送。",
+        "en": "Private multi-turn text/image chat supports general questions, one-paper context, complete history, deterministic short names and manual renaming. New work can include bounded actual paper page images with complete body text and recorded coverage. Web tools, multi-paper retrieval and broad answer-quality acceptance remain pending; current proxy image compatibility is untested live. Paper-chat citation locators were withdrawn at the user's request. Compact headers, a larger answer area and a remembered desktop sidebar visibility control are implemented. The desktop visibility control now sits in the sidebar header, retaining a 56px restore rail when collapsed. Chat title/model/allowance/actions use a compact toolbar, with history/conversation filling the remaining height. The input embeds plus/arrow attachment/send controls without counters or shortcut prose. Enter sends, Shift+Enter adds a newline, IME and explicit uncertain-send retries are protected, and bounded auto-grow frees answer space. Images and private PDF/UTF-8 TXT/Markdown/DOCX documents support upload/preview/removal; complete extracted document text remains in history/request identity, with model-free uploads. Both standalone and embedded chat accept actual clipboard image files through the same attachment preview and explicit-send flow."
       }
     },
     {
@@ -294,8 +294,8 @@
         "en": "Saved papers, notes and reading state"
       },
       "scope": {
-        "zh-CN": "收藏、私有笔记及重启恢复可用；阅读进度、标签和清单待开发。",
-        "en": "Saved papers, private notes and restart persistence work; reading progress, tags and lists remain pending."
+        "zh-CN": "支持云端收藏、个人 PDF、自动保存的笔记和阅读位置，已读状态及批注按账户恢复。标签和清单待开发。",
+        "en": "Cloud bookmarks, personal PDFs, autosaved notes, resume positions, read status and annotations persist by account. Tags and lists remain pending."
       }
     },
     {
@@ -627,8 +627,8 @@
         "en": "Personal text-and-image AI chat"
       },
       "deliverable": {
-        "zh-CN": "独立入口、私有多轮完整历史、单论文上下文、流式、幂等发送、等待取消与统一记账；新增PNG／JPEG／WebP上传、私有预览、图片历史、论文页图像、修订检查重命名及论文短名＋首问题默认名。桌面记录栏与对话等高，长题名不横滚；读取、上传、改名与切语言不调用模型。 AI回复支持Markdown/GFM/KaTeX排版，原始格式复制与局部横滚；旧回复无需重新生成。 AI对话引用定位已按用户要求撤回。聊天头部精简，回答区域增大；桌面左导航可隐藏／恢复并记住本设备选择。 桌面显隐按钮已移到左栏顶部，收起后保留56px恢复窄栏；对话标题／模型／额度与操作使用紧凑工具栏，记录／对话区域占用剩余高度。 输入框内嵌“＋”附件及向上箭头发送按钮，移除计数／快捷键文字；Enter发送、Shift+Enter换行，保护输入法与未知发送的明确重试，自动增高有上限并释放回答空间。支持图片及私有PDF、UTF-8 TXT/Markdown、DOCX文档的上传／预览／移除；文档文字完整进入历史与提交身份，上传不调用模型。",
-        "en": "A dedicated entry, complete private history, one-paper context, streaming, idempotent sends, unsent cancellation and shared accounting now support PNG/JPEG/WebP uploads, private previews, image history, paper page images, revision-checked rename and paper/first-question default names. Desktop history aligns in height without long-title horizontal overflow. Reading, uploading, renaming and language changes are model-free. Assistant replies render Markdown/GFM/KaTeX with original-format copy and local scrolling; existing replies need no regeneration. Paper-chat citation locators were withdrawn at the user's request. Compact headers, a larger answer area and a remembered desktop sidebar visibility control are implemented. The desktop visibility control now sits in the sidebar header, retaining a 56px restore rail when collapsed. Chat title/model/allowance/actions use a compact toolbar, with history/conversation filling the remaining height. The input embeds plus/arrow attachment/send controls without counters or shortcut prose. Enter sends, Shift+Enter adds a newline, IME and explicit uncertain-send retries are protected, and bounded auto-grow frees answer space. Images and private PDF/UTF-8 TXT/Markdown/DOCX documents support upload/preview/removal; complete extracted document text remains in history/request identity, with model-free uploads."
+        "zh-CN": "独立入口、私有多轮完整历史、单论文上下文、流式、幂等发送、等待取消与统一记账；新增PNG／JPEG／WebP上传、私有预览、图片历史、论文页图像、修订检查重命名及论文短名＋首问题默认名。桌面记录栏与对话等高，长题名不横滚；读取、上传、改名与切语言不调用模型。 AI回复支持Markdown/GFM/KaTeX排版，原始格式复制与局部横滚；旧回复无需重新生成。 AI对话引用定位已按用户要求撤回。聊天头部精简，回答区域增大；桌面左导航可隐藏／恢复并记住本设备选择。 桌面显隐按钮已移到左栏顶部，收起后保留56px恢复窄栏；对话标题／模型／额度与操作使用紧凑工具栏，记录／对话区域占用剩余高度。 输入框内嵌“＋”附件及向上箭头发送按钮，移除计数／快捷键文字；Enter发送、Shift+Enter换行，保护输入法与未知发送的明确重试，自动增高有上限并释放回答空间。支持图片及私有PDF、UTF-8 TXT/Markdown、DOCX文档的上传／预览／移除；文档文字完整进入历史与提交身份，上传不调用模型。 独立对话及阅读器内对话支持直接粘贴剪贴板图片。",
+        "en": "A dedicated entry, complete private history, one-paper context, streaming, idempotent sends, unsent cancellation and shared accounting now support PNG/JPEG/WebP uploads, private previews, image history, paper page images, revision-checked rename and paper/first-question default names. Desktop history aligns in height without long-title horizontal overflow. Reading, uploading, renaming and language changes are model-free. Assistant replies render Markdown/GFM/KaTeX with original-format copy and local scrolling; existing replies need no regeneration. Paper-chat citation locators were withdrawn at the user's request. Compact headers, a larger answer area and a remembered desktop sidebar visibility control are implemented. The desktop visibility control now sits in the sidebar header, retaining a 56px restore rail when collapsed. Chat title/model/allowance/actions use a compact toolbar, with history/conversation filling the remaining height. The input embeds plus/arrow attachment/send controls without counters or shortcut prose. Enter sends, Shift+Enter adds a newline, IME and explicit uncertain-send retries are protected, and bounded auto-grow frees answer space. Images and private PDF/UTF-8 TXT/Markdown/DOCX documents support upload/preview/removal; complete extracted document text remains in history/request identity, with model-free uploads. Standalone and embedded chat accept pasted clipboard images."
       },
       "acceptance": {
         "zh-CN": "1049项完整后端回归、前端构建、35个离线UI场景通过。真实部署与非arXiv公开材料核对结果见本里程碑最新条目。未复制生产数据库，未注入示例对话，未新增付费模型调用；代理视觉兼容与真实问答质量未实测。 热更新后9组真实UI检查通过，另验证1张未发送草稿图片的上传、私有预览、放大和删除，模型账本未增加。真实非arXiv材料检查已从USENIX官网取得KPerfIR完整17页／84,393字符正文及8张实际页图像（3、4、5、6、8、9、10、11页），无渲染失败；已视觉检查其中结构图、图题与表格。候选页遗漏单独标明，全部未提供页均不属于视觉范围。205篇论文、14任务、17分析尝试、23请求账本及2对话／2轮保持原数量，新增8张公开论文页像素与1份图像缓存。付费模型调用0次；当前代理图片兼容与视觉回答质量仍未验收。 2026-12-16 AI回复排版：已有及流式回答使用Markdown/GFM/KaTeX，支持标题、加粗、列表、引用、表格、代码及美元符号界定公式；长内容局部横滚，复制保留原格式，异步加载失败保留原文，尺寸跟随尊重上翻阅读。前端本机与Linux容器构建、12个离线排版／交互场景及9个部署UI场景通过，页面异常、业务写请求及新增模型调用均为0；已保存对话与额度不变，后端未重启。 2026-12-16 公式与中文排版修正：短行内公式恢复KaTeX原生布局，消除小滚动条及上下标裁剪，仅实际超宽公式使用局部滚动，并在字体／窗口变化后重测。中文顶层正文首行缩进两字，标题／列表／引用／表格及英文不变。前端构建、14个离线界面场景及9个部署UI场景通过，页面异常、业务写请求与新增模型调用均为0；原对话、额度及后端运行状态保留。 2026-12-17 论文对话依据定位：原文S#及页码P#引用可点击，按Unicode码点高亮冻结原文，页图仅取所选回答实际visuals；未知ID普通显示，旧回答可浏览保存材料而不补造引用。模型只接收一份完整原文，读取零重抓／模型／预留，保留隐私、账本及连贯正文。102项针对性后端回归分批正常退出通过，前端构建、17个离线UI及9个实际UI场景通过；关闭／流式后的引用焦点恢复已修复。205篇论文、15任务、18尝试、25请求账本、2对话／3轮及17图像保持原数量，新增模型调用0。REC-01双语三轮计划已完善：账户画像＋本地可解释词法基线、反馈和独立评测、实测后可选模型比较；实施仍为待开发，未创建推荐模型或评测成绩。 2026-12-17 按用户要求回退AI对话引用定位：恢复前版上下文／提示词与客户端契约，移除依据端点、弹窗、注册索引及5个专属文件，保留此前公式排版／缩进和REC-01规划。四项解读相关原文及完整材料块支持明确数学定界和独立裸TeX，仅显示层渲染，普通文字／异常公式原样保留；修正长分式反向撑宽及首尾裁切。移除聊天材料／来源／旧图像、上传格式说明，计数与快捷键移入输入框右下、回答区扩大；顶部左栏开关可恢复并保存设备布尔偏好。干净Linux构建、79项回退后后端检查、14项解析检查、15个完整离线UI及10个实际页面检查通过（布局14为子集，不叠加）。真实保存的解读公式已渲染。205篇论文、15任务、18尝试、26请求账本、3对话／4轮及24图像数量不变，原回答、冻结上下文、保存材料及解读的内容摘要全部一致，0新模型调用；无数据库导出。 2026-12-17 侧栏与对话布局调整：显隐控制从主区顶部移入侧栏头部，隐藏品牌及导航／账户焦点，保留56px可恢复窄栏和设备偏好；手机底栏不变。标题、模型、额度和操作压缩为可换行工具栏，刷新与状态同行，窄屏操作三等列，记录与对话填满剩余高度。修正全局标题样式覆盖及窄屏换行引起的空行／父框溢出。干净Linux前端构建、18个合成离线UI场景、独立截图复查及9个实际页面检查通过，覆盖中英明暗、320–1920px、低高度、键盘／记忆、草稿和上翻阅读。只改前端与文档，后端未重启；已有论文、解读、对话及费用数量／内容摘要不变，新增模型调用0次。 2026-12-17 内嵌输入区与文档附件：单一“＋”选择图片／PDF／DOCX／TXT／Markdown，向上箭头发送，移除计数与快捷键两行；Enter发送、Shift+Enter换行，组合输入／229／重复或修饰按键不提交，未知结果只允许明确箭头幂等重试。文字区44–160px自动增高，附件留在边界内，回答区增加。修正共享预览关闭按钮默认submit和文本框内部多余焦点线。新增本人私有、不可变文档及轮次有序绑定；10MiB／20万字符／每轮4份，提取异常／加密／空／超限明确失败，PDF诊断私密且不接收警告恢复的残缺结果；文档只提取文字，不做OCR或图像理解。完整材料进入历史，预留／所有权／取消／删除及费用保留不变。干净Linux构建、146项隔离后端检查（39文档＋32对话＋26视觉对话＋21记账＋28图像，各文件正常退出）、17个离线UI场景、独立截图复核及9个实际UI检查通过；实际合成草稿已上传／预览／删除，未发送轮次。已有论文／解读／对话／图片和费用数量及内容摘要不变，0新模型调用，无数据库导出。",
@@ -1080,7 +1080,9 @@
           "2026-12-17 论文对话依据定位：原文S#及页码P#引用可点击，按Unicode码点高亮冻结原文，页图仅取所选回答实际visuals；未知ID普通显示，旧回答可浏览保存材料而不补造引用。模型只接收一份完整原文，读取零重抓／模型／预留，保留隐私、账本及连贯正文。102项针对性后端回归分批正常退出通过，前端构建、17个离线UI及9个实际UI场景通过；关闭／流式后的引用焦点恢复已修复。205篇论文、15任务、18尝试、25请求账本、2对话／3轮及17图像保持原数量，新增模型调用0。REC-01双语三轮计划已完善：账户画像＋本地可解释词法基线、反馈和独立评测、实测后可选模型比较；实施仍为待开发，未创建推荐模型或评测成绩。",
           "2026-12-17 按用户要求回退AI对话引用定位：恢复前版上下文／提示词与客户端契约，移除依据端点、弹窗、注册索引及5个专属文件，保留此前公式排版／缩进和REC-01规划。四项解读相关原文及完整材料块支持明确数学定界和独立裸TeX，仅显示层渲染，普通文字／异常公式原样保留；修正长分式反向撑宽及首尾裁切。移除聊天材料／来源／旧图像、上传格式说明，计数与快捷键移入输入框右下、回答区扩大；顶部左栏开关可恢复并保存设备布尔偏好。干净Linux构建、79项回退后后端检查、14项解析检查、15个完整离线UI及10个实际页面检查通过（布局14为子集，不叠加）。真实保存的解读公式已渲染。205篇论文、15任务、18尝试、26请求账本、3对话／4轮及24图像数量不变，原回答、冻结上下文、保存材料及解读的内容摘要全部一致，0新模型调用；无数据库导出。",
           "2026-12-17 侧栏与对话布局调整：显隐控制从主区顶部移入侧栏头部，隐藏品牌及导航／账户焦点，保留56px可恢复窄栏和设备偏好；手机底栏不变。标题、模型、额度和操作压缩为可换行工具栏，刷新与状态同行，窄屏操作三等列，记录与对话填满剩余高度。修正全局标题样式覆盖及窄屏换行引起的空行／父框溢出。干净Linux前端构建、18个合成离线UI场景、独立截图复查及9个实际页面检查通过，覆盖中英明暗、320–1920px、低高度、键盘／记忆、草稿和上翻阅读。只改前端与文档，后端未重启；已有论文、解读、对话及费用数量／内容摘要不变，新增模型调用0次。",
-          "2026-12-17 内嵌输入区与文档附件：单一“＋”选择图片／PDF／DOCX／TXT／Markdown，向上箭头发送，移除计数与快捷键两行；Enter发送、Shift+Enter换行，组合输入／229／重复或修饰按键不提交，未知结果只允许明确箭头幂等重试。文字区44–160px自动增高，附件留在边界内，回答区增加。修正共享预览关闭按钮默认submit和文本框内部多余焦点线。新增本人私有、不可变文档及轮次有序绑定；10MiB／20万字符／每轮4份，提取异常／加密／空／超限明确失败，PDF诊断私密且不接收警告恢复的残缺结果；文档只提取文字，不做OCR或图像理解。完整材料进入历史，预留／所有权／取消／删除及费用保留不变。干净Linux构建、146项隔离后端检查（39文档＋32对话＋26视觉对话＋21记账＋28图像，各文件正常退出）、17个离线UI场景、独立截图复核及9个实际UI检查通过；实际合成草稿已上传／预览／删除，未发送轮次。已有论文／解读／对话／图片和费用数量及内容摘要不变，0新模型调用，无数据库导出。"
+          "2026-12-17 内嵌输入区与文档附件：单一“＋”选择图片／PDF／DOCX／TXT／Markdown，向上箭头发送，移除计数与快捷键两行；Enter发送、Shift+Enter换行，组合输入／229／重复或修饰按键不提交，未知结果只允许明确箭头幂等重试。文字区44–160px自动增高，附件留在边界内，回答区增加。修正共享预览关闭按钮默认submit和文本框内部多余焦点线。新增本人私有、不可变文档及轮次有序绑定；10MiB／20万字符／每轮4份，提取异常／加密／空／超限明确失败，PDF诊断私密且不接收警告恢复的残缺结果；文档只提取文字，不做OCR或图像理解。完整材料进入历史，预留／所有权／取消／删除及费用保留不变。干净Linux构建、146项隔离后端检查（39文档＋32对话＋26视觉对话＋21记账＋28图像，各文件正常退出）、17个离线UI场景、独立截图复核及9个实际UI检查通过；实际合成草稿已上传／预览／删除，未发送轮次。已有论文／解读／对话／图片和费用数量及内容摘要不变，0新模型调用，无数据库导出。",
+          "2026-12-18 阅读翻译与图片粘贴：独立／阅读器对话复用图片附件队列，真实剪贴板 Ctrl+V 与普通文本粘贴均通过。阅读器按 PDF 页、HTML 段或摘要范围对照翻译，支持全文剩余内容与划词、中英文选择、公式排版、版本化个人缓存、未发送取消、共享日额和翻译用量统计。19 项阅读相关及 117 项个人账本／管理／事件回归通过，最终 7 项翻译专项复验通过；生产构建及 10 组离线 Chromium 流程通过（7 次模拟翻译与 1 次模拟图像对话、0 页面错误）。本轮未调用实际付费模型，扫描页 OCR 和真实译文质量另行验证。",
+          "2026-12-18 阅读翻译排版：右侧翻译面板独立展开／收起划词与整页结果，移除结果模态弹窗，移动端上下分屏。分段首行缩进、独立公式居中及 KaTeX 带编号语法；对冻结译文复制的编号 PDF 公式，按当前账号和版本唯一定位原字形并经隔离渲染按需显示。已保存真实论文第5页5条编号公式全部成功裁切，12式密集页通过。新4项公式专项、63项翻译/视觉回归、前端构建和5组离线 Chromium 流程通过。隐藏翻译暂停状态读取及重渲染，折叠及切标签保留结果。未消耗真实模型请求。"
         ],
         "en": [
           "Added a host menu and CLI for verified pulls, one stopped-write SQLite snapshot, configuration rotation, container checks and targeted image cleanup. Rollback keeps the live database; same-version updates preserve backups, failed switches restore configuration and interrupted transactions support explicit recovery.",
@@ -1096,7 +1098,9 @@
           "On 2026-12-17 paper chat added clickable S# passage/P# page locators over frozen originals, Unicode-codepoint highlighting and only the selected answer's actual page images. Unknown IDs stay plain; old answers browse saved sources without fabricated citations. The model receives one complete original-text copy; reads perform no acquisition/model/reservation. All 102 targeted backend regressions passed in separate normally exiting batches, with the frontend build, 17 offline UI and 9 deployed UI scenarios. Citation focus restoration after closing/streaming was fixed. Counts remain 205 papers, 15 jobs, 18 attempts, 25 ledger requests, 2 conversations/3 turns and 17 image assets; zero model calls were added. Paired REC-01 plans now specify account profiles/local explainable lexical ranking, feedback/independent evaluation and optional model comparisons after measurement; implementation remains pending and no recommendation model or evaluation score was created.",
           "On 2026-12-17 the user withdrew AI-chat citation navigation: restored the prior context/prompt/client contract and removed its endpoint/dialog/registry and five feature files, preserving earlier math/indentation and REC-01 plans. Four-section related quotes/full blocks now typeset explicit math and standalone naked TeX without altering literal prose, invalid formulas or stored sources; fixed long-fraction intrinsic-width expansion and clipped ends. Chat drops material/source/legacy-image and upload-format prose, moves count/shortcut to the input bottom right and enlarges answers; a reversible topbar sidebar toggle remembers a device boolean. The clean Linux build, 79 restored-backend checks, 14 parser checks, 15 complete offline UI and 10 deployed UI scenarios passed (the 14 layout cases are a subset). An actual saved reading rendered formulas. Counts remain 205 papers, 15 jobs, 18 attempts, 26 ledger requests, 3 conversations/4 turns and 24 assets; chat text, frozen context, saved material and reading content digests are identical, with zero new model calls or database export.",
           "On 2026-12-17 sidebar/chat layout moved visibility control from the main topbar into the sidebar header. Hidden brand/navigation/account controls leave focus order; a 56px restore rail and device preference remain, with the mobile dock unchanged. A compact wrapping title/model/allowance/actions toolbar places refresh with status, uses three equal mobile action columns and fills the remaining history/conversation height. Fixed global-heading specificity and narrow wrapping that created empty rows/parent overflow. A clean Linux frontend build, 18 synthetic offline UI scenarios, independent screenshot review and 9 deployed UI checks passed across both languages/themes, 320–1920px, short viewports, keyboard/storage, drafts and earlier-message reading. Only frontend/docs changed; the backend was not restarted. Existing paper/reading/chat/charge counts and content digests are unchanged, with zero new model calls.",
-          "On 2026-12-17 the embedded composer gained one plus picker for images/PDF/DOCX/TXT/Markdown and an upward send arrow, removing count/shortcut rows. Enter sends and Shift+Enter inserts a newline; composition/229/repeated/modified keys do not submit, and unknown sends require an explicit idempotent retry arrow. A 44–160px auto-growing field and in-border attachments free answer height. Fixed the shared preview close defaulting to submit and an extra inner textarea focus line. Immutable owner-only documents bind ordered IDs to turns, limited to four/10 MiB/200,000 characters each; malformed/encrypted/empty/oversized files fail, private PDF diagnostics cannot expose source text, and warning-recovered partial text is rejected. Documents extract text without OCR or visual claims. Complete text joins history while ownership, atomic allowance, cancellation/deletion and retained charges remain intact. The clean Linux build, 146 isolated backend checks (39 document+32 chat+26 visual chat+21 accounting+28 vision, all normal file exits), 17 offline UI scenarios, independent screenshot review and 9 deployed UI checks passed. One live synthetic draft was uploaded/previewed/deleted without a turn. Existing paper/reading/chat/image/charge counts and content digests are unchanged, with zero new model calls or database export."
+          "On 2026-12-17 the embedded composer gained one plus picker for images/PDF/DOCX/TXT/Markdown and an upward send arrow, removing count/shortcut rows. Enter sends and Shift+Enter inserts a newline; composition/229/repeated/modified keys do not submit, and unknown sends require an explicit idempotent retry arrow. A 44–160px auto-growing field and in-border attachments free answer height. Fixed the shared preview close defaulting to submit and an extra inner textarea focus line. Immutable owner-only documents bind ordered IDs to turns, limited to four/10 MiB/200,000 characters each; malformed/encrypted/empty/oversized files fail, private PDF diagnostics cannot expose source text, and warning-recovered partial text is rejected. Documents extract text without OCR or visual claims. Complete text joins history while ownership, atomic allowance, cancellation/deletion and retained charges remain intact. The clean Linux build, 146 isolated backend checks (39 document+32 chat+26 visual chat+21 accounting+28 vision, all normal file exits), 17 offline UI scenarios, independent screenshot review and 9 deployed UI checks passed. One live synthetic draft was uploaded/previewed/deleted without a turn. Existing paper/reading/chat/image/charge counts and content digests are unchanged, with zero new model calls or database export.",
+          "On 2026-12-18 clipboard images and reader translation were implemented. Actual Chromium clipboard PNG and regular text paste use the existing chat composer, including embedded chat. Bilingual reading maps translations to PDF pages, HTML blocks and actual abstract coverage. Remaining-body and selection requests, Chinese/English target choice, math rendering, personal versioned caches, unsent cancellation and shared allowance/translation usage are connected. Nineteen reader checks and 117 accounting/management/event regressions passed, with seven final translation-focused checks. The production build and ten offline Chromium scenarios passed (seven fixture translations and one fixture image-chat call, zero page errors). No paid live-model call was made; scan OCR and live translation quality remain follow-up.",
+          "On 2026-12-18 selection and page results moved into independent collapsible sections in the Translation panel, with a split mobile original/result view. Translations use paragraph indentation, centered display equations and tagged KaTeX. Numbered PDF equations copied into saved text are rendered on demand from uniquely matched original glyph geometry through the isolated worker. All five actual saved page-5 equations and a dense 12-equation fixture were recovered. Four new equation tests, 63 translation/visual regressions, the production build and five offline Chromium scenarios passed. Hidden sections pause reads and heavy rendering; folding and switching tabs retain results. No paid model request was made."
         ]
       }
     }

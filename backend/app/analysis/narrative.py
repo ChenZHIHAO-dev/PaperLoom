@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from ..db import connect
+from ..library.local_papers import is_local_id
 from . import evidence, materials, service, source_references, ownership
 from .provider import ProviderError
 
@@ -67,7 +68,7 @@ def _units(part):
 def request(part):
     _units(part)
     public = source_references.model_material(part)
-    # 白名单保证请求仅含公开材料；原文只由source_units携带一份。
+    # 白名单限制请求只携带已获准的材料，正文只由 source_units 携带一份。
     wire = {key: public[key] for key in ('title', 'authors', 'scope', 'paper_version', 'source_hash',
             'metadata', 'evidence_protocol', 'source_units', 'source_aliases', 'visuals') if key in public}
     return {'analysis_workflow': WORKFLOW, 'analysis_phase': 'generate', 'runtime_policy': policy(),
@@ -171,8 +172,11 @@ def _state(db, job, status, stage, completed, error=None):
 
 
 def _same_material(db, settings, job):
-    from . import automatic
+    from . import automatic, local_materials
     try:
+        if is_local_id(job['paper_id']):
+            target = local_materials.raw_paper(db, job['paper_id'], settings.analysis_owner_id)
+            return local_materials.matches(target, json.loads(job['material']))
         latest = materials.select(settings, automatic.raw_paper(db, job['paper_id']))
     except HTTPException:
         return False
@@ -196,6 +200,10 @@ def run_queued(settings, job_id):
         if (json.loads(job['policy']) != automatic.policy_for(settings, 'zh')
                 or not _same_material(db, settings, job)):
             _state(db, job, 'superseded', 'generation_failed', 0)
+            # The owner can remove a local source after preparation and before dispatch.
+            if is_local_id(job['paper_id']):
+                db.execute("""UPDATE analysis_call_reservations SET status='released'
+                              WHERE owner_type='public' AND job_id=? AND status='reserved'""", (job_id,))
             return False
         parts = db.execute('SELECT * FROM paper_analysis_parts WHERE job_id=? ORDER BY part_index', (job_id,)).fetchall()
         if len(parts) != 1 or parts[0]['part_index'] != 0:

@@ -116,9 +116,10 @@ def _environment():
             if (value := os.environ.get(key)) is not None}
 
 
-def _invoke(mode, raw=b'', timeout=MAX_RENDER_SECONDS):
+def _invoke(mode, raw=b'', timeout=MAX_RENDER_SECONDS, *, worker_path=None, max_images=MAX_PAPER_IMAGES):
     try:
-        process = subprocess.Popen([sys.executable, '-I', str(Path(__file__).resolve()), mode],
+        script = Path(worker_path).resolve() if worker_path is not None else Path(__file__).resolve()
+        process = subprocess.Popen([sys.executable, '-I', str(script), mode],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             env=_environment())
     except OSError:
@@ -167,7 +168,7 @@ def _invoke(mode, raw=b'', timeout=MAX_RENDER_SECONDS):
             raise ImageError(failure[0])
         if returncode != 0 or not output.startswith(_SIGNATURE):
             raise ImageError('pdf_render_failed')
-        return _unpack(bytes(output))
+        return _unpack(bytes(output), max_images=max_images)
     finally:
         if process.poll() is None:
             kill()
@@ -230,7 +231,7 @@ def _pack(value):
     return result
 
 
-def _unpack(raw):
+def _unpack(raw, *, max_images=MAX_PAPER_IMAGES):
     try:
         cursor = len(_SIGNATURE)
         size = int.from_bytes(raw[cursor:cursor + 4], 'big')
@@ -239,7 +240,7 @@ def _unpack(raw):
             raise ValueError
         value = json.loads(raw[cursor:cursor + size])
         cursor += size
-        if not isinstance(value, dict) or not isinstance(value.get('images'), list) or len(value['images']) > MAX_PAPER_IMAGES:
+        if not isinstance(value, dict) or not isinstance(value.get('images'), list) or len(value['images']) > max_images:
             raise ValueError
         if 'error' in value:
             raise ImageError(value['error'])

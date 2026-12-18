@@ -10,8 +10,9 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from ..db import connect
-from ..analysis import automatic, control_settings as controls, materials, service as analysis
+from ..analysis import control_settings as controls, local_materials, materials, service as analysis
 from ..analysis.provider import ProviderError
+from ..library.local_papers import is_local_id
 from . import documents, provider
 from ..vision import storage
 
@@ -57,13 +58,16 @@ def initialize(path):
         ); CREATE INDEX IF NOT EXISTS chat_turns_conversation ON chat_turns(conversation_id,created_at);
         CREATE INDEX IF NOT EXISTS chat_turns_owner ON chat_turns(user_id,status);''')
         for table, columns in (
-            ('chat_conversations', {'title_custom': 'INTEGER NOT NULL DEFAULT 0', 'title_revision': 'INTEGER NOT NULL DEFAULT 0'}),
+            ('chat_conversations', {'title_custom': 'INTEGER NOT NULL DEFAULT 0', 'title_revision': 'INTEGER NOT NULL DEFAULT 0',
+                                    'local_paper_id': 'TEXT'}),
             ('chat_turns', {'read_paper_figures': 'INTEGER NOT NULL DEFAULT 0', 'visuals': 'TEXT'}),
         ):
             existing = {row['name'] for row in db.execute('PRAGMA table_info(' + table + ')')}
             for name, declaration in columns.items():
                 if name not in existing:
                     db.execute('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + declaration)
+        db.execute('''CREATE INDEX IF NOT EXISTS chat_conversations_paper
+            ON chat_conversations(user_id,COALESCE(local_paper_id,paper_id),updated_at) WHERE deleted_at IS NULL''')
         unfinished = [row['id'] for row in db.execute("SELECT id FROM chat_turns WHERE status IN ('queued','preparing','running')")]
         for turn_id in unfinished:
             db.execute("UPDATE chat_turns SET status='interrupted',error_code='interrupted',updated_at=? WHERE id=?",
@@ -136,8 +140,9 @@ def _summary(db, row):
     if row['paper_title'] and not row['title_custom']:
         first = db.execute('SELECT user_text,language FROM chat_turns WHERE conversation_id=? ORDER BY rowid LIMIT 1', (row['id'],)).fetchone()
         title = _default_title(row['paper_title'], first['user_text'] if first else '', first['language'] if first else 'zh')
-    return {key: row[key] for key in ('id', 'paper_id', 'paper_title', 'created_at', 'updated_at')} | {
-        'title': title, 'title_revision': row['title_revision'], 'active': active}
+    return {key: row[key] for key in ('id', 'paper_title', 'created_at', 'updated_at')} | {
+        'paper_id': row['local_paper_id'] or row['paper_id'], 'title': title,
+        'title_revision': row['title_revision'], 'active': active}
 
 
 def _material(row):
@@ -153,7 +158,9 @@ def _material(row):
 
 def status(base, user_id):
     config = controls.get_config(base, user_id)
-    return {'configured': analysis.configured(controls.effective(base, user_id)), 'revision': config['revision'],
+    settings = controls.effective(base, user_id)
+    return {'configured': analysis.configured(settings), 'revision': config['revision'],
+            'missing_config_fields': analysis.missing_configuration_fields(settings),
             'model': config['config']['model'], 'image_input': True, 'budget': config['budget'],
             'read_paper_figures': config['config']['read_paper_figures'],
             'limits': {'question_chars': MAX_QUESTION_CHARS, 'history_chars': MAX_HISTORY_CHARS, 'max_turns': MAX_TURNS,
@@ -163,13 +170,19 @@ def status(base, user_id):
                        'document_chars': documents.MAX_TEXT_CHARS}}
 
 
-def list_conversations(base, user_id, offset=0, limit=20):
+def list_conversations(base, user_id, offset=0, limit=20, *, paper_id=None):
     if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
         error('invalid_chat_request', 422)
     with connect(base.database_path) as db:
-        total = db.execute('SELECT count(*) FROM chat_conversations WHERE user_id=? AND deleted_at IS NULL', (user_id,)).fetchone()[0]
-        rows = db.execute('''SELECT * FROM chat_conversations WHERE user_id=? AND deleted_at IS NULL
-            ORDER BY updated_at DESC,rowid DESC LIMIT ? OFFSET ?''', (user_id, limit, offset)).fetchall()
+        owned = 'FROM chat_conversations WHERE user_id=? AND deleted_at IS NULL'
+        parameters = (user_id,)
+        if paper_id is not None:
+            paper = local_materials.raw_paper(db, paper_id, user_id)
+            owned += ' AND COALESCE(local_paper_id,paper_id)=?'
+            parameters += (paper['id'],)
+        total = db.execute('SELECT count(*) ' + owned, parameters).fetchone()[0]
+        rows = db.execute('SELECT * ' + owned + ' ORDER BY updated_at DESC,rowid DESC LIMIT ? OFFSET ?',
+                          parameters + (limit, offset)).fetchall()
         items = [_summary(db, row) for row in rows]
     following = offset + len(items)
     return {'items': items, 'total': total, 'offset': offset, 'limit': limit, 'has_more': following < total,
@@ -179,11 +192,13 @@ def list_conversations(base, user_id, offset=0, limit=20):
 def create(base, user_id, paper_id=None, language='zh'):
     controls.user_record(base, user_id)
     with connect(base.database_path) as db:
-        paper = automatic.raw_paper(db, paper_id) if paper_id else None
+        paper = local_materials.raw_paper(db, paper_id, user_id) if paper_id else None
+        private_upload = paper and is_local_id(paper['id'])
         conversation_id, now = uuid.uuid4().hex, analysis.stamp()
         db.execute('''INSERT INTO chat_conversations
-            (id,user_id,title,paper_id,paper_title,created_at,updated_at) VALUES(?,?,?,?,?,?,?)''',
-            (conversation_id, user_id, _default_title(paper.get('title', '') if paper else None, language=language), paper['id'] if paper else None,
+            (id,user_id,title,paper_id,local_paper_id,paper_title,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)''',
+            (conversation_id, user_id, _default_title(paper.get('title', '') if paper else None, language=language),
+             paper['id'] if paper and not private_upload else None, paper['id'] if private_upload else None,
              paper.get('title', '') if paper else None, now, now))
     return detail(base, user_id, conversation_id)
 
@@ -365,13 +380,17 @@ def run(base, turn_id):
             error('configuration_changed', 409)
         with connect(base.database_path) as db:
             conversation = _conversation(db, row['user_id'], row['conversation_id'])
-            if conversation['paper_title'] is not None and conversation['paper_id'] is None and not conversation['context']:
+            paper_id = conversation['local_paper_id'] or conversation['paper_id']
+            if conversation['paper_title'] is not None and paper_id is None and not conversation['context']:
                 error('material_unavailable', 422)
-            paper = automatic.raw_paper(db, conversation['paper_id']) if conversation['paper_id'] and not conversation['context'] else None
+            paper = local_materials.raw_paper(db, paper_id, row['user_id']) if paper_id and not conversation['context'] else None
         selected = json.loads(conversation['context'])['material'] if conversation['context'] else None
         frozen_paper = json.loads(conversation['context'])['paper'] if conversation['context'] else paper
         if paper:
-            selected = materials.prepare(base, paper)
+            if is_local_id(paper['id']):
+                selected = local_materials.prepare(controls.effective(base, row['user_id']), paper)
+            else:
+                selected = materials.prepare(base, paper)
         if selected is not None:
             from ..analysis import visuals
             manifest = selected.get('visuals')
@@ -471,7 +490,7 @@ def remove(base, user_id, conversation_id):
         storage.release_conversation(db, user_id, conversation_id)
         documents.release_conversation(db, user_id, conversation_id)
         db.execute("UPDATE chat_turns SET user_text='',assistant_text='' WHERE conversation_id=?", (conversation_id,))
-        db.execute("""UPDATE chat_conversations SET title='',paper_id=NULL,paper_title=NULL,context=NULL,
+        db.execute("""UPDATE chat_conversations SET title='',paper_id=NULL,local_paper_id=NULL,paper_title=NULL,context=NULL,
             deleted_at=?,updated_at=? WHERE id=?""", (now, now, conversation_id))
 
 

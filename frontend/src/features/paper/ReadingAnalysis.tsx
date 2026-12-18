@@ -21,6 +21,7 @@ function OriginalText({ text }: { text: string }) {
 }
 
 type ReadingStatus =
+  | "not_analyzed"
   | "not_configured"
   | "disabled"
   | "material_unavailable"
@@ -126,6 +127,7 @@ type PublicReading = {
 
 function sourceUrl(value?: string | null) {
   if (!value) return null;
+  if (/^\/api\/v1\/library\/local\/local-[0-9a-f]{32}\/pdf(?:#page=[1-9]\d*)?$/.test(value)) return value;
   try {
     const url = new URL(value);
     return ["https:", "http:"].includes(url.protocol) &&
@@ -156,13 +158,14 @@ function readingState(value: PublicReading, language: "zh" | "en"): ReadingStatu
 }
 
 /** Public reading only: this component never creates or retries a model job. */
-export function ReadingAnalysis({ paperId }: { paperId: string }) {
+export function ReadingAnalysis({ paperId, readRevision = 0 }: { paperId: string; readRevision?: number }) {
   const { user } = useAuth();
   const { locale } = usePreferences();
   return (
     <ReadingContent
       key={`${user?.id ?? "guest"}:${user?.role ?? "guest"}:${paperId}:${locale}`}
       paperId={paperId}
+      readRevision={readRevision}
     />
   );
 }
@@ -281,7 +284,7 @@ function ReadingFieldBody({ field, blocks }: { field: ReadingField; blocks: Mate
   );
 }
 
-function ReadingContent({ paperId }: { paperId: string }) {
+function ReadingContent({ paperId, readRevision }: { paperId: string; readRevision: number }) {
   const { locale, tr } = usePreferences();
   const [response, setResponse] = useState<PublicReading | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -443,9 +446,10 @@ function ReadingContent({ paperId }: { paperId: string }) {
       clearTimeout(timeout);
       request?.abort();
     };
-  }, [paperId, locale]);
+  }, [paperId, locale, readRevision]);
 
   const labels: Record<ReadingStatus, [string, string]> = {
+    not_analyzed: ["这篇论文还没有保存的技术解读。", "This paper has no saved technical review yet."],
     not_configured: [
       "技术解读服务尚未配置。",
       "Technical review is not configured.",

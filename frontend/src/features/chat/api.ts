@@ -22,7 +22,11 @@ async function request<T>(path: string, options: RequestInit = {}, prefix = "/ap
 }
 
 export const getChatStatus = (signal?: AbortSignal) => request<ChatStatus>("/status", { signal });
-export const getConversations = (offset: number, signal?: AbortSignal) => request<ChatPageResult<ConversationSummary>>(`/conversations?offset=${offset}&limit=20`, { signal });
+export function getConversations(offset: number, signal?: AbortSignal, paperId?: string) {
+  const params = new URLSearchParams({ offset: String(offset), limit: "20" });
+  if (paperId) params.set("paper_id", paperId);
+  return request<ChatPageResult<ConversationSummary>>(`/conversations?${params}`, { signal });
+}
 export const getConversation = (id: string, signal?: AbortSignal) => request<Conversation>(`/conversations/${encodeURIComponent(id)}`, { signal });
 export const createConversation = (paperId: string | null, signal?: AbortSignal, language: "zh" | "en" = "zh") => request<Conversation>("/conversations", { method: "POST", body: JSON.stringify({ paper_id: paperId, language }), signal });
 export const sendTurn = (id: string, payload: SendPayload, signal?: AbortSignal) => request<SendResult>(`/conversations/${encodeURIComponent(id)}/turns`, { method: "POST", body: JSON.stringify(payload), signal });
