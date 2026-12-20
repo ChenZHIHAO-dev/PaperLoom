@@ -91,7 +91,7 @@ Registered CVPR/CoRL catalogs join the finite-snapshot path. OpenReview uses pub
 | Source state, cache and jobs | SQLite `source_*` tables | Outcomes, cache validators, job state and failures |
 | Preference API | SQLite `preferences` | Backend API exists; the current UI still stores interests on the device |
 | Language, theme and UI interests | Browser localStorage | Device-level interface preferences |
-| Conference dates | `deadlines/directory.json`, `catalog.json` and a persistent date cache | Classifications separate from annual events; track, zone, precision and provenance retained |
+| Conference dates | `deadlines/directory.json` owns CCF classification and `catalog.json` checked official snapshots. `official.py` and `icml.py` read fixed official sources; `service.py` persists and merges provider caches. Editorial tags remain separate from CCF fields. Community matching prioritizes field identity and only falls back when both sides are unique. Valid editions/tracks keep their year; meeting ranges are structured only when unambiguous. Server filtering, eligibility/follow priority and ordering precede pagination. `calendar.py` exports public single-venue or specified-ID calendars without accessing private papers or model settings. Following and view preferences stay in device browser storage.
 | Curated reading cards | `papers/reading_cards.json` | Reviewed fields and locators applied to matching reading records |
 | Personal model settings | SQLite `analysis_user_config` | Per-user revision, connection/options, automatic flag and server-only key |
 | Analysis ownership | SQLite `analysis_job_owners` | Owner/visibility of full-text jobs; personal results are excluded from anonymous projection |

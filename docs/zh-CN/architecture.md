@@ -89,7 +89,7 @@ flowchart TD
 | 来源状态、缓存、任务 | SQLite 的 `source_*` 表 | 最近结果、响应校验字段、任务进度与失败状态 |
 | 主题偏好 API | SQLite `preferences` | 后端接口已提供；当前页面兴趣仍保存在设备端 |
 | 语言、主题、页面兴趣 | 浏览器 localStorage | 设备级界面设置 |
-| 会期 | `deadlines/directory.json`、`catalog.json` 与数据卷日期缓存 | 分级与年度日期分开；事件保留 track、时区、精度和来源 |
+| 会期 | `deadlines/directory.json`保存CCF分级目录，`catalog.json`保存已核验官网快照；`official.py`与`icml.py`读取固定官网来源，`service.py`持久缓存并合并独立来源。研究标签独立于CCF领域；社区身份先按领域精确匹配，仅两侧唯一时允许跨领域兜底。有效届次和轮次保留年份，社区会期仅在可确定时结构化。服务端先按标签／ID／时间筛选、资格与关注置顶排序，再分页。`calendar.py`导出单会或指定ID集合的公开日历，不读取私人论文或模型设置。关注和视图偏好只存设备浏览器。
 | 人工阅读示例 | `papers/reading_cards.json` | 经过核对的字段与原文定位，按需覆盖对应阅读字段 |
 | 个人模型设置 | SQLite `analysis_user_config` | 按用户保存修订、连接／选项、自动开关及仅服务端密钥 |
 | 分析归属 | SQLite `analysis_job_owners` | 全文任务的所有者／可见性；个人结果不进入匿名投影 |

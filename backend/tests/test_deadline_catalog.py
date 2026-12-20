@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from importlib import import_module
+import re
+from zoneinfo import ZoneInfo
 
 deadlines_module = import_module("app.deadlines.routes")
 
@@ -17,9 +19,10 @@ def at_time(monkeypatch, value):
 def test_submission_tracks_and_abstract_cutoff_remain_distinct(monkeypatch):
     venues = at_time(monkeypatch, "2026-12-02T13:00:00+00:00")
     isca = venues["isca"]["events"]
-    regular = [event for event in isca if event["track"] == "regular" and event["type"] in {"abstract", "full"}]
-    industry = [event for event in isca if event["track"] == "industry" and event["type"] in {"abstract", "full"}]
+    regular = [event for event in isca if event["track"].rsplit(" · ", 1)[-1] == "regular" and event["type"] in {"abstract", "full"}]
+    industry = [event for event in isca if event["track"].rsplit(" · ", 1)[-1] == "industry" and event["type"] in {"abstract", "full"}]
     assert len(regular) == len(industry) == 2
+    assert all(event["edition_year"] == 2027 for event in regular + industry)
     assert all(event["status"] == "expired" for event in regular)
     assert all(event["status"] == "upcoming" for event in industry)
     osdi = {event["type"]: event for event in venues["osdi"]["events"]}
@@ -44,7 +47,14 @@ def test_exact_utc_conversion_and_unverified_dates(monkeypatch):
             if event["precision"] == "date":
                 assert event["time"] is None and event["utc"] is None
             else:
-                offset = -12 if "AoE" in event["timezone"] else -5
-                local = datetime.fromisoformat(f"{event['date']}T{event['time']}").replace(tzinfo=timezone(timedelta(hours=offset)))
+                zone_name = event["timezone"]
+                match = re.search(r"UTC([+-])(\d{1,2})(?::(\d{2}))?", zone_name)
+                if match:
+                    minutes = (int(match[2]) * 60 + int(match[3] or 0)) * (-1 if match[1] == "-" else 1)
+                    zone = timezone(timedelta(minutes=minutes))
+                else:
+                    zone = timezone.utc if zone_name == "UTC" else ZoneInfo(zone_name)
+                local = datetime.fromisoformat(f"{event['date']}T{event['time']}").replace(tzinfo=zone)
                 assert local.astimezone(timezone.utc) == datetime.fromisoformat(event["utc"].replace("Z", "+00:00"))
-    assert all(not venues[key]["confirmed"] and venues[key]["events"] == [] for key in ("mlsys", "sosp"))
+    assert venues["mlsys"]["confirmed"] and venues["mlsys"]["source_kind"] == "official"
+    assert not venues["sosp"]["confirmed"] and venues["sosp"]["events"] == []

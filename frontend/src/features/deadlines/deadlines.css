@@ -60,6 +60,93 @@
   font-size: 0.875rem;
   flex-shrink: 0;
 }
+.conference-planning-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.conference-planning-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.conference-planning-controls select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.conference-planning-controls select:disabled {
+  color: var(--muted);
+  background: var(--surface-alt);
+}
+.conference-planning-controls select:focus-visible,
+.conference-calendar-action a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.conference-calendar-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 22px;
+}
+.conference-calendar-action .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.conference-calendar-action p {
+  flex: 1 1 240px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+.conference-source-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.deadline-local-time {
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .conference-planning-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .conference-planning-controls label {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .conference-planning-controls > span {
+    grid-column: 1 / -1;
+  }
+  .conference-directory-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .conference-directory-tabs button {
+    white-space: nowrap;
+  }
+}
 .venue-status-tabs {
   display: flex;
   gap: 8px;
@@ -600,10 +687,11 @@
 @media (max-width: 640px) {
   .conference-filter-bar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
   .conference-filter-bar > label {
+    min-width: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 5px;
@@ -617,6 +705,19 @@
   .conference-search {
     grid-column: 1/-1;
     max-width: none;
+  }
+  .conference-directory-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .conference-directory-tabs button {
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: 7px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    white-space: normal;
   }
   .conference-detail-tabs {
     padding: 0 20px;
