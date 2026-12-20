@@ -12,10 +12,16 @@ import {
   localEventTime,
   displayEdition,
   canExportCalendar,
+  advisoryTypes,
+  timelineScope,
+  timelineStageEvent,
+  originalEventTime,
+  dateOnlyNote,
 } from "./conferenceUtils";
 import { CalendarDownload } from "./CalendarDownload";
 import { conferenceCalendarUrl } from "./api";
 import { usePlanningTimezone } from "./PlanningTimezone";
+import "./reading.css";
 
 export function FollowButton({
   item,
@@ -83,31 +89,24 @@ export function MiniTimeline({ item, now }: { item: Conference; now: number }) {
         {tr("按期刊投稿通知安排", "See journal submission notices")}
       </span>
     );
-  const edition = nextEvent(item, now)?.edition_year || item.year;
-  const next = nextEvent(item, now);
-  const events = (item.events || []).filter(
-    (e) => !e.edition_year || e.edition_year === edition,
-  );
+  const { year: edition, next, events } = timelineScope(item, now);
   const summary = item.edition_summaries?.find((e) => e.year === edition);
   const start =
     summary?.start_date ||
     (edition === item.year ? item.start_date : undefined);
+  const crossYear =
+    new Set([
+      ...events.map((e) => e.date.slice(0, 4)),
+      ...(start ? [start.slice(0, 4)] : []),
+    ]).size > 1;
   return (
     <ol
       className="venue-mini-timeline"
       aria-label={tr("论文与会期阶段", "Paper and conference milestones")}
     >
       {stages.map(([id, types, zh, en]) => {
-        const candidates = events
-          .filter((e) => (types as readonly string[]).includes(e.type))
-          .sort((a, b) => a.date.localeCompare(b.date));
         const event: DeadlineEvent | undefined =
-          (next && candidates.includes(next) ? next : undefined) ||
-          (id === "rebuttal"
-            ? candidates.find((e) => e.type === "rebuttal")
-            : undefined) ||
-          candidates.find((e) => passed(e, now) === false) ||
-          candidates.at(-1) ||
+          timelineStageEvent(events, types, now, next) ||
           (id === "conference" && start
             ? {
                 type: id,
@@ -137,7 +136,10 @@ export function MiniTimeline({ item, now }: { item: Conference; now: number }) {
             <span>{locale === "zh" ? zh : en}</span>
             <small>
               {event
-                ? event.date.slice(5).replace("-", "/")
+                ? (crossYear
+                    ? event.date.slice(2)
+                    : event.date.slice(5)
+                  ).replaceAll("-", "/")
                 : tr("未公布", "TBA")}
             </small>
             {isNext && (
@@ -170,6 +172,9 @@ function DateBlock({ item, now }: { item: Conference; now: number }) {
     .sort((a, b) => a.date.localeCompare(b.date))
     .at(-1);
   const event = next || last;
+  const advice = (item.events || [])
+    .filter((e) => advisoryTypes.has(e.type) && passed(e, now) === false)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
   const remaining =
     next?.precision === "minute" && next.utc
       ? Math.max(0, Math.ceil((Date.parse(next.utc) - now) / 86400000))
@@ -189,25 +194,48 @@ function DateBlock({ item, now }: { item: Conference; now: number }) {
       </span>
       <strong>
         {event
-          ? formatDate(event.date, locale)
+          ? originalEventTime(event, locale)
           : item.kind === "journal"
             ? tr("查看期刊通知", "See journal notices")
             : tr("待公布／待核验", "Pending / not checked")}
       </strong>
+      {event && localEventTime(event, locale, timezone) && (
+        <small className="deadline-local-time">
+          {localEventTime(event, locale, timezone)}
+        </small>
+      )}
       {event && (
-        <small>
-          {locale === "zh" ? event.label_zh : event.label_en}
-          {event.time && event.precision === "minute"
-            ? ` · ${event.time} ${event.timezone || ""}`
-            : event.timezone
-              ? ` · ${event.timezone}`
-              : ""}
+        <small>{locale === "zh" ? event.label_zh : event.label_en}</small>
+      )}
+      {event && event.precision !== "minute" && (
+        <small
+          className="date-only-note"
+          title={tr(
+            "剩余天数按来源时区的日历日期计算，不表示精确剩余时长。",
+            "Remaining days use calendar dates in the source timezone, not an exact duration.",
+          )}
+        >
+          {dateOnlyNote(event, locale)}
+        </small>
+      )}
+      {advice && (
+        <small className="deadline-advice">
+          {tr(
+            `建议 ${advice.date} 前注册 OpenReview 账户`,
+            `Suggested OpenReview account creation by ${advice.date}`,
+          )}
         </small>
       )}
       {typeof remaining === "number" &&
         Number.isFinite(remaining) &&
         remaining >= 0 && (
-          <small className="deadline-remaining">
+          <small
+            className="deadline-remaining"
+            title={tr(
+              "日期型按来源时区的日历天数计算；精确节点按剩余时长折算天数。",
+              "Date-only nodes count source-zone calendar days; precise instants use remaining duration.",
+            )}
+          >
             {remaining === 0
               ? tr("来源当地今天", "Today in the source timezone")
               : tr(
@@ -216,12 +244,6 @@ function DateBlock({ item, now }: { item: Conference; now: number }) {
                 )}
           </small>
         )}
-      {event && localEventTime(event, locale, timezone) && (
-        <small>
-          {tr("显示时区：", "Selected zone: ")}
-          {localEventTime(event, locale, timezone)}
-        </small>
-      )}
       <EligibilityBadge item={item} />
     </div>
   );
@@ -273,39 +295,36 @@ export function VenueResults({
                       : tr("届次待公布", "Edition TBA"))}
                 </span>
               </div>
-              <h2>{name(item)}</h2>
+              <div className="venue-card-title">
+                <h2>{name(item)}</h2>
+                <span className="conference-source-label">
+                  {item.source_kind === "official"
+                    ? tr("官网", "Official")
+                    : item.source_kind === "community"
+                      ? tr("社区", "Community")
+                      : sourceLabel(item, locale)}
+                </span>
+              </div>
               <p className="venue-full-name">{item.full_name}</p>
               <p className="conference-field">{fieldName(item, locale)}</p>
-              <span className="conference-source-label">
-                {sourceLabel(item, locale)}
-              </span>
-              {item.location && (
-                <p className="conference-location">
+              {(item.location || item.start_date) && (
+                <p className="venue-meeting-line">
                   <MapPin size={14} aria-hidden="true" />
-                  {item.location}
-                </p>
-              )}
-              {item.start_date && (
-                <p className="conference-meeting-date">
-                  {tr("会期：", "Meeting: ")}
-                  <span className="venue-date-point">
-                    {formatDate(item.start_date, locale)}
+                  <span>
+                    {[
+                      item.location,
+                      item.start_date
+                        ? `${item.start_date}${item.end_date && item.end_date !== item.start_date ? ` – ${item.end_date}` : ""}`
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
-                  {item.end_date && item.end_date !== item.start_date ? (
-                    <>
-                      {" "}
-                      –{" "}
-                      <span className="venue-date-point">
-                        {formatDate(item.end_date, locale)}
-                      </span>
-                    </>
-                  ) : null}
                 </p>
               )}
               <DateBlock item={item} now={now} />
               <MiniTimeline item={item} now={now} />
               <span className="conference-card-link">
-                {tr("重要节点与论文", "Dates and papers")}
                 <ArrowUpRight size={15} aria-hidden="true" />
               </span>
             </button>

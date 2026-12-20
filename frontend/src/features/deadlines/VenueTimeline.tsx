@@ -1,6 +1,12 @@
 import type { Conference } from "../../shared/types";
 import { usePreferences } from "../settings/preferences";
-import { displayEdition, formatDate, name, trackName } from "./conferenceUtils";
+import {
+  displayEdition,
+  formatDate,
+  name,
+  trackName,
+  sourceZone,
+} from "./conferenceUtils";
 import { dayValue, stages, timelineMarks } from "./timelineData";
 import "./timeline.css";
 
@@ -151,7 +157,10 @@ export function VenueTimeline({
                       name(item),
                       mark.year,
                       event?.track
-                        ? trackName(event.track.replace(/^\d{4} · /, ""), locale)
+                        ? trackName(
+                            event.track.replace(/^\d{4} · /, ""),
+                            locale,
+                          )
                         : tr("会期", "Meeting"),
                       event
                         ? locale === "zh"
@@ -161,7 +170,7 @@ export function VenueTimeline({
                       formatDate(mark.date, locale),
                       mark.end ? `– ${formatDate(mark.end, locale)}` : "",
                       event?.time || "",
-                      event?.timezone || "",
+                      event?.timezone ? sourceZone(event.timezone, locale) : "",
                       event?.precision === "date"
                         ? tr("仅公布日期", "Date only")
                         : "",

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-20",
-  "current_milestone": "ddl-planning-ui-2026-12-20",
+  "current_milestone": "deadlines-ui-polish-2026-12-20",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -366,8 +366,8 @@
         "en": "Time zones and expiry"
       },
       "scope": {
-        "zh-CN": "原时区／UTC／AoE、日期精度、本地／北京／AoE／UTC／PT显示选择、过期状态、每日校准、失败保留及冲突提示已实现；完整改期历史仍待开发。",
-        "en": "Source zones/UTC/AoE, date precision, local/Beijing/AoE/UTC/PT display choices, expiry, daily checks, last-good snapshots and conflicts are implemented; complete change history remains pending."
+        "zh-CN": "原时区与AoE统一显示、精确节点相邻换算、本地／北京／AoE／UTC／PT选择、同轮次阶段、过期状态及每日校准已实现；同步弹窗区分四源状态与脱敏错误。完整改期历史待开发。",
+        "en": "Source/AoE display, adjacent exact-time conversion, local/Beijing/AoE/UTC/PT choices, same-round stages, expiry and daily checks are implemented. A sync dialog separates four provider states and sanitized errors. Full change history remains pending."
       }
     },
     {
@@ -1139,7 +1139,7 @@
       "id": "ddl-planning-ui-2026-12-20",
       "date": "2026-12-20",
       "status": "done",
-      "source_ref": "feat/ddl-planning-ui",
+      "source_ref": "c9ececd8d208ddb4d1423de5015f0ac9dac4eed0303b052a8cf070df291e9c5e",
       "contributors": [],
       "title": {
         "zh-CN": "会议时间轴、分享链接与投稿筛选",
@@ -1157,6 +1157,31 @@
           "Module-owned ddl_* URLs retain view, filters, page, mode, timezone and details through refresh and Back/Forward; public venue reads are independent of list filters. New-submission/official-only filters precede pagination and coverage counts the full selected scope.",
           "Local, Beijing, AoE, UTC and DST-aware PT selections convert only minute-precision UTC events. Date-only nodes retain source dates. Near deadlines use text/borders while CCF classifications and device-follow boundaries stay intact.",
           "The final 78 DDL backend checks, seven frontend helper tests and production build passed. Browser checks covered sharing/history, combined filters, UTC/PT, 375px and 844px landscape, representative language/theme states. Independent review checked 51 timeline targets, keyboard open/close and mobile 12-card fallback. No paid model calls or production deployment."
+        ]
+      }
+    },
+    {
+      "id": "deadlines-ui-polish-2026-12-20",
+      "date": "2026-12-20",
+      "status": "done",
+      "source_ref": "feat/deadlines-ui-polish",
+      "contributors": [],
+      "title": {
+        "zh-CN": "会期列表去噪、同步诊断与时区精修",
+        "en": "Compact conference lists, sync diagnostics and timezone polish"
+      },
+      "changes": {
+        "zh-CN": [
+          "从已部署的最新main新开分支；不改目录、CCF2026分类或官网日期快照。桌面控制区收敛三行，宽屏自适应卡片，窄屏折叠高级筛选。维护信息集中在页头胶囊及弹窗。",
+          "四来源分别保存状态、尝试／成功时间与timeout／http_error／parse_error／redirect_blocked分类，公开响应白名单脱敏；普通用户重读列表，管理员可发起真实同步，处理202／409／429。",
+          "主DDL只选择摘要／全文／投稿节点，建账号建议降为小字；小时间轴锁定同届同轮次，跨年显示短年份。AoE统一为UTC-12，精确换算紧贴原时间；仅日期节点保留未知钟点。详情只留一个导出入口，来源按轮次归并。",
+          "96项DDL后端测试、12项前端纯函数测试和生产构建通过。真实浏览器实测1920×1080、1440×900及390px、中英文和深浅主题；首排卡片完整、详情单导出与相邻换算通过。独立DOM／AX复核及四类合成异常弹窗检查通过；本地管理员实际POST同步后四源成功。生产仅只读核对，未部署、无付费模型调用。"
+        ],
+        "en": [
+          "Started from the latest deployed main without changing the directory, CCF 2026 classifications or official date snapshots. Desktop controls occupy three rows, cards adapt to width and narrow screens fold advanced filters. Maintenance information lives in a header chip/dialog.",
+          "Four sources retain separate status, attempt/success times and timeout/http_error/parse_error/redirect_blocked categories. Public responses are whitelisted. Readers reload the list; administrators can request real source synchronization with 202/409/429 handling.",
+          "Primary DDL selection uses abstract/full/submission nodes; account advice is secondary. Mini stages use one edition/round and short years across year boundaries. AoE uses UTC-12, exact converted times sit next to originals and date-only clocks remain unknown. Details have one calendar action and grouped provenance.",
+          "All 96 DDL backend checks, 12 frontend helper tests and the production build passed. Real browser checks at 1920×1080, 1440×900 and 390px covered both languages/themes, complete first rows, one calendar action and adjacent converted times. Independent DOM/AX review and four-category fixture checks passed. A real local administrator POST completed all four source checks. Production was read-only, with no deployment or paid model calls."
         ]
       }
     }

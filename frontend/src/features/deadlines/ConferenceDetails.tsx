@@ -3,7 +3,7 @@ import { CalendarDays, Clock3, ExternalLink, MapPin } from "lucide-react";
 import type { Conference, Paper } from "../../shared/types";
 import { usePreferences } from "../settings/preferences";
 import { Empty, Failure, Loading } from "../../shared/State";
-import { conferenceCalendarUrl, loadConferencePapers } from "./api";
+import { loadConferencePapers } from "./api";
 import {
   name,
   fieldName,
@@ -15,10 +15,12 @@ import {
   isDeadline,
   trackName,
   displayEdition,
-  canExportCalendar,
+  originalEventTime,
+  dateOnlyNote,
+  advisoryTypes,
+  submissionTypes,
 } from "./conferenceUtils";
 import { EligibilityBadge } from "./VenueResults";
-import { CalendarDownload } from "./CalendarDownload";
 import { VenuePagination } from "./VenuePagination";
 import { usePlanningTimezone } from "./PlanningTimezone";
 const PAGE_SIZE = 12;
@@ -183,25 +185,6 @@ export function ConferenceDetails({
           <RelatedPapers key={item.id} item={item} onOpenPaper={onOpenPaper} />
         ) : (
           <>
-            {item.kind !== "journal" && (
-              <div className="conference-calendar-action">
-                <CalendarDownload
-                  url={conferenceCalendarUrl(item.id, locale)}
-                  label={
-                    canExportCalendar(item)
-                      ? tr("导出日历", "Export calendar")
-                      : tr("暂无可导出节点", "No dates to export")
-                  }
-                  disabled={!canExportCalendar(item)}
-                />
-                <p>
-                  {tr(
-                    "仅公布日期的节点显示为全天标记，不代表具体截稿钟点。",
-                    "Date-only milestones appear as all-day markers, not exact submission times.",
-                  )}
-                </p>
-              </div>
-            )}
             <dl className="conference-facts">
               {item.location && (
                 <div>
@@ -277,8 +260,8 @@ export function ConferenceDetails({
               <h3>{tr("重要时间节点", "Important dates")}</h3>
               <p className="conference-timezone-hint">
                 {tr(
-                  "保留来源时区与日期精度；未公布具体时刻时只显示日期。",
-                  "Original timezones and precision are retained. Dates without a published clock stay date-only.",
+                  "日期型节点按来源时区的日历天数计数；日历导出为全天标记。",
+                  "Date-only countdowns use source-zone calendar days; calendar exports use all-day markers.",
                 )}
               </p>
               {events.length ? (
@@ -291,6 +274,24 @@ export function ConferenceDetails({
                   const [year, rawTrack] = group.split("::");
                   const track = rawTrack.replace(/^\d{4}[·:/ -]+/, "");
                   const allPast = grouped.every((e) => passed(e, now) === true);
+                  const sources = new Map<
+                    string,
+                    { kind: string; checked: string; urls: Set<string> }
+                  >();
+                  for (const event of grouped) {
+                    const checked = (
+                      event.verified_at ||
+                      event.source_checked_at ||
+                      ""
+                    ).slice(0, 10);
+                    const kind = event.source_kind || "unknown";
+                    const key = `${kind}|${checked}`;
+                    if (!sources.has(key))
+                      sources.set(key, { kind, checked, urls: new Set() });
+                    if (event.source_url)
+                      sources.get(key)!.urls.add(event.source_url);
+                  }
+
                   return (
                     <details
                       className="deadline-track"
@@ -312,29 +313,58 @@ export function ConferenceDetails({
                           </>
                         )}
                       </summary>
+                      <div className="track-provenance">
+                        {[...sources.values()].map((source, index) => (
+                          <span key={index}>
+                            {source.kind === "community"
+                              ? tr("社区日历", "Community calendar")
+                              : source.kind === "official"
+                                ? tr("官网", "Official")
+                                : tr("来源待核验", "Source unconfirmed")}
+                            {source.checked
+                              ? ` · ${tr("检查", "Checked")} ${source.checked}`
+                              : ""}
+                            {[...source.urls].map((url, sourceIndex) => (
+                              <a
+                                key={url}
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`${tr("来源", "Source")} ${sourceIndex + 1}`}
+                              >
+                                {/CallForPapers/i.test(url)
+                                  ? tr("征稿页", "CFP")
+                                  : /Dates|dates/.test(url)
+                                    ? tr("日期页", "Dates")
+                                    : tr("来源链接", "Source link")}
+                                <ExternalLink size={12} aria-hidden="true" />
+                              </a>
+                            ))}
+                          </span>
+                        ))}
+                      </div>
                       <ol className="deadline-timeline">
                         {grouped.map((event, index) => {
                           const past = passed(event, now),
                             deadline = isDeadline(event),
-                            state =
-                              event.type === "account_creation"
-                                ? past === true
-                                  ? tr("建议日期已过", "Suggested date passed")
-                                  : tr("建议完成", "Recommended by")
-                                : deadline
-                                  ? past === undefined
-                                    ? tr("时间待核验", "Timing unconfirmed")
-                                    : past === true
-                                      ? tr("已截止", "Closed")
-                                      : event === next
-                                        ? tr("下一节点", "Next action")
-                                        : tr("待截止", "Upcoming")
+                            state = advisoryTypes.has(event.type)
+                              ? past === true
+                                ? tr("建议日期已过", "Suggested date passed")
+                                : tr("建议完成", "Recommended by")
+                              : deadline
+                                ? past === undefined
+                                  ? tr("时间待核验", "Timing unconfirmed")
                                   : past === true
-                                    ? tr("日期已过", "Date passed")
-                                    : tr("已公布日期", "Date announced");
+                                    ? tr("已截止", "Closed")
+                                    : event === next
+                                      ? tr("下一节点", "Next action")
+                                      : tr("待截止", "Upcoming")
+                                : past === true
+                                  ? tr("日期已过", "Date passed")
+                                  : tr("已公布日期", "Date announced");
                           return (
                             <li
-                              className={`deadline-event ${past === true ? "past" : ""} ${event === next ? "next" : ""}`}
+                              className={`deadline-event ${past === true ? "past" : ""} ${event === next ? "next" : ""} ${submissionTypes.has(event.type) ? "submission-event" : "secondary-event"}`}
                               key={`${event.type}-${event.date}-${index}`}
                             >
                               <div className="deadline-event-label">
@@ -351,42 +381,17 @@ export function ConferenceDetails({
                                   {state}
                                 </span>
                               </div>
-                              {event.source_url ? (
-                                <a
-                                  href={event.source_url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  {formatDate(event.date, locale)}
-                                  {event.precision === "minute" && event.time
-                                    ? ` ${event.time}`
-                                    : ""}
-                                  <ExternalLink size={14} aria-hidden="true" />
-                                </a>
-                              ) : (
-                                <strong className="deadline-date">
-                                  {formatDate(event.date, locale)}
-                                </strong>
-                              )}
-                              <small>
-                                {event.timezone ||
-                                  tr("时区未公布", "Timezone not specified")}
-                                {event.precision === "date"
-                                  ? tr(" · 仅公布日期", " · Date only")
-                                  : ""}
-                              </small>
-                              <small>
-                                {event.source_kind === "community"
-                                  ? tr("社区日历记录", "Community calendar")
-                                  : tr("官方来源", "Official source")}
-                                {event.verified_at
-                                  ? ` · ${tr("检查", "Checked")} ${formatDate(event.verified_at, locale)}`
-                                  : ""}
-                              </small>
+                              <strong className="deadline-date">
+                                {originalEventTime(event, locale)}
+                              </strong>
                               {localEventTime(event, locale, timezone) && (
                                 <small className="deadline-local-time">
-                                  {tr("显示时区：", "Selected zone: ")}
                                   {localEventTime(event, locale, timezone)}
+                                </small>
+                              )}
+                              {event.precision !== "minute" && (
+                                <small className="date-only-note">
+                                  {dateOnlyNote(event, locale)}
                                 </small>
                               )}
                               {event.requires_existing_abstract && (
