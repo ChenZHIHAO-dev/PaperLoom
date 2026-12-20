@@ -1,4 +1,5 @@
 import type { Conference, DeadlineEvent } from "../../shared/types";
+import type { TimezoneChoice } from "./planningLocation";
 
 const deadlineTypes = new Set([
   "abstract",
@@ -52,17 +53,25 @@ export function formatMoment(raw: string | undefined | null, locale: string) {
         minute: "2-digit",
       });
 }
-export function localEventTime(event: DeadlineEvent, locale: string) {
+export function localEventTime(
+  event: DeadlineEvent,
+  locale: string,
+  choice: TimezoneChoice = "local",
+) {
   if (event.precision !== "minute" || !event.utc) return "";
   const value = new Date(event.utc);
   if (!Number.isFinite(value.valueOf())) return "";
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone =
+    choice === "local"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : choice;
   return `${value.toLocaleString(locale === "zh" ? "zh-CN" : "en-GB", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: zone,
   })} (${zone})`;
 }
 

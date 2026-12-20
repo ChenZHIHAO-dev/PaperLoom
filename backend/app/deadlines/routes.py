@@ -22,6 +22,7 @@ def deadlines(request: Request = None, rank: str = "A,B", field: str = "ai",
               tags: Annotated[str, Query(max_length=300)] = '',
               ids: Annotated[str | None, Query(max_length=20000)] = None,
               priority_ids: Annotated[str, Query(max_length=20000)] = '',
+              new_submission_only: bool = False, official_only: bool = False,
               days: Annotated[int, Query(ge=0, le=365)] = 0,
               query: Annotated[str, Query(max_length=200)] = "",
               offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 12):
@@ -32,7 +33,8 @@ def deadlines(request: Request = None, rank: str = "A,B", field: str = "ai",
         return {"items": service.records(now=now)}
     return service.query_records(request.app.state.settings.database_path, now=now, rank=rank, field=field,
                                  kind=kind, status=status, query=query, offset=offset, limit=limit, profile=profile, sort=sort, days=days,
-                                 tags=tags, ids=ids, priority_ids=priority_ids)
+                                 tags=tags, ids=ids, priority_ids=priority_ids,
+                                 new_submission_only=new_submission_only, official_only=official_only)
 
 
 @router.post("/refresh", status_code=202)
@@ -107,3 +109,13 @@ def venue_papers(venue_id: str, request: Request,
     rows.sort(key=lambda paper: (paper.get("publication", {}).get("year") or paper.get("year") or 0, paper["id"]), reverse=True)
     return {"items": rows[offset:offset+limit], "total": len(rows), "offset": offset, "limit": limit,
             "has_more": offset+limit < len(rows), "scope": "local_verified_publications"}
+
+
+@router.get("/{venue_id}")
+def venue_detail(venue_id: str, request: Request):
+    """分享链接独立读取公开会议；不受列表筛选、分页和个人关注影响。"""
+    venue = next((item for item in service.records(request.app.state.settings.database_path)
+                  if item['id'] == venue_id), None)
+    if venue is None:
+        raise HTTPException(404, detail={"code": "venue_not_found", "message": "Venue not found."})
+    return venue

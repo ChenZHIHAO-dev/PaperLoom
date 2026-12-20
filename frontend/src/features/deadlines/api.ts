@@ -7,6 +7,8 @@ export interface ConferenceFilters {
   tags?: string;
   ids?: string;
   priority_ids?: string;
+  new_submission_only?: boolean;
+  official_only?: boolean;
   days: 0 | 30 | 90 | 180;
   rank: string;
   field: string;
@@ -23,12 +25,19 @@ export const loadConferences = (
   api<ConferenceList>(
     `/deadlines?${new URLSearchParams({
       ...Object.fromEntries(
-        Object.entries(filters).filter(([, value]) => value !== undefined),
+        Object.entries(filters)
+          .filter(([, value]) => value !== undefined)
+          .map(([key, value]) => [key, String(value)]),
       ),
       days: String(filters.days),
       offset: String(offset),
       limit: String(limit),
     })}`,
+  );
+
+export const loadVenue = (id: string) =>
+  api<import("../../shared/types").Conference>(
+    `/deadlines/${encodeURIComponent(id)}`,
   );
 
 export const conferenceCalendarUrl = (id: string, locale: string) =>

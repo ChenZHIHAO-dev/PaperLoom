@@ -221,3 +221,13 @@ AI replies now render headings, emphasis, lists, quotations, tables, code and `$
 Chinese top-level answer paragraphs indent by two characters; headings, lists, quotes, tables and English do not. Short inline equations retain native KaTeX layout without a scrollbar or extra focus stop. Only equations wider than their container by over two pixels acquire local scrolling; font readiness and container changes remeasure overflow. Text/copy/persistence remain unchanged.
 
 The inline paper-chat citation locator and its evidence dialog/API have been withdrawn. Existing answers, complete frozen materials, images and charges are retained; historical locator links are no longer interactive. Technical reading keeps its existing Related source passages and renders recognized LaTeX formulas in quotations/full material blocks without changing saved text. Chat keeps a compact paper title, omits material/source/legacy-image and upload-format guidance, uses embedded plus/arrow controls without count/help text and gives more space to answers. Title, model, remaining allowance and actions share a compact toolbar above the conversation. The button at the top of the left sidebar hides/restores desktop navigation; a narrow rail retains the restore button when collapsed. Only a device boolean is remembered; mobile bottom navigation is unchanged.
+
+### Planning and sharing
+
+Desktop Timeline compares venues on the current page across twelve calendar months starting this month. Its axis uses reported calendar dates, not normalized instants. Shapes identify abstract, paper, rebuttal, decision and meeting stages; nearby marks use separate lanes. Venue names and marks open details. Mobile falls back to cards.
+
+New submissions only retains venues with a remaining first-submission action; Official dates only selects current official-source date records. Both apply before pagination. The Architecture & AI Infra coverage counts the complete view scope, independently of further filters or page changes.
+
+Display zones include browser local, Beijing, AoE, UTC and DST-aware PT. Only exact UTC milestones are converted. Date-only nodes and their remaining-day calculations keep source-zone semantics.
+
+Copy this view link shares filters and display choices. Details use a stable venue ID; refresh and browser Back/Forward restore the view. Example: `/?view=deadlines&ddl_view=systems&ddl_tags=arch,ai_infra&ddl_mode=timeline&ddl_tz=UTC&venue=isca`. The application owns `view=deadlines`; the module owns `ddl_*`. Following still uses the recipient device, without serializing private followed IDs in links.

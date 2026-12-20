@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { DisplayMode } from "./planningLocation";
 
 const FOLLOW_KEY = "paperloom:followed-venues";
 const VIEW_KEY = "paperloom:venue-display";
@@ -37,13 +38,15 @@ function write(key: string, value: unknown) {
     /* Session state still works when storage is disabled. */
   }
 }
-export function useVenuePreferences() {
+export function useVenuePreferences(initialMode?: DisplayMode) {
   const [followed, setFollowed] = useState<string[]>(readIds);
-  const [displayMode, setMode] = useState<"cards" | "table">(() => {
+  const [displayMode, setMode] = useState<DisplayMode>(() => {
+    if (initialMode) return initialMode;
     try {
-      return JSON.parse(localStorage.getItem(VIEW_KEY) || '"cards"') === "table"
-        ? "table"
-        : "cards";
+      const stored: unknown = JSON.parse(
+        localStorage.getItem(VIEW_KEY) || '"cards"',
+      );
+      return stored === "table" || stored === "timeline" ? stored : "cards";
     } catch {
       return "cards";
     }
@@ -57,7 +60,7 @@ export function useVenuePreferences() {
       return next;
     });
   }
-  function setDisplayMode(mode: "cards" | "table") {
+  function setDisplayMode(mode: DisplayMode) {
     setMode(mode);
     write(VIEW_KEY, mode);
   }

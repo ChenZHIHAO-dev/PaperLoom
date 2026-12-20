@@ -354,3 +354,5 @@ docker compose -f compose.dev.yaml up -d --no-deps --force-recreate backend
 ## 内嵌输入区与文档
 
 验证Enter只发送一次、Shift+Enter保留换行、输入法组合／keyCode229及重复／修饰按键不提交；未知发送须明确点击重试箭头，图片／文档ID保持原值。检查内嵌44px“＋”和箭头、有界自动增高、无计数／说明、回答空间及手机可达性。文档检查使用合成PDF/TXT/Markdown/DOCX、离线提供商及临时数据库，覆盖完整提取／历史、MIME不符、异常／加密／空／超限、ZIP/XML／页数／流限制、解析日志私密性、owner隔离、有序幂等／额度竞态、预览／删除和费用保留。关闭共享预览不得提交其外层表单。部署检查仅上传／预览／移除一次性合成草稿，不发送/turns；不能为布局验证重生已有解读或调用真实模型。
+
+会期纯函数回归使用`docker compose -f compose.dev.yaml exec frontend npm run test:deadlines`；也可在`frontend/`运行`npm run test:deadlines`。`npm run build`的prebuild会自动运行同一组测试，生产镜像和Actions构建沿用该检查。覆盖URL解析与往返、非法参数、精确时区及PT夏令时、多届资格、日期轴与会期区间；真实浏览器负责详情历史导航和响应式交互。

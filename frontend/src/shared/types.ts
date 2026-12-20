@@ -261,6 +261,7 @@ interface DeadlineSync {
 }
 
 export interface ConferenceList {
+  coverage?: { official: number; community: number; unknown: number; total: number };
   items: Conference[];
   total: number;
   offset: number;
