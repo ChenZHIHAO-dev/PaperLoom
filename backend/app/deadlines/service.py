@@ -390,18 +390,29 @@ def sync_status(database_path, now=None):
 
 
 def query_records(database_path=None, *, now=None, rank="A,B", field="ai", kind="conference", status="upcoming", query="", offset=0, limit=12,
-                  profile="all", sort="rank", days=0, tags='', ids=None, priority_ids=''):
+                  profile="all", sort="rank", days=0, tags='', ids=None, priority_ids='',
+                  new_submission_only=False, official_only=False):
     items = records(database_path, now)
     fields = sorted({(r.get("ccf_field_id"), r.get("ccf_field_zh"), r.get("ccf_field_en")) for r in items if r.get("ccf_field_id")})
     selected = {value.strip().upper() for value in rank.split(",") if value.strip() and value.strip().lower() != "all"}
     selected_tags = {v.strip() for v in tags.split(',') if v.strip()}
     selected_ids = None if ids is None else {v.strip() for v in ids.split(',') if v.strip()}
     priority = {v.strip() for v in priority_ids.split(',') if v.strip()}
-    filtered = [r for r in items if (not selected or str(r.get("ccf_rank") or "UNRANKED").upper() in selected)
-                and (profile == "all" or r["id"] in AI_SYSTEMS)
+    # 覆盖度描述所选目录视角，不随当前页或快捷筛选而变化；空关注集合仍为空。
+    scoped = [r for r in items if (profile == "all" or r["id"] in AI_SYSTEMS)
+              and (kind == "all" or r.get("kind", "conference") == kind)
+              and (selected_ids is None or r['id'] in selected_ids)]
+    coverage = {key: 0 for key in ('official', 'community', 'unknown')}
+    for row in scoped:
+        source = row.get('source_kind')
+        coverage[source if source in {'official', 'community'} else 'unknown'] += 1
+    coverage['total'] = len(scoped)
+    filtered = [r for r in scoped if (not selected or str(r.get("ccf_rank") or "UNRANKED").upper() in selected)
                 and (not selected_tags or selected_tags.intersection(r.get('research_tags',[])))
-                and (selected_ids is None or r['id'] in selected_ids)
-                and (field in {"", "all"} or r.get("ccf_field_id") == field.lower()) and (kind == "all" or r.get("kind", "conference") == kind)
+                and (field in {"", "all"} or r.get("ccf_field_id") == field.lower())
+                and (not new_submission_only or (r.get('kind', 'conference') == 'conference'
+                     and r.get('submission_eligibility') == 'new_submission'))
+                and (not official_only or r.get('source_kind') == 'official')
                 and (status == "all" or r.get("status") == status)
                 and (not days or (r.get("next_deadline") and isinstance(r["next_deadline"].get("days_remaining"), int)
                                   and 0 <= r["next_deadline"]["days_remaining"] <= days))
@@ -420,7 +431,7 @@ def query_records(database_path=None, *, now=None, rank="A,B", field="ai", kind=
     total = len(filtered)
     return {"items": filtered[offset:offset+limit], "total": total, "offset": offset, "limit": limit, "has_more": offset+limit < total,
             "fields": [{"id": f[0], "label_zh": f[1], "label_en": f[2]} for f in fields], "sync": sync_status(database_path, now),
-            "demo": False, "classification_version": "CCF 2026", "status": "cached_sources"}
+            "coverage": coverage, "demo": False, "classification_version": "CCF 2026", "status": "cached_sources"}
 
 
 def official_fetchers():

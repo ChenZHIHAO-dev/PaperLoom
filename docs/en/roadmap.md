@@ -99,3 +99,9 @@ A saved real-API narrative-v1 success used full text and contains all four bilin
 ## Chat reply presentation
 
 Chat reply formatting now includes Markdown/GFM and KaTeX with safe local rendering, original-source copy and responsive block scrolling; this is presentation work and does not establish live model answer quality.
+
+## Conference follow-up iterations
+
+- PR-A: timeline, URL sharing, quick filters, coverage and display zones are implemented; checks are recorded in progress.
+- PR-B: add ASPLOS/ISCA/MICRO/HPCA/OSDI/SOSP/EuroSys official adapters in small batches and verify the ICLR location, then expand to AI/HPC/EDA/networking. Keep bounded change records by venue/edition/track/node, separating new data, changes and unavailable sources without projecting prior-year dates. Evaluate a second community source against actual gaps.
+- PR-C: owner-isolated following with an explicit local-merge choice and revocable read-only calendar subscriptions. Start reminders with upcoming new-submission nodes and followed date changes. External calendar clients control polling; immediate refresh is not promised. Email/push remain separate.

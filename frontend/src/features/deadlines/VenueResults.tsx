@@ -15,6 +15,7 @@ import {
 } from "./conferenceUtils";
 import { CalendarDownload } from "./CalendarDownload";
 import { conferenceCalendarUrl } from "./api";
+import { usePlanningTimezone } from "./PlanningTimezone";
 
 export function FollowButton({
   item,
@@ -158,6 +159,7 @@ export function MiniTimeline({ item, now }: { item: Conference; now: number }) {
 
 function DateBlock({ item, now }: { item: Conference; now: number }) {
   const { locale, tr } = usePreferences();
+  const timezone = usePlanningTimezone();
   const next = nextEvent(item, now);
   const last = (item.events || [])
     .filter(
@@ -173,7 +175,9 @@ function DateBlock({ item, now }: { item: Conference; now: number }) {
       ? Math.max(0, Math.ceil((Date.parse(next.utc) - now) / 86400000))
       : next?.days_remaining;
   return (
-    <div className="conference-card-deadline">
+    <div
+      className={`conference-card-deadline ${next && ["abstract", "full", "submission"].includes(next.type) && typeof remaining === "number" && remaining >= 0 && remaining <= 30 ? (remaining <= 7 ? "due-week" : "due-month") : ""}`}
+    >
       <span>
         {item.kind === "journal"
           ? tr("投稿安排", "Submissions")
@@ -212,10 +216,10 @@ function DateBlock({ item, now }: { item: Conference; now: number }) {
                 )}
           </small>
         )}
-      {event && localEventTime(event, locale) && (
+      {event && localEventTime(event, locale, timezone) && (
         <small>
-          {tr("本地：", "Local: ")}
-          {localEventTime(event, locale)}
+          {tr("显示时区：", "Selected zone: ")}
+          {localEventTime(event, locale, timezone)}
         </small>
       )}
       <EligibilityBadge item={item} />

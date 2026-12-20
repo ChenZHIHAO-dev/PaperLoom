@@ -217,3 +217,5 @@ SQLite `vision_assets`保存规范化字节，`paper_visual_cache`保存有界�
 ## 上传文档契约
 
 `chat_documents`私有保存本人不可变的原文件、提取文字和安全元数据，`chat_turn_documents`在创建轮次／预留的同一事务内绑定有序ID。POST接收原始File和编码文件名，支持可读PDF、UTF-8 TXT/Markdown及DOCX，每轮4份，每份原文件10MiB／20万提取字符。加密、异常、无文字及超限文件明确失败，不截断或隐式OCR；DOCX ZIP/XML、PDF页数／流大小均受限。本人存储合计原文件和UTF-8文字（总计256MiB，未使用草稿64MiB／100份）。历史／事件只返回元数据，明确认证预览才返回文字并禁止缓存。全部附件文字及历史文档作为不可信用户材料计入原完整历史上限。未知发送重试保留文档ID顺序，空文档列表保留旧提交身份；删除移除无引用内容而不重置费用。上传／预览／删除不预留或调用模型。
+
+会期分享由`planningLocation.ts`维护模块参数，保留全站`view=deadlines`路由；公开`GET /api/v1/deadlines/{venue_id}`独立读取详情。`PlanningTimezone`向会期卡片／表格／详情传递显示选择，原始节点不改写。`timelineData.ts`负责纯日期与碰撞计算，`VenueTimeline.tsx`负责当前页呈现。快捷筛选由后端执行，覆盖度在视角范围确定后、其他筛选前统计。

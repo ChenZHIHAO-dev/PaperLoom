@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-20",
-  "current_milestone": "ddl-planning-2026-12-20",
+  "current_milestone": "ddl-planning-ui-2026-12-20",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -366,8 +366,8 @@
         "en": "Time zones and expiry"
       },
       "scope": {
-        "zh-CN": "原时区／UTC／AoE、精度、精确节点本地换算、每日校准、失败保留及冲突提示已实现；任意时区选择和完整变更历史仍待开发。",
-        "en": "Original zones/UTC/AoE, precision, exact-node local conversion, daily checks, failure retention and conflict indicators are implemented; arbitrary zone selection and full change history remain pending."
+        "zh-CN": "原时区／UTC／AoE、日期精度、本地／北京／AoE／UTC／PT显示选择、过期状态、每日校准、失败保留及冲突提示已实现；完整改期历史仍待开发。",
+        "en": "Source zones/UTC/AoE, date precision, local/Beijing/AoE/UTC/PT display choices, expiry, daily checks, last-good snapshots and conflicts are implemented; complete change history remains pending."
       }
     },
     {
@@ -1108,7 +1108,7 @@
       "id": "ddl-planning-2026-12-20",
       "date": "2026-12-20",
       "status": "done",
-      "source_ref": "feat/ddl-planning",
+      "source_ref": "6dfaf2ba195986f825c333a3c3afc2cc13c99dca17819a24f839825c03f97fa5",
       "contributors": [],
       "title": {
         "zh-CN": "会议投稿规划与多来源日期完善",
@@ -1122,7 +1122,7 @@
           "修复唯一简称跨领域匹配、全TBD占位覆盖、多届有效轮次保留、社区会期解析与补全文资格排序。七类研究标签、关注置顶、时间窗及排序在分页前处理；682条目录保持完整，MLSys不赋CCF等级。",
           "会期页面增加四类视角、设备关注、桌面表格、五阶段提示、原时区／精确节点本地换算与按届次及track分组详情。手机折叠高级筛选并回退卡片；详情导航固定，已知会期和节点可单独或合并下载日历。",
           "后端全量回归1172项通过；随后新增边界用例的最终DDL专项72项通过（与全量重叠）。前端生产构建及工具函数回归通过；真实浏览器检查桌面／390px、中文浅色／英文深色、标签、表格、关注持久化、固定详情导航与无日期409提示。浏览器下载的合并日历核验为13个唯一事件及正确日期／UTC和折行。",
-          "真实CCFDDL社区与ICML／ICLR／MLSys官网四来源刷新通过，另人工复核ISCA及OSDI快照。未知日期保持未知；账户关注同步、任意时区选择、自动日历订阅及消息提醒尚未完成。本轮仅本地改动，未提交、未创建PR、未部署生产，未调用付费模型。"
+          "真实CCFDDL社区与ICML／ICLR／MLSys官网四来源刷新通过，另人工复核ISCA及OSDI快照。未知日期保持未知；账户关注同步、任意时区选择、自动日历订阅及消息提醒尚未完成。基础改动通过PR #11的Actions后合入main；未部署生产，未调用付费模型。"
         ],
         "en": [
           "Continue on local feat/ddl-planning without committing. Preserve the full CCF 2026 directory while adding independent research tags, device following and planning views.",
@@ -1131,7 +1131,32 @@
           "Fixed unique-name cross-field matching, all-TBD placeholders, retained active editions/rounds, community meeting ranges and existing-abstract eligibility ordering. Seven research tags, followed priority, time windows and ordering apply before pagination. All 682 directory records remain; MLSys has no CCF rank.",
           "Added four planning views, device following, desktop comparisons, five-stage milestones, source timezones/local conversion for precise instants and edition/track details. Mobile collapses advanced filters and uses cards; the detail header stays fixed. Known milestones and meeting dates export individually or as one calendar.",
           "All 1172 backend regressions passed; the final 72 DDL-focused tests include later edge cases and overlap that suite. The production frontend build and utility regressions passed. Real browser checks covered desktop/390px, Chinese light/English dark, tags, table, persistent following, fixed detail navigation and empty-date 409 feedback. The downloaded merged calendar contains 13 unique events with valid date/UTC formatting and folding.",
-          "Live CCFDDL plus ICML/ICLR/MLSys official refresh succeeded; ISCA/OSDI snapshots were manually checked. Unknown dates remain unknown. Account-follow sync, arbitrary timezone selection, calendar subscriptions and reminders remain pending. This work is local, uncommitted, without a PR or production deployment and with no paid model calls."
+          "Live CCFDDL plus ICML/ICLR/MLSys official refresh succeeded; ISCA/OSDI snapshots were manually checked. Unknown dates remain unknown. Account-follow sync, arbitrary timezone selection, calendar subscriptions and reminders remain pending. The baseline merged through PR #11 after Actions passed; no production deployment or paid model calls were made."
+        ]
+      }
+    },
+    {
+      "id": "ddl-planning-ui-2026-12-20",
+      "date": "2026-12-20",
+      "status": "done",
+      "source_ref": "feat/ddl-planning-ui",
+      "contributors": [],
+      "title": {
+        "zh-CN": "会议时间轴、分享链接与投稿筛选",
+        "en": "Conference timeline, share links and submission filters"
+      },
+      "changes": {
+        "zh-CN": [
+          "在已合入的DDL基础上新增当前页未来12个月时间轴，按真实来源日期显示五类节点和会期区间；碰撞分层，44px可访问操作区，手机回退卡片。",
+          "URL以ddl_*同步视角、筛选、分页、视图、时区与详情；刷新、前进／后退和脱离当前列表的详情读取可用。仅可新投／仅官网核验在分页前处理；覆盖度基于完整视角计算。",
+          "本地、北京、AoE、UTC和PT切换仅换算有精确UTC的分钟级节点，日期型保持原样。近期截稿用边框和文字区分；保留CCF分类与设备关注边界。",
+          "最终DDL后端78项、前端纯函数7项和生产构建通过；浏览器验证分享／历史导航、组合筛选、UTC／PT、375px及844px横屏、中英文及明暗主题代表状态。独立复查验证51个时间轴节点操作区、键盘打开／关闭和手机12卡片回退。无付费模型调用，未部署生产。"
+        ],
+        "en": [
+          "Added a current-page twelve-month timeline of actual source dates, five milestone shapes and meeting ranges, with collision lanes, accessible 44px targets and mobile card fallback.",
+          "Module-owned ddl_* URLs retain view, filters, page, mode, timezone and details through refresh and Back/Forward; public venue reads are independent of list filters. New-submission/official-only filters precede pagination and coverage counts the full selected scope.",
+          "Local, Beijing, AoE, UTC and DST-aware PT selections convert only minute-precision UTC events. Date-only nodes retain source dates. Near deadlines use text/borders while CCF classifications and device-follow boundaries stay intact.",
+          "The final 78 DDL backend checks, seven frontend helper tests and production build passed. Browser checks covered sharing/history, combined filters, UTC/PT, 375px and 844px landscape, representative language/theme states. Independent review checked 51 timeline targets, keyboard open/close and mobile 12-card fallback. No paid model calls or production deployment."
         ]
       }
     }

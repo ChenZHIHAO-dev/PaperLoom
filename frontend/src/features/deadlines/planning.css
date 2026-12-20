@@ -440,6 +440,17 @@
 .venue-advanced-body > .venue-priority-toggle {
   margin-bottom: 4px;
 }
+.venue-coverage { color: var(--muted); font-size: .875rem; margin: 12px 0; }
+.venue-quick-filters, .venue-share-control, .venue-detail-error {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+}
+.venue-quick-filters label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.venue-quick-filters input { width: 18px; height: 18px; accent-color: var(--accent); }
+.venue-share-control { color: var(--muted); font-size: .875rem; }
+.venue-share-control button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.conference-card-deadline.due-week { border-inline-start: 3px solid var(--accent); padding-inline-start: 10px; }
+.conference-card-deadline.due-month { border-inline-start: 2px solid var(--muted); padding-inline-start: 10px; }
+.conference-card-deadline.due-week .deadline-remaining { color: var(--accent); font-weight: 600; }
 @media (max-width: 768px) {
   .venue-advanced > summary {
     display: flex;

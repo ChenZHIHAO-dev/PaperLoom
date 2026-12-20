@@ -25,7 +25,7 @@ export function VenuePagination({
           ? tr("加载中…", "Loading…")
           : tr(
               `共 ${total} 项${count ? `，第 ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + count} 项` : ""}`,
-              `${total} venues${count ? ` · ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + count}` : ""}`,
+              `${total} ${total === 1 ? "venue" : "venues"}${count ? ` · ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + count}` : ""}`,
             )}
       </span>
       {pages > 1 && (

@@ -20,6 +20,7 @@ import {
 import { EligibilityBadge } from "./VenueResults";
 import { CalendarDownload } from "./CalendarDownload";
 import { VenuePagination } from "./VenuePagination";
+import { usePlanningTimezone } from "./PlanningTimezone";
 const PAGE_SIZE = 12;
 function RelatedPapers({
   item,
@@ -123,6 +124,7 @@ export function ConferenceDetails({
   onOpenPaper?: (paper: Paper) => void;
 }) {
   const item = displayEdition(originalItem, now);
+  const timezone = usePlanningTimezone();
   const { locale, tr } = usePreferences(),
     [tab, setTab] = useState<"dates" | "papers">("dates");
   const events = [...(item.events || [])].sort((a, b) =>
@@ -381,10 +383,10 @@ export function ConferenceDetails({
                                   ? ` · ${tr("检查", "Checked")} ${formatDate(event.verified_at, locale)}`
                                   : ""}
                               </small>
-                              {localEventTime(event, locale) && (
+                              {localEventTime(event, locale, timezone) && (
                                 <small className="deadline-local-time">
-                                  {tr("本地时间：", "Your time: ")}
-                                  {localEventTime(event, locale)}
+                                  {tr("显示时区：", "Selected zone: ")}
+                                  {localEventTime(event, locale, timezone)}
                                 </small>
                               )}
                               {event.requires_existing_abstract && (
