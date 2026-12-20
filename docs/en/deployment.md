@@ -4,6 +4,11 @@
 
 This guide covers the running production architecture, normal releases and maintenance. See [development](development.md) for local work. Actual addresses, SSH configuration and shared-server boundaries remain in the private local operator guide.
 
+
+## Registration
+
+Self-service sign-up is enabled by default and creates reader accounts. Set `REGISTRATION_OPEN=false` in the backend environment and recreate the backend container to close new registrations. Existing sessions and accounts continue working. The deployment-provisioned administrator retains collection and catalogue maintenance privileges. Readers can configure HTTPS-compatible model providers, with public addresses enforced when opening the connection.
+
 ## Current deployment
 
 Docker migration completed on 2026-12-05. Docker Engine 29.1.3 and Compose 2.40.3 run one production `app`; Caddy retains host loopback `127.0.0.1:8091` for HTTPS. The image contains Python, dependencies, backend source and compiled frontend dist. It runs as UID10001 with default limits of 512 MiB, 1 CPU and 128 PIDs. The native service is retired; its source, environment, configuration, old database and unit are archived, and original paths have been removed.
@@ -236,7 +241,7 @@ Match RepoDigests against the Actions summary. Record source commit, tag/digest,
 | Frontend/backend/dependencies | Commit code and dependency files; Actions publishes app | Set version and pull/up; no separate dist upload |
 | Dockerfile/build rules | Commit and verify; publish image | Pull/up new version |
 | Production Compose rules | Commit/check compose.yaml | Review and copy into docker/, preserve secrets/volume, then up |
-| Real credentials/API keys/origins | Do not commit values | Maintain docker/.env.local; recreate with `up -d --no-build --force-recreate --wait app` to inject changes |
+| Deployment credentials/source API keys/origins | Do not commit values | Maintain docker/.env.local; recreate with `up -d --no-build --force-recreate --wait app` to inject changes |
 | User data | Excluded from Git/images | Retain volume and take consistent backups |
 | Documentation | Commit docs | Usually no website-image update |
 
@@ -293,3 +298,40 @@ References: [Compose pull](https://docs.docker.com/reference/cli/docker/compose/
 ## Conference refresh runtime
 
 Date sources are checked every 24 hours by default; refreshing the visible list does not force network access. `DEADLINES_AUTO_REFRESH=false` pauses automatic checks while saved snapshots remain available. Administrators can request a check through `POST /api/v1/deadlines/refresh`, protected by concurrency reservation and a one-minute cooldown. The derived `deadlines-cache.json` lives beside SQLite in the persistent named volume, contains no bookmarks/notes and can be rebuilt from registered sources. No separate cron service or reverse-proxy change is needed.
+
+## Analysis runtime configuration
+
+My → Paper analysis & tasks is the configuration entry for each user's model connection, key, daily allowance and automatic switch. The persistent database is the only runtime source for these settings. Saving applies immediately without editing environment files, recreating the container or enabling automation. The one-request narrative engine generates both languages from complete body text, falling back only when body acquisition fails to a complete acquired abstract; it does not use the retired strict execution path.
+
+New accounts have blank URL/model/key, automatic analysis off, daily allowance 20, timeout 900 seconds, streaming on, unspecified thinking, `json_object` mode and no output cap. The optional output-cap field defaults to `max_completion_tokens`; the model proxy is blank. Both advanced settings belong to the personal UI, and model requests do not inherit system proxies. See [development](development.md#ana-01-model-configuration) for use and controlled single-paper checks.
+
+Fresh deployments need no model migration. For an existing installation with old model environment settings, use this explicit one-time procedure:
+
+1. Prepare the new source/image containing `config_migration`, retain the old environment values and original persistent volume, and run the service with that version. The upgrade tool needs an already initialized database; application startup does not migrate model settings or start paid analysis.
+2. In the production Compose directory, preview the count-only plan:
+
+   ```sh
+   sudo docker compose exec -T app python -m app.analysis.config_migration
+   ```
+
+3. Apply explicitly with a new, private recovery filename; an existing file is never overwritten:
+
+   ```sh
+   sudo docker compose exec -T app python -m app.analysis.config_migration --apply --backup /data/analysis-config-before.sqlite3
+   ```
+
+4. After success, remove all `ANALYSIS_*` entries from the private `.env.local`. Keep administrator, database, deployment, source-provider and conference settings. Recreate the app runtime while retaining its volume:
+
+   ```sh
+   sudo docker compose up -d --no-deps --no-build --force-recreate --wait app
+   ```
+
+The migration preserves explicit personal values, cleared keys, switches, existing results and actual call ledgers. Only the original administrator may inherit their own old connection/key/proxy during this one-time operation; other accounts do not receive those credentials. A closed personal switch is not enabled. Only changed profiles receive a new revision; repeating an unchanged migration does not rewrite them. Invalid settings return a fixed error without exposing their values. The tool creates no users/tasks or network calls. Remove retired variables after successful migration because the runtime no longer reads them.
+
+For mounted-source development, use the corresponding `backend` commands in [development](development.md#upgrade-from-model-environment-configuration); standalone Compose uses `docker-compose`. Normal personal UI edits remain hot and need none of these deployment steps.
+
+## Personal model settings
+
+Each account, including administrators, manages only its own settings, tasks and usage. Personal automation is independent of collection/publication schedules; confirmed manual tasks can run while it is off. API saves preserve that switch. Allowance edits do not erase recorded spend, and historical successes/failures remain readable without restoring retired executors.
+
+Keep the database, SQLite sidecars and backups private: they include personal provider credentials, notes and sessions. Do not put model keys or private proxy credentials in source, images, browser storage or deployment examples. Configuration GET exposes only key presence. Deploying application code or increasing allowance does not itself authorize a paid API trial.

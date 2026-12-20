@@ -8,7 +8,7 @@ Reviewed on 2026-12-08. This document defines planned work and acceptance checks
 | --- | --- | --- |
 | Acquisition | Configurable manual arXiv paging/increments/resume with version/field protection; bounded OSDI, ICML, AAAI and credentialed IEEE adapters | Completeness checks, additional editions, identity-conflict review and wider coverage |
 | Recommendation | Topic filters, basic list order and device-local interests | Profiles, retrieval, filtering/ranking, reading history, feedback and evaluation |
-| Analysis | Reading UI, editorial examples and one version-anchored excerpt card | Parsing, a real model provider, structured extraction, evidence review, cost and quality checks |
+| Analysis | Full-text-first bilingual API, coherent four-section reading, basic checks and cache; qualified legacy results preserved | Broader live-paper sampling, visual figure/table understanding and richer interactions |
 | Operations | Web/API, accounts, bookmarks/notes, citation export, Docker development and images | Persistent tasks, migrations and observability for the core features |
 
 Recommendation and paper analysis are the two core tracks. Reliable acquisition and identity checks are shared prerequisites. Storage, tasks, budgets and evaluation support these tracks.
@@ -54,6 +54,8 @@ Implementation references: `sources/config.py`, `sources/ingestion.py`, `sources
 
 ## REC-01: incremental recommendation
 
+This is a development plan, not an implemented recommender. `/feed` currently preserves catalog order for `recommended` and sorts saved `published_at` values for `latest`, after applying real metadata/topic filters. The web interest selection is device-local; `/topics/preferences` already stores account topic IDs, but the page does not use that API. Canonical identity and account-owned saves/notes are also available. Reuse these contracts rather than rebuild collection, filters or the library.
+
 ```mermaid
 flowchart LR
     P[Direction / keywords / seeds] --> U[Editable interest profile]
@@ -66,59 +68,66 @@ flowchart LR
     E --> U
 ```
 
-| Subproblem | First usable implementation | Comparison and acceptance |
+| Round | Planned delivery | Exit checks |
 | --- | --- | --- |
-| Profiles/cold start | Direction, keywords and optional seed papers in a structured profile | Bilingual terms, multiple interests, exclusions and edits; no prior feedback required |
-| Retrieval | Lexical title/abstract baseline alongside topic/time baselines | Compare TF-IDF, embeddings or candidate unions on the same collection and examples |
-| Filtering/deduplication | Source scope, stable paper families, exclusions and seen/read state | Revisit and undo; explain filters and prevent versions from taking duplicate slots |
-| Ranking | One reproducible content-matching strategy; configurable date signals | Compare small-set reranking, adjacent topics and diversity; log raw scores and composition rules |
-| Feedback | Exposure plus reversible save/relevant/irrelevant/later events | User, paper, strategy revision, position and time; dwell time is an auxiliary signal |
-| Reasons/fallback | Actual matching directions, keywords or seed papers | Basic results survive semantic-service outages; relevance is separate from research quality |
+| 1 · Usable local baseline | Account directions, include keywords and exclude keywords; reproducible topic/lexical ranking with actual reasons, alongside unchanged catalog/latest modes | Own-profile persistence and revision conflicts; deterministic full ranking before pagination; canonical deduplication, filters and honest cold-start/empty states; zero model or source calls while browsing |
+| 2 · Feedback and independent evaluation | Actual exposures, open/read distinction and reversible relevant/irrelevant/later feedback; compare the rule baseline on a frozen labelled set | Idempotent owner-scoped events; undo/revisit and small-pool recovery; independent judgments, measured ranking/coverage/latency and documented failure cases |
+| 3 · Optional model comparison | Seed-paper similarity, TF-IDF/embedding candidate comparisons and a bounded reranker, when the earlier evaluation justifies them | Same independent pool and evaluation; versioned indexes, bounded compute, separate enable/budget controls and working local fallback |
 
-Start with content-based recommendation and evaluate feedback learning after collecting data. Embedding caches record model revision, dimensions, preprocessing and paper version; changing vector spaces requires reindexing. Rerank bounded candidates. Reading generation does not run for every feed request.
+### Round one contract
 
-### Recommendation evaluation
+Extend the existing account topic preference into one authoritative recommendation profile with directions, include/exclude terms and an optimistic revision; do not keep two independently writable topic copies. Offer an explicit import of this device's interests instead of silently copying them at login or between accounts. The session determines the owner for every profile/cache operation, including administrators. Clear account drafts and pending reads on logout or identity changes. Guests retain catalog/latest browsing; signed-in users with an empty profile get a labelled baseline and an optional setup entry, without invented interests.
 
-Plan an initial set of at least three research directions with at least twenty query–paper judgments each; this is a target, not a completed experiment. Label relevant/adjacent/unrelated and reasons to read, retaining examples outside tuning. Compare topic/time, lexical, semantic and reranking strategies using Precision@K, nDCG@K, duplicates, topic coverage, latency and resources. Choose defaults from observed failures and tradeoffs.
+Rank only public indexed title, original abstract, tags and stable topic IDs. A versioned `lexical_v1` strategy normalizes Chinese/English terms, performs explicit phrase/token matching and combines recorded topic/field hits with an optional separately reported recency component. Profile directions/include terms are positive ranking signals; explicitly selected any/all-topic filters and Only my interests retain their declared filtering role, and exclude terms are hard conditions. Cap repeated-term contributions. Version the normalization, parameters and tie-break; choose numeric weights using development examples instead of declaring them already optimal. Each reason names an actual matched direction or term/field. A relevance score is not a scientific-quality score, acceptance probability or generated reading.
+
+Reuse existing source/publication/topic constraints as hard filters before ranking. Reuse canonical paper IDs and aliases so versions or acquisition channels do not occupy duplicate slots. Unknown citation counts, recognition and formal publication years remain unknown; do not infer awards from titles or treat absent metadata as zero. Recency uses a documented public date and date kind, never ingestion time disguised as publication. Missing dates do not acquire a freshness bonus. Unrestricted searches continue to retain preprints without a verified venue.
+
+Expose the actual strategy revision, profile revision, catalog revision, fixed ranking time, matching reasons and the existing total/offset/limit contract. The same frozen inputs reproduce the same order; apply a canonical-ID tie-break and paginate after ranking. Profile/filter/catalog changes start a new result batch rather than silently reordering subsequent pages. Sparse matches retain an explicit empty/limited state; optional broader exploration is separately labelled and cannot bypass hard exclusions or venue/year/quality filters. A feed read uses no model, new full-text acquisition or personal notes/chat contents. Source schedules and analysis automation/allowances remain independent.
+
+### Round two feedback and evaluation
+
+Fetching a page is not an exposure. Send a bounded visibility event only for a card actually displayed, deduplicated by owner, recommendation batch and paper, with strategy/profile revisions, position and time. Opening a detail is an `open`, not proof of reading; retain an explicit read/unread control. Relevant, irrelevant and later states are reversible. Preserve existing saves/notes and do not interpret unsaving, opening or leaving a page as a negative judgment. Keep suppression/revisit rules inspectable and allow showing previous items; a small catalog must not silently relax hard user filters. Dwell time is optional auxiliary evidence, not a training label by itself.
+
+Build a frozen initial target of at least three research directions and twenty query–paper judgments per direction, including cold start, bilingual terms, embodied topics, exclusions and missing metadata. These are planned judgments, not completed results. Record relevant/adjacent/unrelated labels and reasons; split by query/profile so held-out evaluation examples do not tune weights. Unjudged items are unknown, not negative. Report Precision@10, nDCG@10, canonical duplicate rate, direction coverage and p50/p95 latency with corpus size/hardware; report Recall@K only against an exhaustively labelled candidate pool, not as whole-catalog recall. Compare unchanged catalog/latest and the local rule strategy on identical inputs. Mechanism tests and illustrative fixtures cannot establish recommendation quality; publish observed tradeoffs before selecting the default.
+
+### Round three boundary
+
+Add semantic retrieval or a small-candidate reranker only after a measured local baseline exists. Public feature/index caches record paper/content revision, preprocessing, model revision and dimensions; a vector-space change requires reindexing. Keep user profiles, feedback and response caches owner-scoped. Bound candidate counts and compute, enable external/local model strategies separately from analysis, and retain the rule strategy when a model/index is disabled or unavailable. Do not use the paper-analysis API for each feed request. Collaborative filtering, fine-tuning, unrestricted web retrieval and guaranteed research-quality scoring are outside the first two rounds.
 
 ## ANA-01: analysing one paper
 
 ```mermaid
 flowchart TD
-    I[Paper ID and material revision] --> M[Acquire and inspect parsing]
-    M --> B[Sections / blocks / figures / tables / locators]
-    B --> G[Scoped structured generation]
-    G --> C[Schema and locator validation]
-    C --> H[Claims / numbers / conditions review]
-    H --> O[Reading card beside original material]
-    C -->|Insufficient material or failure| S[Original abstract and explicit state]
+    I[Paper identity and material revision] --> M[Acquire complete public body]
+    M -->|Unavailable| A[Complete abstract with fallback reason]
+    M -->|Available| G[System prompt plus one bilingual generation]
+    A --> G
+    G --> C[Complete JSON and required prose checks]
+    C --> P[Persist coherent four-section reading]
+    P --> O[Read cached Chinese or English with related sources]
+    C -->|Transport or format failure| F[Persist safe failure without automatic repeat]
 ```
 
-| Output | Question | Evidence to preserve |
-| --- | --- | --- |
-| Abstract overview | What is studied and contributed? | Abstract source/scope, separate from full-text analysis |
-| Problem/motivation | Why this problem, and what observation supports it? | Relevant paragraphs, motivating examples or figures |
-| Method | Core idea, components, inputs/outputs and operation | Method sections, algorithms, equations/figures and locators |
-| Experimental design | Models, data, hardware, workload, baselines and metrics | Settings/tables; proof or analysis for theoretical papers |
-| Results | What follows under which conditions, including ablations? | Values, units, comparison targets and sources |
-| Scope/limitations | What authors state and what the system infers | Original evidence and inference labels; unknowns retained |
+| Section | Narrative order |
+| --- | --- |
+| Motivation | Background → existing difficulty → reason for the work |
+| Problem evidence | Author-reported observation/analysis → exposed gap → design implications |
+| Method | Core idea → inputs/processing/output → mechanisms → assumptions and limits |
+| Evaluation | Tasks/setup → baselines/metrics → reported findings → limits/failures |
 
-The existing four-question UI can initially hold this information, separating design and results within evaluation. Agree on contracts and paper examples before adding new panels.
+Each section is planned and written as a connected explanation with natural paragraphs, no numbered atomic claims and no fixed paragraph/character quota. Experiment conditions belong in the explanation where useful; a separate structured conditions panel remains deferred. Preserve theory versus simulation versus deployment, experimental actors, comparison scope and uncertainty through the system instruction.
 
 ### Backend steps
 
-1. **Material:** record paper version, source hash and scope; extract stable block/section/figure/table IDs. Distinguish PDF indices from printed pages. Insufficient parsing stops further analysis at the available scope.
-2. **Provider:** connect one server-side model API with explicit material scope, schema and model/prompt revisions. Validate abstracts/excerpts before whole papers. Model execution can be separate from the web server.
-3. **Fields:** text, state and evidence IDs accompany facts. Numeric results retain metrics, units, baselines and conditions. Distinguish not fetched, not extracted, not reported and failed.
-4. **Checks:** validate schema, evidence IDs, version and text occurrence, then assess support. A matching quotation does not itself prove the claim.
-5. **Tasks:** cache by paper/material revision, language, depth and model/prompt revisions. Merge duplicates; record usage, budgets and failure. Bound retries and check existing task/billing state after timeouts.
-6. **UI:** link to the abstract or original block. Separate author reports, system explanations and personal notes. Retain sources and completed results on failure.
-
-During development, `nature-paper-card` can guide the problem/evidence/method/evaluation inventory and `nature-reader` can guide locators. Runtime providers, contracts and tasks still need product implementation.
+1. Freeze paper version, source hash, complete acquired text and actual HTML/PDF locators. Fall back only to an acquired complete abstract when body acquisition fails.
+2. Send one request using the versioned narrative system policy and all material as user data. Generate Chinese and equivalent English together; keep thinking and streaming options.
+3. Parse a complete JSON response and require all four bilingual prose fields. Resolve optional known source IDs to exact source text, dropping invalid references without dropping otherwise usable prose.
+4. Save the original response, safe diagnostics, usage and owner-visible bilingual result. No `facts` contract, automatic numerical/semantic gate, minimum length or mandatory second review applies to the narrative workflow.
+5. Project cached Chinese/English without new requests. Preserve successful legacy readings, old failures, private records and actual model-call ledgers.
 
 ### Analysis evaluation
 
-Plan roughly ten clearly sourced examples spanning systems, models, benchmarks, theory, missing abstracts, failed table extraction and version changes. Manually check problems/methods/evaluation, every displayed number, conditions and locators. Record evidence coverage, unsupported claims, misplaced citations, invented missing fields, tokens/cost and latency. Fix unsupported numbers and version mismatches in known regression examples before release. Update sample counts and outcomes as work is performed.
+Check coherent prose, useful method/evaluation detail, both language projections, truthful scope/fallback, source expansion, success/failure progress and persistence. Exercise complete-body and complete-abstract fixtures, missing fields, unknown references, transport interruption and budget exhaustion. A source-scope or format failure is still a failure. Known semantic examples guide the prompt rather than form a strict publication gate. Offline fixtures do not measure real model quality; live trials and their tokens/latency are reported only when actually authorized and run.
 
 ## Collaboration and interfaces
 
@@ -126,8 +135,18 @@ Plan roughly ten clearly sourced examples spanning systems, models, benchmarks, 
 | --- | --- | --- | --- |
 | DATA-01 | Sources, identity/version handling, persistent increments | Coverage and missing-field/job states | Resumable, traceable acquisition preserving user records |
 | REC-01 | Independent recommendation service behind the existing feed | Interests, feedback, reasons and history | Reproducible strategy comparisons, fallback and revisit |
-| ANA-01 | Analysis/provider service, source blocks, validation/cache | Scope, progress, structured reading and locators | One real provider plus reviewed examples |
+| ANA-01 | Personal analysis/provider service, source blocks and format/cache | Owner settings/tasks, progress, narrative reading and locators | Single-call bilingual persistence, isolated accounts and sampled real-provider quality |
 
-New analysis/feedback APIs are proposed contracts. Agree on fields, states, errors and anonymous examples before implementation; retain existing feed, paper and source consumers. Rendering stays independent of the ranking model.
+The round-one analysis API is implemented as documented in architecture; feedback APIs remain proposed contracts. Agree on fields, states, errors and anonymous examples before implementation; retain existing feed, paper and source consumers. Rendering stays independent of the ranking model.
 
 Once DATA-01 has a minimal contract, REC-01 and ANA-01 can progress in parallel. Shared migrations, types and interfaces require compatible changes. Record outcomes and next steps in the single progress source; this document maintains technical design and acceptance checks.
+
+## ANA-01 runtime and migration boundary
+
+`narrative-v1` is the single current generation path. `narrative.py` loads the actual `policies/narrative.md` system policy and hashes it into cache identity. The contract is `sections.problem/evidence/method/validation`, each with `text_zh`, `text_en` and optional `source_ids`. One request receives all acquired body text; only body acquisition/parsing failure permits complete-abstract fallback. Basic JSON/nonempty checks guide publication without claiming exhaustive factual judgment.
+
+My manages each owner's database-only API profile, allowance, independent automation, signed task actions and token statistics. Saved configuration applies immediately without environment changes; all new accounts start without a connection/key. Advanced output-parameter and model-proxy options are personal, and no system proxy is inherited. A preview binds configuration/task/material revisions and expires in ten minutes. Confirmed manual work survives allowance/switch edits; provider/material changes require a fresh authorized preview.
+
+Ownership filters apply before lookup, dispatch, cache reuse and accounting. Regeneration retains prior success until a new success exists. Reads and locale projection stay free of model calls and writes; failures are not silently retried. Existing successes, failures, private records and charges remain readable as data, without the retired strict executor or repair commands.
+
+Old deployment model variables can be frozen into personal profiles only through the explicit one-time upgrade tool; it preserves personal overrides and closed switches and creates no task or network call. Fresh deployments use the UI directly. Setup/upgrade procedures are in [development](development.md#ana-01-model-configuration) and [deployment](deployment.md#analysis-runtime-configuration); storage/status contracts are in [architecture](architecture.md#ana-01-background-analysis-and-public-reading). A separate paste-material reading panel and broader live-paper quality sampling remain extensions.

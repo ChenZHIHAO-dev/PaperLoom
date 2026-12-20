@@ -53,6 +53,9 @@ def initialize(settings: Settings) -> None:
                 id TEXT PRIMARY KEY,
                 data TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS catalog_exclusions (
+                id TEXT PRIMARY KEY, reason TEXT NOT NULL, removed_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS library (
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
@@ -73,6 +76,8 @@ def initialize(settings: Settings) -> None:
             ))
         # 只刷新未由来源同步过的样例；真实导入记录和独立用户记录保留。
         for paper in PAPERS:
+            if db.execute('SELECT 1 FROM catalog_exclusions WHERE id=?', (paper['id'],)).fetchone():
+                continue  # 显式移出的开发样例不得在启动时重新插入。
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='paper_aliases'").fetchone():
                 if db.execute('SELECT 1 FROM paper_aliases WHERE alias_id=?',(paper['id'],)).fetchone():
                     continue  # 已归并的旧样例ID不得在重启时重新插入。

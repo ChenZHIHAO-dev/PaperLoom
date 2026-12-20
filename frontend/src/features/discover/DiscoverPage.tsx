@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 import type { Paper, Topic } from "../../shared/types";
 import { usePreferences } from "../settings/preferences";
-import { loadFeed, loadTopics } from "./api";
+import { emptyFeedFilters, loadFeed, loadFeedFilterOptions, loadTopics } from "./api";
+import type { FeedFilterOptions, FeedFilters, FeedPaper, Recognition } from "./api";
 import { SourceStatus } from "./SourceStatus";
 import { PaperCover } from "../../shared/PaperCover";
 import { PublicationInfo } from "../../shared/PublicationInfo";
@@ -10,9 +11,23 @@ import { visibleTopics } from "../../shared/topics";
 import { Empty, Failure, Loading } from "../../shared/State";
 import { Pagination } from "../../shared/Pagination";
 import { Dialog } from "../../shared/Dialog";
-import { useFeatureNotice } from "../../shared/FeatureNotice";
 
 const PAGE_SIZE = 50;
+type FilterDraft = Omit<FeedFilters, "year_from" | "year_to" | "min_citations"> & {
+  year_from: string;
+  year_to: string;
+  citations_enabled: boolean;
+  citation_minimum: string;
+};
+const filterDraft = (value: FeedFilters): FilterDraft => ({
+  ...value,
+  venues: [...value.venues],
+  recognitions: [...value.recognitions],
+  year_from: value.year_from === undefined ? "" : String(value.year_from),
+  year_to: value.year_to === undefined ? "" : String(value.year_to),
+  citations_enabled: value.min_citations !== undefined,
+  citation_minimum: String(value.min_citations ?? 100),
+});
 export function DiscoverPage({
   openPaper,
   toggleSaved,
@@ -23,13 +38,17 @@ export function DiscoverPage({
   revision: number;
 }) {
   const { locale, tr, interests } = usePreferences();
-  const [papers, setPapers] = useState<Paper[]>([]);
+  const [papers, setPapers] = useState<FeedPaper[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topic, setTopic] = useState("all");
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draftTopics, setDraftTopics] = useState<string[]>([]);
-  const notifyPending = useFeatureNotice();
+  const [filters, setFilters] = useState<FeedFilters>(emptyFeedFilters);
+  const [draftFilters, setDraftFilters] = useState<FilterDraft>(() => filterDraft(emptyFeedFilters()));
+  const [filterOptions, setFilterOptions] = useState<FeedFilterOptions | null>(null);
+  const [optionsError, setOptionsError] = useState(false);
+  const [draftError, setDraftError] = useState("");
   const closeFilters = useCallback(() => setFiltersOpen(false), []);
   const [sort, setSort] = useState("recommended");
   const [busy, setBusy] = useState(true);
@@ -41,7 +60,7 @@ export function DiscoverPage({
     () => (onlyInterests ? interests : selectedTopics),
     [onlyInterests, interests, selectedTopics],
   );
-  const filterKey = JSON.stringify([topic, sort, selectedInterests]);
+  const filterKey = JSON.stringify([topic, sort, selectedInterests, filters]);
   const [position, setPosition] = useState({ key: filterKey, page: 1 });
   const page = position.key === filterKey ? position.page : 1;
   const resultsRef = useRef<HTMLElement>(null);
@@ -62,11 +81,20 @@ export function DiscoverPage({
       .catch(() => {});
   }, []);
   useEffect(() => {
+    const request = new AbortController();
+    setOptionsError(false);
+    loadFeedFilterOptions(request.signal)
+      .then((value) => { if (!request.signal.aborted) setFilterOptions(value); })
+      .catch(() => { if (!request.signal.aborted) setOptionsError(true); });
+    return () => request.abort();
+  }, [attempt]);
+  useEffect(() => {
     let live = true;
     let correctingPage = false;
+    const request = new AbortController();
     setBusy(true);
     setError(false);
-    loadFeed(topic, sort, selectedInterests, (page - 1) * PAGE_SIZE, PAGE_SIZE)
+    loadFeed(topic, sort, selectedInterests, (page - 1) * PAGE_SIZE, PAGE_SIZE, filters, request.signal)
       .then((data) => {
         if (!live) return;
         setTotal(data.total);
@@ -86,8 +114,9 @@ export function DiscoverPage({
       });
     return () => {
       live = false;
+      request.abort();
     };
-  }, [topic, sort, revision, attempt, selectedInterests, filterKey, page]);
+  }, [topic, sort, revision, attempt, selectedInterests, filters, filterKey, page]);
   function changePage(nextPage: number) {
     if (busy) return;
     const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -103,6 +132,60 @@ export function DiscoverPage({
       ? tr("最新发布", "Latest first")
       : tr("目录顺序", "Catalog order");
   const sortTitle = `${tr("排序", "Sort")}: ${sortLabel}`;
+  const venueKindLabel = (kind: FeedFilters["venue_kind"]) => ({
+    all: tr("不限类型", "Any type"),
+    conference: tr("会议", "Conference"),
+    journal: tr("期刊", "Journal"),
+    unknown: tr("类型未知／未核实", "Unknown or unverified type"),
+  })[kind];
+  const honorLabel = (value: Recognition) => value === "best_paper" ? "Best Paper" : "Oral";
+  const venueOptions = [...(filterOptions?.venues || [])];
+  for (const value of draftFilters.venues) {
+    if (!venueOptions.some((item) => item.value === value)) venueOptions.push({ value, kind: "unknown", count: 0 });
+  }
+  const activeTopics = topic === "all" ? selectedInterests : [topic];
+  const filterCount = activeTopics.length + Number(filters.venue_kind !== "all") + filters.venues.length +
+    Number(filters.year_from !== undefined || filters.year_to !== undefined) +
+    Number(filters.min_citations !== undefined) + filters.recognitions.length;
+  const summaries: string[] = [];
+  if (activeTopics.length) {
+    const labels = activeTopics.map((id) => {
+      const value = topics.find((item) => item.id === id);
+      return value ? locale === "zh" ? value.label_zh : value.label_en : id;
+    });
+    summaries.push(`${onlyInterests ? tr("我的方向", "My interests") : tr("研究方向", "Topics")} · ${filters.topics_mode === "all" ? tr("全部匹配", "Match all") : tr("任一匹配", "Match any")}${tr("：", ": ")}${labels.join(tr("、", ", "))}`);
+  }
+  if (filters.venue_kind !== "all") summaries.push(venueKindLabel(filters.venue_kind));
+  if (filters.venues.length) summaries.push(filters.venues.join(tr("、", ", ")));
+  if (filters.year_from !== undefined || filters.year_to !== undefined)
+    summaries.push(`${tr("发表年份", "Publication year")} ${filters.year_from ?? "…"}–${filters.year_to ?? "…"}`);
+  if (filters.min_citations !== undefined) summaries.push(`${tr("已记录引用数", "Recorded citations")} ≥ ${filters.min_citations}`);
+  if (filters.recognitions.length) summaries.push(filters.recognitions.map(honorLabel).join(" / "));
+  const clearFilters = () => {
+    setTopic("all"); setSelectedTopics([]); setOnlyInterests(false); setFilters(emptyFeedFilters());
+  };
+  function applyDraft() {
+    const from = draftFilters.year_from.trim() ? Number(draftFilters.year_from) : undefined;
+    const to = draftFilters.year_to.trim() ? Number(draftFilters.year_to) : undefined;
+    if ([from, to].some((value) => value !== undefined && (!Number.isInteger(value) || value < 1800 || value > 2200))) {
+      setDraftError(tr("年份需为1800至2200之间的整数，或留空不限。", "Use a whole year from 1800 to 2200, or leave it blank."));
+      return;
+    }
+    if (from !== undefined && to !== undefined && from > to) {
+      setDraftError(tr("起始年份不能晚于结束年份。", "The start year must not exceed the end year."));
+      return;
+    }
+    const minimum = draftFilters.citations_enabled ? Number(draftFilters.citation_minimum) : undefined;
+    if (draftFilters.citations_enabled && (!draftFilters.citation_minimum.trim() || !Number.isInteger(minimum) || minimum! < 0 || minimum! > 1000000000)) {
+      setDraftError(tr("引用数下限需为0至1000000000之间的整数。", "Use a whole-number citation minimum from 0 to 1000000000."));
+      return;
+    }
+    setFilters({ topics_mode: draftFilters.topics_mode, venue_kind: draftFilters.venue_kind,
+      venues: [...draftFilters.venues], year_from: from, year_to: to, min_citations: minimum,
+      recognitions: [...draftFilters.recognitions] });
+    setTopic("all"); setSelectedTopics([...draftTopics]); setOnlyInterests(false);
+    setDraftError(""); closeFilters();
+  }
   return (
     <>
       <header className="page-heading discover-heading">
@@ -119,13 +202,15 @@ export function DiscoverPage({
                   ? selectedTopics
                   : [topic],
             );
+            setDraftFilters(filterDraft(filters));
+            setDraftError("");
             setFiltersOpen(true);
           }}
         >
           <SlidersHorizontal size={16} />
           {tr("筛选", "Filters")}
-          {selectedTopics.length > 0 && (
-            <span className="filter-count">{selectedTopics.length}</span>
+          {filterCount > 0 && (
+            <span className="filter-count">{filterCount}</span>
           )}
         </button>
       </header>
@@ -187,10 +272,12 @@ export function DiscoverPage({
           <ChevronDown size={14} aria-hidden="true" />
         </div>
       </div>
-      {selectedTopics.length > 0 && !onlyInterests && (
+      {summaries.length > 0 && (
         <div className="active-filters">
-          <span>{tr("匹配任一方向", "Match any topic")}</span>
-          <button className="text-button" onClick={() => setSelectedTopics([])}>
+          <div className="filter-summary" aria-label={tr("已应用筛选", "Applied filters")}>
+            {summaries.map((value, index) => <span key={index}>{value}</span>)}
+          </div>
+          <button className="text-button" onClick={clearFilters}>
             {tr("清除筛选", "Clear filters")}
           </button>
         </div>
@@ -205,8 +292,8 @@ export function DiscoverPage({
             <h2>{tr("筛选论文", "Filter papers")}</h2>
             <p>
               {tr(
-                "选择多个方向，显示匹配其中任一方向的论文。",
-                "Select topics to show papers matching any of them.",
+                "按方向、发表信息及已记录的引用与荣誉筛选入库论文。",
+                "Filter indexed papers by topics, publication metadata and recorded citations or recognition.",
               )}
             </p>
           </header>
@@ -230,44 +317,78 @@ export function DiscoverPage({
                 </label>
               ))}
             </fieldset>
-            <section className="planned-filters">
-              <h3>{tr("更多筛选", "More filters")}</h3>
-              <div>
-                {[
-                  ["同时匹配所有方向", "Match all topics"],
-                  ["会议与期刊", "Venue"],
-                  ["发表年份", "Publication year"],
-                  [
-                    "高引用 / Best Paper / Oral",
-                    "Citations / Best Paper / Oral",
-                  ],
-                ].map(([zh, en]) => (
-                  <button
-                    className="button secondary"
-                    key={en}
-                    onClick={notifyPending}
-                  >
-                    {tr(zh, en)}
-                    <span className="pending-label">
-                      {tr("待完善", "Planned")}
-                    </span>
-                  </button>
-                ))}
+            <label className="filter-option filter-topic-mode">
+              <input type="checkbox" checked={draftFilters.topics_mode === "all"}
+                onChange={(event) => setDraftFilters((value) => ({ ...value, topics_mode: event.target.checked ? "all" : "any" }))} />
+              <span>{tr("同时匹配所有选中方向", "Match all selected topics")}</span>
+            </label>
+            <p className="filter-help">{tr("未勾选时，匹配任一选中方向；未选方向时不限制方向。", "Otherwise, match any selected topic. An empty topic selection leaves topics unrestricted.")}</p>
+            <section className="advanced-filters">
+              <h3>{tr("会议与期刊", "Conference and journal")}</h3>
+              <label className="filter-field">
+                <span>{tr("发表类型", "Publication type")}</span>
+                <select value={draftFilters.venue_kind} onChange={(event) => setDraftFilters((value) => ({ ...value, venue_kind: event.target.value as FeedFilters["venue_kind"] }))}>
+                  {(["all", "conference", "journal", "unknown"] as const).map((kind) => <option key={kind} value={kind}>
+                    {venueKindLabel(kind)}{filterOptions ? ` (${kind === "all" ? filterOptions.total : filterOptions.venue_kinds.find((item) => item.value === kind)?.count ?? 0})` : ""}
+                  </option>)}
+                </select>
+              </label>
+              <fieldset className="filter-venues">
+                <legend>{tr("会刊名称（可多选，任一匹配）", "Venue names (match any selected)")}</legend>
+                {venueOptions.length ? venueOptions.map((item) => <label className="filter-option" key={item.value}>
+                  <input type="checkbox" checked={draftFilters.venues.includes(item.value)} onChange={() => setDraftFilters((value) => ({ ...value,
+                    venues: value.venues.includes(item.value) ? value.venues.filter((name) => name !== item.value) : [...value.venues, item.value] }))} />
+                  <span>{item.value}</span><span className="filter-option-count">{item.count}</span>
+                </label>) : <p className="filter-help">{filterOptions ? tr("当前目录尚无已记录的会刊名称。", "No venue names are recorded in the current catalog.") : tr("正在读取筛选项…", "Loading filter options…")}</p>}
+              </fieldset>
+              <p className="filter-help">{tr("类型与名称分别匹配已有发表记录；选择“不限”可保留发表信息未核实的预印本。选项数量基于整个入库目录，不随其他筛选联动。", "Type and venue use saved publication metadata. Leave them unrestricted to retain preprints without verified publication information. Option counts cover the whole indexed catalog, independent of other filters.")}</p>
+              <h3>{tr("发表年份", "Publication year")}</h3>
+              <div className="filter-year-range">
+                <label className="filter-field"><span>{tr("起始年份", "From year")}</span>
+                  <input type="number" min={1800} max={2200} step={1} inputMode="numeric" placeholder={tr("不限", "Any")}
+                    value={draftFilters.year_from} onChange={(event) => setDraftFilters((value) => ({ ...value, year_from: event.target.value }))} />
+                </label>
+                <label className="filter-field"><span>{tr("结束年份", "To year")}</span>
+                  <input type="number" min={1800} max={2200} step={1} inputMode="numeric" placeholder={tr("不限", "Any")}
+                    value={draftFilters.year_to} onChange={(event) => setDraftFilters((value) => ({ ...value, year_to: event.target.value }))} />
+                </label>
               </div>
+              <p className="filter-help">{tr("仅匹配已记录的正式发表年份，不用预印本首投年份代替。两项均留空时包含年份未知的论文。", "Matches recorded formal publication years, without substituting preprint submission years. Leave both bounds blank to include papers with unknown years.")}
+                {filterOptions && ` ${tr(`已记录 ${filterOptions.coverage.publication_year_known} / ${filterOptions.total} 篇。`, `${filterOptions.coverage.publication_year_known} / ${filterOptions.total} papers have a recorded publication year.`)}`}
+              </p>
+              <h3>{tr("引用与荣誉", "Citations and recognition")}</h3>
+              <label className="filter-option">
+                <input type="checkbox" checked={draftFilters.citations_enabled} onChange={(event) => setDraftFilters((value) => ({ ...value, citations_enabled: event.target.checked }))} />
+                <span>{tr("按引用数下限筛选", "Set a minimum citation count")}</span>
+              </label>
+              <label className="filter-field filter-citation-minimum"><span>{tr("高引用阈值（至少）", "Citation threshold (at least)")}</span>
+                <input type="number" min={0} max={1000000000} step={1} inputMode="numeric" disabled={!draftFilters.citations_enabled}
+                  value={draftFilters.citation_minimum} onChange={(event) => setDraftFilters((value) => ({ ...value, citation_minimum: event.target.value }))} />
+              </label>
+              <div className="filter-honors">
+                {(["best_paper", "oral"] as const).map((identifier) => <label className="filter-option" key={identifier}>
+                  <input type="checkbox" checked={draftFilters.recognitions.includes(identifier)} onChange={() => setDraftFilters((value) => ({ ...value,
+                    recognitions: value.recognitions.includes(identifier) ? value.recognitions.filter((item) => item !== identifier) : [...value.recognitions, identifier] }))} />
+                  <span>{honorLabel(identifier)}</span><span className="filter-option-count">{filterOptions?.recognitions.find((item) => item.value === identifier)?.count ?? "—"}</span>
+                </label>)}
+              </div>
+              <p className="filter-help">{tr("多个荣誉匹配任一项；引用数与荣誉、方向及发表条件同时满足。只使用已记录信息，未知引用数不视为0，也不从题名推断奖项。", "Selected recognitions match any. Citation, recognition, topic and publication conditions must all hold. Only recorded data is used; unknown citations are not zero and titles do not establish awards.")}
+                {filterOptions && ` ${tr(`引用数已记录 ${filterOptions.coverage.citation_count_known} / ${filterOptions.total} 篇，荣誉信息已记录 ${filterOptions.coverage.recognition_known} / ${filterOptions.total} 篇。`, `Citation counts are recorded for ${filterOptions.coverage.citation_count_known} / ${filterOptions.total} papers; recognition information for ${filterOptions.coverage.recognition_known} / ${filterOptions.total}.`)}`}
+              </p>
+              {optionsError && <div className="filter-options-error" role="alert">
+                <p>{tr("会刊选项暂时无法读取，仍可使用其他筛选条件。", "Venue options could not be loaded. Other filters remain available.")}</p>
+                <button className="text-button" onClick={() => setAttempt((value) => value + 1)}>{tr("重新读取选项", "Retry loading options")}</button>
+              </div>}
+              {draftError && <p className="filter-draft-error" role="alert">{draftError}</p>}
             </section>
           </div>
           <footer className="filter-dialog-footer">
-            <button className="text-button" onClick={() => setDraftTopics([])}>
+            <button className="text-button" onClick={() => { setDraftTopics([]); setDraftFilters(filterDraft(emptyFeedFilters())); setDraftError(""); }}>
               {tr("重置", "Reset")}
             </button>
             <button
               className="button primary"
-              onClick={() => {
-                setTopic("all");
-                setSelectedTopics(draftTopics);
-                setOnlyInterests(false);
-                closeFilters();
-              }}
+              onClick={applyDraft}
             >
               {tr("应用筛选", "Apply filters")}
             </button>
@@ -315,11 +436,8 @@ export function DiscoverPage({
           />
         ) : papers.length === 0 ? (
           <Empty
-            title={tr("这里暂时还没有论文", "No papers here yet")}
-            body={tr(
-              "换个方向，或关闭兴趣筛选。",
-              "Try another topic or turn off the interest filter.",
-            )}
+            title={filterCount ? tr("没有匹配的论文", "No matching papers") : tr("这里暂时还没有论文", "No papers here yet")}
+            body={filterCount ? tr("尝试放宽方向、发表信息、引用数或荣誉条件；缺少对应信息的论文不会命中该项筛选。", "Try broader topic, publication, citation or recognition conditions. Papers with missing metadata do not match the corresponding filter.") : tr("换个方向，或关闭兴趣筛选。", "Try another topic or turn off the interest filter.")}
           />
         ) : (
           <div className="paper-grid">
@@ -355,6 +473,14 @@ export function DiscoverPage({
                     </span>
                   </div>
                   <PublicationInfo paper={paper} />
+                  {(typeof paper.filter_metadata?.citation_count === "number" || !!paper.filter_metadata?.recognitions.length) && (
+                    <div className="card-quality" aria-label={tr("已记录引用与荣誉", "Recorded citations and recognition")}>
+                      {typeof paper.filter_metadata?.citation_count === "number" && <span>
+                        {tr("引用", "Citations")}: {paper.filter_metadata.citation_count.toLocaleString(locale)}
+                      </span>}
+                      {paper.filter_metadata?.recognitions.map((value) => <span key={value}>{honorLabel(value)}</span>)}
+                    </div>
+                  )}
                   <button
                     className="card-title"
                     onClick={() => openPaper(paper)}

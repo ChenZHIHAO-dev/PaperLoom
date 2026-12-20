@@ -1,7 +1,7 @@
 import type { Topic } from "./types";
 
 // 旧版汇总选择迁移为八个稳定子方向，避免删除入口后丢失已有兴趣或采集范围。
-export const embodiedTopicIds = [
+const embodiedTopicIds = [
   "embodied_vla",
   "embodied_manipulation",
   "embodied_navigation",

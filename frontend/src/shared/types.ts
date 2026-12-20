@@ -1,7 +1,31 @@
 export type Locale = "zh" | "en";
 export type Theme = "light" | "dark" | "system";
+export interface VisionImage {
+  id: string;
+  url: string;
+  filename: string;
+  mime: string;
+  width: number;
+  height: number;
+  kind: "upload" | "paper_page";
+  page?: number;
+  label?: string;
+  source_url?: string;
+}
+export interface VisualManifest {
+  status: "disabled" | "ready" | "partial" | "unavailable";
+  images: VisionImage[];
+  total_pages: number | null;
+  candidate_pages: number[];
+  selected_pages: number[];
+  omitted_pages: number[];
+  failed_pages: number[];
+  reason: string | null;
+  source_url: string;
+  parser_version: string;
+}
 export type View =
-  "discover" | "search" | "library" | "deadlines" | "settings" | "profile";
+  "discover" | "search" | "library" | "deadlines" | "chat" | "settings" | "profile";
 export interface User {
   id: number | string;
   username: string;
@@ -196,13 +220,13 @@ export interface DeadlineEvent {
   requires_existing_abstract?: boolean;
 }
 
-export interface ConferenceField {
+interface ConferenceField {
   id: string;
   label_zh: string;
   label_en: string;
 }
 
-export interface DeadlineSync {
+interface DeadlineSync {
   status?: string;
   last_attempt?: string | null;
   last_success?: string | null;
@@ -220,7 +244,7 @@ export interface ConferenceList {
   fields?: ConferenceField[];
   sync?: DeadlineSync;
 }
-export interface SourceRecord {
+interface SourceRecord {
   id: string;
   name: string;
   kind: string;
@@ -244,13 +268,16 @@ export interface IngestionConfig {
   categories?: string[];
   date_from?: string;
   date_to?: string;
-  page_size: number;
-  max_pages: number;
+  max_candidates?: number | null;
+  // Historical responses retain paging; new UI requests send max_candidates only.
+  page_size?: number;
+  max_pages?: number;
+  max_new_papers?: number | null;
   keywords: string[];
   exclude_keywords: string[];
   research_topics?: string[];
 }
-export interface IngestionStats {
+interface IngestionStats {
   fetched: number;
   inserted: number;
   updated: number;
@@ -261,8 +288,9 @@ export interface IngestionStats {
   missing_abstract: number;
   pages: number;
   failed: number;
+  deferred?: number;
 }
-export interface IngestionCheckpoint {
+interface IngestionCheckpoint {
   offset: number;
   pages: number;
   total?: number | null;

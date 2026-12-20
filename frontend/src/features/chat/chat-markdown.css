@@ -1,0 +1,45 @@
+.chat-markdown { min-width: 0; max-width: min(100%, 82ch); color: var(--text); font-size: 1rem; line-height: 1.85; overflow-wrap: anywhere; }
+.chat-markdown > :first-child { margin-top: 0; }
+.chat-markdown > :last-child { margin-bottom: 0; }
+.chat-markdown p { margin: 0 0 1em; white-space: pre-line; }
+.chat-markdown:lang(zh-CN) > p { text-indent: 2em; }
+.chat-markdown > p:has(> .katex-display) { text-indent: 0; }
+.chat-markdown :is(h4, h5, h6) { color: var(--text); margin: 1.5em 0 .65em; line-height: 1.55; font-weight: 600; }
+.chat-markdown h4 { font-size: 1.125rem; }
+.chat-markdown h4[data-markdown-heading="1"] { font-size: 1.25rem; }
+.chat-markdown :is(h5, h6) { font-size: 1rem; }
+.chat-markdown :is(strong, th) { font-weight: 600; }
+.chat-markdown :is(ul, ol) { margin: .5em 0 1em; padding-left: 1.5em; }
+.chat-markdown ul { list-style: disc; }
+.chat-markdown ol { list-style: decimal; }
+.chat-markdown li { padding-left: .2em; margin: .35em 0; }
+.chat-markdown li > p { margin: .4em 0; }
+.chat-markdown li > :is(ul, ol) { margin: .25em 0 .5em; }
+.chat-markdown .contains-task-list { list-style: none; padding-left: .25em; }
+.chat-markdown .task-list-item input { margin: 0 .55em 0 0; accent-color: var(--accent); }
+.chat-markdown a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.chat-markdown a:hover { text-decoration-thickness: 2px; }
+.chat-markdown blockquote { margin: 1em 0; padding: .25em 0 .25em 1em; border-left: 3px solid var(--line); color: var(--muted); }
+.chat-markdown blockquote > :last-child { margin-bottom: 0; }
+.chat-markdown :not(pre) > code { border: 1px solid var(--line); border-radius: 4px; background: var(--surface-alt); padding: .12em .35em; font-size: .875em; white-space: break-spaces; }
+.chat-markdown code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+.chat-markdown pre { margin: 1em 0; max-width: 100%; overflow-x: auto; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-alt); color: var(--text); line-height: 1.7; font-size: .875rem; white-space: pre; overflow-wrap: normal; }
+.chat-markdown pre > code { padding: 0; border: 0; background: none; font-size: inherit; }
+.chat-markdown hr { margin: 1.5em 0; border: 0; border-top: 1px solid var(--line); }
+.chat-markdown-table { max-width: 100%; overflow-x: auto; margin: 1em 0; border: 1px solid var(--line); border-radius: 8px; }
+.chat-markdown-table table { width: 100%; min-width: max-content; border-collapse: collapse; font-size: .875rem; line-height: 1.7; }
+.chat-markdown-table :is(th, td) { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+.chat-markdown-table :is(th, td):last-child { border-right: 0; }
+.chat-markdown-table tr:last-child td { border-bottom: 0; }
+.chat-markdown-table th { background: var(--surface-alt); }
+.chat-markdown .katex { font-size: 1.08em; text-indent: 0; }
+.chat-markdown .katex.chat-math-scroll { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: .15em 0; }
+.chat-markdown .katex-display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; margin: 1em 0; padding: .4em .15em; }
+.chat-markdown .katex-error { color: var(--text) !important; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-markdown-image-label { color: var(--muted); }
+.chat-markdown :is(a, pre, .chat-markdown-table, .katex-display, .katex):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .chat-markdown h4 { font-size: 1.0625rem; }
+  .chat-markdown h4[data-markdown-heading="1"] { font-size: 1.125rem; }
+  .chat-markdown pre { padding: 12px; }
+}

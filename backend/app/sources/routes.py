@@ -104,7 +104,7 @@ def job_detail(job_id: str, request: Request, user: dict = Depends(require_user)
 
 @router.post("/jobs/{job_id}/resume", status_code=202)
 def resume_job(job_id: str, request: Request, user: dict = Depends(require_user)):
-    """续跑原任务及冻结范围，每次仍受原配置的页数预算限制。"""
+    """续跑原任务及冻结范围，每次仍受原配置的候选／旧分页预算限制。"""
     if user["role"] != "admin":
         raise HTTPException(403, detail={"code": "admin_required", "message": "Only administrators can resume source jobs."})
     return resume(request.app, job_id)

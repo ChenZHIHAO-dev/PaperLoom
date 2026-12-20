@@ -56,6 +56,17 @@ def list_papers(path: Path, user_id: int | None = None) -> list[dict]:
     return with_acquisition_sources(path,present_papers(apply_reading_cards(with_publication_records(path, papers))))
 
 
+def list_saved_papers(path: Path, user_id: int) -> list[dict]:
+    """读取当前账户实际收藏的云端条目，跳过完整公共目录。"""
+    with connect(path) as db:
+        rows = db.execute("""
+            SELECT p.data, l.note FROM library l JOIN papers p ON p.id=l.paper_id
+            WHERE l.user_id=? AND l.saved=1 ORDER BY p.rowid
+        """, (user_id,)).fetchall()
+    papers = [{**json.loads(row["data"]), "saved": True, "note": row["note"]} for row in rows]
+    return with_acquisition_sources(path, present_papers(apply_reading_cards(with_publication_records(path, papers))))
+
+
 def get_paper(path: Path, paper_id: str, user_id: int | None = None) -> dict | None:
     """按稳定 ID 查询单篇论文；不存在返回 None，私人状态只取指定用户。"""
     with connect(path) as db:

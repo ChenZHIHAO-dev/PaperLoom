@@ -20,6 +20,25 @@ class Settings:
     cookie_secure: bool = False
     session_days: int = 7
     allowed_origins: tuple[str, ...] = ()
+    analysis_enabled: bool = False
+    analysis_api_base_url: str = ""
+    analysis_api_key: str = ""
+    analysis_model: str = ""
+    analysis_timeout_seconds: int = 900
+    analysis_max_output_tokens: int | None = None
+    analysis_daily_requests: int = 20
+    analysis_max_chars: int | None = None
+    analysis_stream: bool = False
+    analysis_owner_id: int | None = None
+    analysis_thinking: bool | None = None
+    analysis_json_mode: str | None = None
+    analysis_output_token_parameter: str = 'max_completion_tokens'
+    analysis_proxy_url: str = ''
+    # Direct/legacy Settings are text-only; personal UI profiles choose this
+    # explicitly and snapshot it with each new material task.
+    analysis_read_paper_figures: bool = False
+    registration_open: bool = True
+    analysis_public_network_only: bool = False
 
 
 def get_settings() -> Settings:
@@ -35,5 +54,6 @@ def get_settings() -> Settings:
         admin_username=os.getenv("ADMIN_USERNAME", "admin"),
         admin_password=password,
         cookie_secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        registration_open=os.getenv("REGISTRATION_OPEN", "true").strip().lower() in {"true", "1", "yes", "on"},
         allowed_origins=tuple(value.strip().rstrip("/") for value in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8091,http://127.0.0.1:8091").split(",") if value.strip()),
     )

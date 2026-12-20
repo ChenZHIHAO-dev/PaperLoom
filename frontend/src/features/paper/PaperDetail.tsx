@@ -6,7 +6,6 @@ import {
   ExternalLink,
   FileText,
   NotebookPen,
-  Quote,
   BookOpen,
 } from "lucide-react";
 import type { Paper } from "../../shared/types";
@@ -16,21 +15,22 @@ import { Dialog } from "../../shared/Dialog";
 import { Failure, Loading } from "../../shared/State";
 import { PublicationInfo } from "../../shared/PublicationInfo";
 import { loadPaper, saveNote } from "./api";
-import { useFeatureNotice } from "../../shared/FeatureNotice";
+import { ReadingAnalysis } from "./ReadingAnalysis";
 export function PaperDetail({
   id,
   onClose,
+  onRead,
   toggleSaved,
   onNoteSaved,
 }: {
   id: string;
   onClose: () => void;
+  onRead: (id: string) => void;
   toggleSaved: (p: Paper) => Promise<boolean | null>;
   onNoteSaved: () => void;
 }) {
   const { locale, tr } = usePreferences();
   const { user, openLogin } = useAuth();
-  const notifyPending = useFeatureNotice();
   const [paper, setPaper] = useState<Paper | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -89,7 +89,6 @@ export function PaperDetail({
       setSaving(false);
     }
   }
-  const hasReview = paper && Object.values(paper.reading || {}).some(Boolean);
   return (
     <Dialog
       onClose={onClose}
@@ -144,7 +143,7 @@ export function PaperDetail({
             </p>
             <PublicationInfo paper={paper} />
             <div className="detail-actions">
-              <button className="button primary" onClick={notifyPending}>
+              <button className="button primary" type="button" onClick={() => onRead(paper.id)}>
                 <BookOpen size={17} />
                 {tr("进入阅读", "Open reader")}
               </button>
@@ -204,160 +203,7 @@ export function PaperDetail({
           <div className="detail-body">
             {tab === "overview" ? (
               <>
-                <p className="scope-note">
-                  <Quote size={16} />
-                  {(locale === "zh"
-                    ? paper.review_scope_zh
-                    : paper.review_scope_en) ||
-                    (paper.reading_scope === "metadata_only"
-                      ? tr(
-                          "当前仅有书目或摘要，尚未整理全文分析。",
-                          "Only metadata or an abstract is available. Full-text analysis has not been prepared.",
-                        )
-                      : paper.reading_scope === "editorial_demo"
-                        ? tr(
-                            "编辑整理的技术阅读笔记。",
-                            "Editorial technical reading notes.",
-                          )
-                        : tr(
-                            "基于原论文整理的技术解读。",
-                            "Technical review based on the source paper.",
-                          ))}
-                </p>
-                {paper.reading_scope === "metadata_only" && !hasReview ? (
-                  <section className="reading-pending">
-                    <FileText size={24} />
-                    <h2>{tr("技术解读待整理", "Technical review pending")}</h2>
-                    <p>
-                      {tr(
-                        "当前仅有书目或摘要，暂未整理方法与实验分析。",
-                        "This record currently contains metadata or an abstract. Method and experiment analysis is not available yet.",
-                      )}
-                    </p>
-                    <button
-                      className="button secondary"
-                      onClick={() => setTab("abstract")}
-                    >
-                      {tr("查看摘要与来源", "View abstract and source")}
-                    </button>
-                  </section>
-                ) : (
-                  <div className="reading-grid">
-                    {["problem", "evidence", "method", "validation"].map(
-                      (key, i) => (
-                        <section className="reading-section" key={key}>
-                          <span className="reading-number">{i + 1}</span>
-                          <h2>
-                            {
-                              [
-                                tr("研究动机", "Motivation"),
-                                tr("问题依据", "Problem evidence"),
-                                tr("方法设计", "Method design"),
-                                tr("实验验证", "Experimental validation"),
-                              ][i]
-                            }
-                          </h2>
-                          <p>
-                            {paper.reading?.[`${key}_${locale}`] ||
-                              tr(
-                                "尚未整理全文分析，请先查看摘要与来源。",
-                                "Full-text analysis is not yet available. View the abstract and source.",
-                              )}
-                          </p>
-                          {paper.reading_sources?.some(
-                            (source) => source.field === key,
-                          ) ? (
-                            <div className="reading-source-links">
-                              {paper.reading_sources
-                                .filter((source) => source.field === key)
-                                .map((source) => (
-                                  <a
-                                    className="source-link"
-                                    key={source.url + source.label}
-                                    href={source.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    <Quote size={12} />
-                                    {source.label}
-                                    <ExternalLink size={12} />
-                                  </a>
-                                ))}
-                            </div>
-                          ) : (
-                            <button
-                              className="source-link"
-                              onClick={() => setTab("abstract")}
-                            >
-                              <Quote size={12} />
-                              {tr("查看摘要与来源", "View abstract & source")}
-                            </button>
-                          )}
-                        </section>
-                      ),
-                    )}
-                  </div>
-                )}
-                {paper.conditions &&
-                  (
-                    ["models", "hardware", "workloads", "metrics"] as const
-                  ).some((key) => {
-                    const value = paper.conditions?.[key];
-                    return Array.isArray(value) ? value.length > 0 : !!value;
-                  }) && (
-                    <section className="experiment-conditions">
-                      <h2>{tr("实验条件", "Experiment conditions")}</h2>
-                      <dl>
-                        {(
-                          [
-                            "models",
-                            "hardware",
-                            "workloads",
-                            "metrics",
-                          ] as const
-                        )
-                          .filter(
-                            (key) =>
-                              paper.conditions?.[key] &&
-                              (!Array.isArray(paper.conditions[key]) ||
-                                paper.conditions[key].length > 0),
-                          )
-                          .map((key) => (
-                            <div key={key}>
-                              <dt>
-                                {
-                                  {
-                                    models: tr("模型", "Models"),
-                                    hardware: tr("设备", "Hardware"),
-                                    workloads: tr("工作负载", "Workloads"),
-                                    metrics: tr("指标", "Metrics"),
-                                  }[key]
-                                }
-                              </dt>
-                              <dd>
-                                {Array.isArray(paper.conditions?.[key])
-                                  ? paper.conditions[key].join(
-                                      locale === "zh" ? "；" : "; ",
-                                    )
-                                  : paper.conditions?.[key]}
-                              </dd>
-                            </div>
-                          ))}
-                      </dl>
-                      {paper.conditions.source_url && (
-                        <a
-                          className="text-link"
-                          href={paper.conditions.source_url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {paper.conditions.source_label ||
-                            tr("实验来源", "Experiment source")}
-                          <ExternalLink size={13} />
-                        </a>
-                      )}
-                    </section>
-                  )}
+                <ReadingAnalysis paperId={paper.id} />
                 <div className="detail-tags">
                   {paper.tags.map((tag) => (
                     <span key={tag}>{tag}</span>
@@ -369,7 +215,7 @@ export function PaperDetail({
                 <span className="section-label">
                   {paper.abstract_is_excerpt
                     ? tr("原摘要节选", "Source abstract excerpt")
-                    : tr("原摘要", "Source abstract")}
+                    : tr("完整摘要", "Complete abstract")}
                 </span>
                 <p>
                   {paper.abstract ||
