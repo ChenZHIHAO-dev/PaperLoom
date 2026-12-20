@@ -15,15 +15,86 @@ const deadlineTypes = new Set([
   "rebuttal",
   "meta_review_end",
 ]);
-export const submissionTypes = new Set([
-  "abstract",
-  "full",
-  "submission",
+export const submissionTypes = new Set(["abstract", "full", "submission"]);
+export const advisoryTypes = new Set([
   "account",
   "account_creation",
+  "account_registration",
   "openreview_account",
   "registration",
 ]);
+/** Display names never rewrite the reported source value. */
+export function sourceZone(raw: string | null | undefined, locale = "zh") {
+  if (!raw) return locale === "zh" ? "时区未公布" : "Timezone not published";
+  return /AoE|^UTC-12(?::00)?$|^Etc\/GMT\+12$/i.test(raw.trim())
+    ? "AoE (UTC-12)"
+    : raw;
+}
+export function originalEventTime(event: DeadlineEvent, locale: string) {
+  return event.precision === "minute" && event.time
+    ? `${event.date} ${event.time.slice(0, 5)} ${sourceZone(event.timezone, locale)}`
+    : event.date;
+}
+export function dateOnlyNote(event: DeadlineEvent, locale: string) {
+  return locale === "zh"
+    ? `仅公布日期 · ${sourceZone(event.timezone, locale)} · 未公布具体钟点`
+    : `Date only · ${sourceZone(event.timezone, locale)} · Exact time not published`;
+}
+/** One exact edition/track is used for a compact timeline, never an inter-round composite. */
+export function timelineScope(item: Conference, now: number) {
+  const next = nextEvent(item, now);
+  const anchor =
+    next ||
+    (item.events || [])
+      .filter((e) => submissionTypes.has(e.type))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .at(-1);
+  const year = anchor?.edition_year || item.year;
+  const track = anchor?.track || "main";
+  const events = anchor
+    ? (item.events || []).filter(
+        (e) =>
+          (e.edition_year || item.year) === year &&
+          (e.track || "main") === track,
+      )
+    : [];
+  return { anchor, next, year, track, events };
+}
+/** Inconsistent source stages stay unknown in the compact view; details retain every report. */
+export function timelineStageEvent(
+  events: DeadlineEvent[],
+  types: readonly string[],
+  now: number,
+  next?: DeadlineEvent,
+) {
+  const fullDate = events
+    .filter((e) => ["full", "submission"].includes(e.type))
+    .map((e) => e.date)
+    .sort()
+    .at(-1);
+  const afterFull = types.some((t) =>
+    [
+      "rebuttal",
+      "notification",
+      "final_decision",
+      "discussion_start",
+      "rebuttal_start",
+    ].includes(t),
+  );
+  const candidates = events
+    .filter(
+      (e) =>
+        types.includes(e.type) &&
+        (!afterFull || !fullDate || e.date >= fullDate),
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return (
+    (next && candidates.includes(next) ? next : undefined) ||
+    candidates.find((e) => e.type === "rebuttal") ||
+    candidates.find((e) => passed(e, now) === false) ||
+    candidates.at(-1)
+  );
+}
 export function name(item: Conference) {
   return item.name || item.short_name || item.title || item.id;
 }
@@ -65,14 +136,31 @@ export function localEventTime(
     choice === "local"
       ? Intl.DateTimeFormat().resolvedOptions().timeZone
       : choice;
-  return `${value.toLocaleString(locale === "zh" ? "zh-CN" : "en-GB", {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
     year: "numeric",
-    month: "short",
-    day: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: zone,
-  })} (${zone})`;
+    hourCycle: "h23",
+  }).formatToParts(value);
+  const get = (key: string) => parts.find((p) => p.type === key)?.value || "";
+  const label =
+    zone === "Asia/Shanghai"
+      ? locale === "zh"
+        ? "北京时间"
+        : "Beijing time"
+      : zone === "America/Los_Angeles"
+        ? locale === "zh"
+          ? "太平洋时间"
+          : "Pacific time"
+        : zone === "Etc/GMT+12"
+          ? "AoE (UTC-12)"
+          : zone === "UTC"
+            ? "UTC"
+            : `${locale === "zh" ? "本地时间" : "Local time"} (${zone})`;
+  return `${label} ${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
 export function sourceLabel(item: Conference, locale: string) {

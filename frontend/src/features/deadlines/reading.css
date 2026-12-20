@@ -1,0 +1,113 @@
+.deadlines-page .venue-results .venue-eligibility,
+.conference-dialog .conference-detail-identity .venue-eligibility {
+  border: 0;
+  background: var(--surface-alt);
+  color: var(--muted);
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.deadlines-page .venue-results .venue-eligibility.new_submission {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.venue-card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.venue-card-title h2 {
+  margin: 0;
+}
+.venue-card-title .conference-source-label {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.venue-meeting-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+.venue-meeting-line svg {
+  flex: 0 0 14px;
+  margin-top: 3px;
+}
+.venue-results .conference-card-link {
+  margin-top: 6px;
+  align-self: flex-end;
+}
+.venue-results .conference-card-deadline {
+  margin: 10px 0;
+  padding: 10px;
+}
+.venue-results .conference-card-deadline > strong {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: normal;
+}
+.venue-results .conference-card-deadline > .deadline-local-time,
+.deadline-event .deadline-local-time {
+  margin-top: 2px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+.venue-results .conference-card-deadline .date-only-note {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.deadline-advice {
+  color: var(--muted);
+  font-weight: 400;
+}
+.track-provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  margin: 0 0 14px 20px;
+}
+.track-provenance a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+.deadline-event .deadline-date {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.deadline-event.submission-event .deadline-date {
+  font-weight: 650;
+  color: var(--text);
+}
+.deadline-event.secondary-event {
+  color: var(--muted);
+}
+.deadline-event.secondary-event .deadline-date {
+  font-weight: 400;
+}
+.deadline-event .date-only-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.deadline-event .deadline-event-label {
+  align-items: baseline;
+}
+.deadline-event.secondary-event::before {
+  background: var(--surface-alt);
+  border-color: var(--muted);
+}

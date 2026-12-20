@@ -231,3 +231,9 @@ New submissions only retains venues with a remaining first-submission action; Of
 Display zones include browser local, Beijing, AoE, UTC and DST-aware PT. Only exact UTC milestones are converted. Date-only nodes and their remaining-day calculations keep source-zone semantics.
 
 Copy this view link shares filters and display choices. Details use a stable venue ID; refresh and browser Back/Forward restore the view. Example: `/?view=deadlines&ddl_view=systems&ddl_tags=arch,ai_infra&ddl_mode=timeline&ddl_tz=UTC&venue=isca`. The application owns `view=deadlines`; the module owns `ddl_*`. Following still uses the recipient device, without serializing private followed IDs in links.
+
+### Source synchronization and date display
+
+The header chip opens per-source states for community, official_icml, official_mlsys and official_iclr, with attempt/success times and sanitized error categories. Global and provider times are separate. Missing history is not inferred as a failure. Reload list reads cached records; administrators can synchronize sources: 202 is queued, 409 means an existing task and 429 requires waiting.
+
+Cards prioritize abstract/paper submissions and show OpenReview account advice below. Mini timelines use the same edition/round, with all other rounds preserved in details. Precise source times are followed immediately by selected-zone conversions. Date-only nodes retain unknown clocks and count source-zone calendar days. Calendar download stays in the fixed detail header; source checks are grouped per round.

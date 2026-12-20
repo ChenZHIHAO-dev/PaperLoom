@@ -40,6 +40,9 @@ export const loadVenue = (id: string) =>
     `/deadlines/${encodeURIComponent(id)}`,
   );
 
+export const refreshDeadlineSources = () =>
+  api<{ status: string }>("/deadlines/refresh", { method: "POST" });
+
 export const conferenceCalendarUrl = (id: string, locale: string) =>
   `/api/v1/deadlines/${encodeURIComponent(id)}/calendar.ics?${new URLSearchParams({ locale, upcoming_only: "false" })}`;
 

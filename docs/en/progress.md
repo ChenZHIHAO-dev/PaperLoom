@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-20. Current milestone: `ddl-planning-ui-2026-12-20`; runtime version: `0.1.0`.
+Updated: 2026-12-20. Current milestone: `deadlines-ui-polish-2026-12-20`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -99,7 +99,7 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-21 | ☑ | CCF catalog | **Implemented**: All 681 recommendation rows from CCF 2026 edition seven are imported with version, provenance, rank and field; MLSys remains an additional unranked venue. |
 | FR-22 | ☐ | Publication type verification | **Pending**: Some examples have venue labels; systematic main-track/workshop/paper-type verification remains pending. |
 | FR-23 | ☑ | Selected conference dates and events | **Implemented**: The full CCF directory, cross-field tags, date filtering/order and pagination are implemented, with official ICML/ICLR/MLSys author milestones and community multi-round dates. |
-| FR-24 | ☐ | Time zones and expiry | **Partial**: Source zones/UTC/AoE, date precision, local/Beijing/AoE/UTC/PT display choices, expiry, daily checks, last-good snapshots and conflicts are implemented; complete change history remains pending. |
+| FR-24 | ☐ | Time zones and expiry | **Partial**: Source/AoE display, adjacent exact-time conversion, local/Beijing/AoE/UTC/PT choices, same-round stages, expiry and daily checks are implemented. A sync dialog separates four provider states and sanitized errors. Full change history remains pending. |
 | FR-25 | ☐ | Conference following and ICS | **Partial**: Device-local venue following, server filtering/priority and single/followed-set ICS downloads are connected; account synchronization, automatic subscriptions and message reminders remain pending. |
 | FR-26 | ☐ | Notes and research questions | **Partial**: Free-form notes work; structured questions, experiment plans and daily goals remain pending. |
 | FR-27 | ☐ | Manual Zotero connection | **Partial**: BibTeX/RIS downloads are available; actual Zotero import compatibility still needs a verified example. |
@@ -115,9 +115,18 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
+### deadlines-ui-polish-2026-12-20 · Compact conference lists, sync diagnostics and timezone polish
+
+2026-12-20 · Implemented · Contributors:  · Source ref: `feat/deadlines-ui-polish`
+
+- Started from the latest deployed main without changing the directory, CCF 2026 classifications or official date snapshots. Desktop controls occupy three rows, cards adapt to width and narrow screens fold advanced filters. Maintenance information lives in a header chip/dialog.
+- Four sources retain separate status, attempt/success times and timeout/http_error/parse_error/redirect_blocked categories. Public responses are whitelisted. Readers reload the list; administrators can request real source synchronization with 202/409/429 handling.
+- Primary DDL selection uses abstract/full/submission nodes; account advice is secondary. Mini stages use one edition/round and short years across year boundaries. AoE uses UTC-12, exact converted times sit next to originals and date-only clocks remain unknown. Details have one calendar action and grouped provenance.
+- All 96 DDL backend checks, 12 frontend helper tests and the production build passed. Real browser checks at 1920×1080, 1440×900 and 390px covered both languages/themes, complete first rows, one calendar action and adjacent converted times. Independent DOM/AX review and four-category fixture checks passed. A real local administrator POST completed all four source checks. Production was read-only, with no deployment or paid model calls.
+
 ### ddl-planning-ui-2026-12-20 · Conference timeline, share links and submission filters
 
-2026-12-20 · Implemented · Contributors:  · Source ref: `feat/ddl-planning-ui`
+2026-12-20 · Implemented · Contributors:  · Source ref: `c9ececd8d208ddb4d1423de5015f0ac9dac4eed0303b052a8cf070df291e9c5e`
 
 - Added a current-page twelve-month timeline of actual source dates, five milestone shapes and meeting ranges, with collision lanes, accessible 44px targets and mobile card fallback.
 - Module-owned ddl_* URLs retain view, filters, page, mode, timezone and details through refresh and Back/Forward; public venue reads are independent of list filters. New-submission/official-only filters precede pagination and coverage counts the full selected scope.

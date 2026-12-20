@@ -14,6 +14,7 @@ import math
 import os
 import re
 import threading
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -23,7 +24,9 @@ COMMUNITY_URL = "https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/
 COMMUNITY_SOURCE = "https://github.com/ccfddl/ccf-deadlines"
 INTERVAL = timedelta(days=1)
 MAX_BYTES = 12 * 1024 * 1024
-ACTION_TYPES = {"account", "account_creation", "openreview_account", "registration", "abstract", "full", "submission"}
+ACTION_TYPES = {"abstract", "full", "submission"}
+PROVIDERS = ("community", "official_icml", "official_mlsys", "official_iclr")
+ERROR_CLASSES = {"timeout", "http_error", "parse_error", "redirect_blocked"}
 RESEARCH_TAGS = {
     'arch': frozenset('isca hpca micro asplos ics pact cgo'.split()),
     'systems': frozenset('osdi sosp eurosys acm-sigops-atc fast nsdi middleware socc ppopp cgo'.split()),
@@ -370,22 +373,65 @@ def records(database_path=None, now=None):
     return output
 
 
+def _public_stamp(value):
+    """状态接口仅返回可解析的带时区时间，不原样透传旧缓存内容。"""
+    try:
+        instant = datetime.fromisoformat(value)
+        return stamp(instant) if instant.tzinfo is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _error_class(error):
+    """只暴露固定错误类别，异常正文可能包含代理地址或远端返回内容。"""
+    if isinstance(error, TimeoutError) or (isinstance(error, URLError) and isinstance(error.reason, TimeoutError)):
+        return "timeout"
+    if isinstance(error, HTTPError):
+        return "redirect_blocked" if 300 <= error.code < 400 else "http_error"
+    if isinstance(error, ValueError) and str(error) in {
+        "unexpected_redirect", "Official source redirected; review its registered URL",
+        "Official date source redirected; review the registered URL",
+    }:
+        return "redirect_blocked"
+    if isinstance(error, (URLError, OSError)):
+        return "http_error"
+    return "parse_error"
+
+
 def sync_status(database_path, now=None):
     cache = read_cache(database_path) if database_path else {}
     now = now or utcnow()
-    last = cache.get("last_attempt")
+    last = _public_stamp(cache.get("last_attempt"))
     try:
         next_check = stamp(datetime.fromisoformat(last) + INTERVAL) if last else stamp(now)
-    except ValueError:
+    except (TypeError, ValueError, OverflowError):
         next_check = stamp(now)
     status = cache.get("status", "never")
-    message = cache.get("message")
+    if not isinstance(status, str) or status not in {"never", "running", "ok", "degraded", "interrupted"}:
+        status = "never"
+    message = "Some sources could not be refreshed; previous dates are retained." if status == "degraded" else None
     if status == "running" and database_path and not _lock(database_path).locked():
         status = "interrupted"
         next_check = stamp(now)
         message = "The previous synchronization was interrupted; saved dates are retained."
-    return {"status": status, "last_attempt": last, "last_success": cache.get("last_success"),
-            "next_check": next_check, "message": message, "provider_status": cache.get("provider_status", {}),
+    # 固定四源并白名单序列化；新部署、旧版缓存与中断任务都有明确状态。
+    providers = {}
+    cached_providers = cache.get("provider_status")
+    cached_providers = cached_providers if isinstance(cached_providers, dict) else {}
+    for name in PROVIDERS:
+        previous = cached_providers.get(name, {})
+        previous = previous if isinstance(previous, dict) else {}
+        source_status = previous.get("status", "never")
+        if not isinstance(source_status, str) or source_status not in {"never", "ok", "error", "running", "interrupted"}:
+            source_status = "never"
+        if status == "interrupted" and source_status == "running":
+            source_status = "interrupted"
+        category = previous.get("error_class")
+        providers[name] = {"status": source_status, "last_attempt": _public_stamp(previous.get("last_attempt")),
+                           "last_success": _public_stamp(previous.get("last_success")),
+                           "error_class": category if source_status == "error" and isinstance(category, str) and category in ERROR_CLASSES else None}
+    return {"status": status, "last_attempt": last, "last_success": _public_stamp(cache.get("last_success")),
+            "next_check": next_check, "message": message, "provider_status": providers,
             "interval_hours": 24, "community_source": COMMUNITY_SOURCE}
 
 
@@ -451,6 +497,9 @@ def _perform_refresh(database_path, now):
     fetchers = official_fetchers()
     official_items = {item["id"]: item for item in data.get("official_items", []) if isinstance(item, dict) and item.get("id")}
     for name in ("community", *fetchers):
+        previous = provider.get(name, {})
+        provider[name] = {"status": "running", "last_attempt": stamp(now), "last_success": previous.get("last_success")}
+        _save(database_path, data)
         try:
             if name == "community":
                 data["community"] = fetch_community()
@@ -460,9 +509,9 @@ def _perform_refresh(database_path, now):
                     raise ValueError("official_identity_mismatch")
                 official_items[official["id"]] = official
             provider[name] = {"status": "ok", "last_attempt": stamp(now), "last_success": stamp(now)}
-        except Exception:
-            previous = provider.get(name, {})
-            provider[name] = {**previous, "status": "error", "last_attempt": stamp(now), "error": "source_unavailable_or_invalid"}
+        except Exception as error:
+            provider[name] = {"status": "error", "last_attempt": stamp(now),
+                              "last_success": previous.get("last_success"), "error_class": _error_class(error)}
             failed.append(name)
     data["official_items"] = list(official_items.values())
     data["status"] = "degraded" if failed else "ok"

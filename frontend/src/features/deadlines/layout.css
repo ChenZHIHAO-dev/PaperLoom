@@ -1,0 +1,454 @@
+/* Compact conference workspace; other application pages keep their own measure. */
+.main-content:has(> .deadlines-page) {
+  max-width: 1664px;
+  padding: 20px 32px 32px;
+}
+.deadlines-page {
+  min-width: 0;
+}
+.deadlines-page .conference-heading {
+  margin-bottom: 12px;
+  gap: 12px;
+}
+.deadline-page-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.deadline-page-title h1 {
+  margin: 0;
+}
+.deadline-page-title > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.deadline-controls {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.deadline-control-primary,
+.deadline-control-conditions,
+.deadline-control-planning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.deadline-control-primary {
+  justify-content: space-between;
+}
+.deadline-control-primary .conference-directory-tabs {
+  margin: 0;
+  flex-shrink: 0;
+}
+.deadline-control-display {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deadline-share-button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.deadline-share-button:hover {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.deadline-control-conditions .conference-search {
+  margin: 0;
+  flex: 1 1 260px;
+  max-width: none;
+}
+.deadline-directory-fields {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.deadline-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.deadline-controls select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 220px;
+  padding: 7px 24px 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.deadline-control-conditions .venue-tag-controls {
+  margin: 0;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0;
+  min-width: 0;
+  gap: 6px;
+}
+.deadline-control-conditions .venue-tag-controls button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+.deadline-control-planning {
+  gap: 10px;
+  justify-content: space-between;
+}
+.deadline-control-planning .venue-status-tabs {
+  margin: 0;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.deadline-control-planning .venue-status-tabs button {
+  padding-inline: 9px;
+}
+.deadline-extra-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.deadline-extra-filters select {
+  max-width: 145px;
+}
+.deadline-controls .deadline-check {
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text);
+}
+.deadline-check input {
+  height: 16px;
+  width: 16px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.deadline-filters-toggle {
+  display: none;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+.deadline-follow-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.deadlines-page .conference-grid {
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+.deadlines-page .venue-card-title h2 {
+  margin: 6px 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+.deadlines-page .conference-card-open {
+  padding: 18px 18px 12px;
+}
+.deadlines-page .conference-card-deadline {
+  gap: 3px;
+}
+.deadlines-page .conference-card-deadline > small {
+  line-height: 1.5;
+}
+.deadlines-page .venue-mini-timeline {
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+.deadlines-page .conference-card-link {
+  height: 16px;
+  line-height: 1;
+  margin-top: 2px;
+}
+.deadlines-page .venue-pagination {
+  margin: 8px 0 12px;
+}
+.deadline-sync-chip {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.deadline-sync-chip.is-warning {
+  color: var(--text);
+  background: var(--surface-alt);
+}
+.deadline-sync-chip:focus-visible,
+.deadline-controls button:focus-visible,
+.deadline-controls select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.deadline-sync-dialog {
+  width: min(720px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.deadline-sync-heading {
+  padding: 20px 60px 16px 24px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.deadline-sync-heading h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.deadline-sync-body {
+  overflow: auto;
+  padding: 20px 24px 24px;
+}
+.deadline-sync-global {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.deadline-sync-global dt,
+.deadline-sync-source dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.deadline-sync-global dd,
+.deadline-sync-source dd {
+  margin: 3px 0 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.deadline-sync-zone {
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin: 10px 0 16px;
+}
+.deadline-sync-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.deadline-sync-source {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.deadline-sync-source header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.deadline-sync-source strong {
+  font-size: 0.8125rem;
+}
+.deadline-source-state {
+  color: var(--muted);
+  background: var(--surface-alt);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+.deadline-sync-source dl {
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.deadline-sync-error {
+  font-family: monospace;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  margin: 10px 0 0;
+}
+.deadline-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+@media (max-width: 1650px) {
+  .deadline-control-planning {
+    flex-wrap: wrap;
+  }
+  .deadline-filters-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+  .deadline-extra-filters {
+    display: none;
+  }
+  .deadline-extra-filters.expanded {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: 8px 16px;
+    padding: 8px 0;
+  }
+}
+@media (max-width: 1100px) {
+  .deadline-control-primary {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .deadline-control-display {
+    margin-left: auto;
+  }
+  .deadline-control-conditions .venue-tag-controls {
+    flex: 1 1 100%;
+  }
+  .deadline-control-conditions {
+    flex-wrap: wrap;
+  }
+  .deadline-directory-fields {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 768px) {
+  .main-content:has(> .deadlines-page) {
+    padding: 16px 16px 32px;
+  }
+  .deadline-page-title {
+    gap: 2px;
+  }
+  .deadline-page-title h1 {
+    font-size: 1.25rem;
+  }
+  .deadline-page-title > span {
+    display: none;
+  }
+  .deadline-sync-chip {
+    padding: 6px 9px;
+    font-size: 0.75rem;
+  }
+  .deadline-controls {
+    gap: 10px;
+  }
+  .deadline-control-primary {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .deadline-control-primary .conference-directory-tabs {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+    min-width: 0;
+  }
+  .deadline-control-primary .conference-directory-tabs button {
+    min-width: 0;
+    white-space: normal;
+    padding: 8px 6px;
+    line-height: 1.4;
+  }
+  .deadline-control-display {
+    margin: 0;
+  }
+  .deadline-control-display .venue-display-toggle {
+    display: none;
+  }
+  .deadline-control-display:has(.calendar-download) {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .deadline-directory-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+  }
+  .deadline-directory-fields label {
+    display: flex;
+    min-width: 0;
+  }
+  .deadline-directory-fields select {
+    width: 100%;
+    max-width: none;
+  }
+  .deadline-control-conditions .conference-search {
+    flex-basis: 100%;
+  }
+  .deadline-control-conditions .venue-tag-controls {
+    order: 2;
+  }
+  .deadline-control-planning {
+    gap: 4px;
+  }
+  .deadline-control-planning .venue-status-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .deadline-control-planning .venue-status-tabs button {
+    white-space: nowrap;
+    padding-inline: 7px;
+    font-size: 0.75rem;
+  }
+  .deadline-filters-toggle {
+    font-size: 0;
+    min-width: 44px;
+  }
+  .deadline-filters-toggle svg {
+    width: 20px;
+    height: 20px;
+  }
+  .deadline-extra-filters.expanded {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deadline-extra-filters label:not(.deadline-check) {
+    flex-direction: column;
+    align-items: stretch;
+    white-space: normal;
+  }
+  .deadline-extra-filters select {
+    max-width: none;
+  }
+  .deadlines-page .conference-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deadline-sync-global,
+  .deadline-sync-sources {
+    grid-template-columns: 1fr;
+  }
+  .deadline-sync-body {
+    padding: 16px;
+  }
+  .deadline-sync-global {
+    gap: 8px;
+  }
+  .deadline-sync-global > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .deadline-sync-global dd {
+    margin: 0;
+  }
+}

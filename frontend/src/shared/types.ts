@@ -225,6 +225,7 @@ export interface Conference {
 }
 
 export interface DeadlineEvent {
+  source_checked_at?: string | null;
   days_remaining?: number | null;
   edition_year?: number;
   type: string;
@@ -250,7 +251,7 @@ interface ConferenceField {
   label_en: string;
 }
 
-interface DeadlineSync {
+export interface DeadlineSync {
   status?: string;
   last_attempt?: string | null;
   last_success?: string | null;
@@ -258,6 +259,12 @@ interface DeadlineSync {
   message?: string | null;
   error?: string | null;
   interval_hours?: number;
+  provider_status?: Record<string, {
+    status?: string;
+    last_attempt?: string | null;
+    last_success?: string | null;
+    error_class?: "timeout" | "http_error" | "parse_error" | "redirect_blocked" | null;
+  }>;
 }
 
 export interface ConferenceList {
