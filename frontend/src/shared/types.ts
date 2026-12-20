@@ -25,7 +25,13 @@ export interface VisualManifest {
   parser_version: string;
 }
 export type View =
-  "discover" | "search" | "library" | "deadlines" | "chat" | "settings" | "profile";
+  | "discover"
+  | "search"
+  | "library"
+  | "deadlines"
+  | "chat"
+  | "settings"
+  | "profile";
 export interface User {
   id: number | string;
   username: string;
@@ -155,6 +161,22 @@ export interface PaperList {
   next_offset?: number | null;
 }
 export interface Conference {
+  research_tags?: string[];
+  submission_eligibility?:
+    "new_submission" | "existing_abstract" | "closed" | "unknown";
+  edition_summaries?: {
+    year: number;
+    location?: string;
+    main_start_date?: string;
+    main_end_date?: string;
+    date_note_zh?: string;
+    date_note_en?: string;
+    source_checked_at?: string;
+    start_date?: string;
+    end_date?: string;
+    website?: string;
+    source_kind?: string;
+  }[];
   id: string;
   name?: string;
   short_name?: string;
@@ -203,6 +225,8 @@ export interface Conference {
 }
 
 export interface DeadlineEvent {
+  days_remaining?: number | null;
+  edition_year?: number;
   type: string;
   label_zh: string;
   label_en: string;

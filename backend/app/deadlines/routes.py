@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import Response
 
 from ..auth.dependencies import optional_user, require_user
 from ..papers.repository import list_papers
@@ -17,6 +18,11 @@ router = APIRouter(prefix="/deadlines", tags=["deadlines"])
 def deadlines(request: Request = None, rank: str = "A,B", field: str = "ai",
               kind: Literal["conference", "journal", "all"] = "conference",
               status: Literal["upcoming", "expired", "unknown", "rolling", "all"] = "upcoming",
+              profile: Literal["all", "ai_systems"] = "all", sort: Literal["rank", "deadline", "conference_date"] = "rank",
+              tags: Annotated[str, Query(max_length=300)] = '',
+              ids: Annotated[str | None, Query(max_length=20000)] = None,
+              priority_ids: Annotated[str, Query(max_length=20000)] = '',
+              days: Annotated[int, Query(ge=0, le=365)] = 0,
               query: Annotated[str, Query(max_length=200)] = "",
               offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 12):
     """日期状态每次读取时计算；默认展示 AI A/B 待截止会议。"""
@@ -25,7 +31,8 @@ def deadlines(request: Request = None, rank: str = "A,B", field: str = "ai",
         # 离线单元检查仍可读取完整名录及每个已保存节点。
         return {"items": service.records(now=now)}
     return service.query_records(request.app.state.settings.database_path, now=now, rank=rank, field=field,
-                                 kind=kind, status=status, query=query, offset=offset, limit=limit)
+                                 kind=kind, status=status, query=query, offset=offset, limit=limit, profile=profile, sort=sort, days=days,
+                                 tags=tags, ids=ids, priority_ids=priority_ids)
 
 
 @router.post("/refresh", status_code=202)
@@ -57,6 +64,33 @@ def _venue_matches(paper, venue, ambiguous=False):
         return False
     name = str(venue.get("name") or "")
     return bool(name and re.fullmatch(rf"\s*{re.escape(name)}(?:\s+\d{{4}})?\s*", label, re.IGNORECASE))
+
+
+@router.get('/calendar.ics')
+def selected_calendar(request: Request, ids: Annotated[str, Query(max_length=20000)] = '',
+                      locale: Literal['zh','en'] = 'zh', upcoming_only: bool = False):
+    from .calendar import calendar_collection_bytes
+    selected = {v.strip() for v in ids.split(',') if v.strip()}
+    venues = [v for v in service.records(request.app.state.settings.database_path) if v['id'] in selected]
+    content, count = calendar_collection_bytes(venues, locale=locale, upcoming_only=upcoming_only)
+    if not count:
+        raise HTTPException(409, detail={'code':'dates_unavailable','message':'No selected published dates are available.'})
+    return Response(content, media_type='text/calendar; charset=utf-8', headers={
+        'Content-Disposition':'attachment; filename="paperloom-conferences.ics"', 'Cache-Control':'no-store'})
+
+
+@router.get("/{venue_id}/calendar.ics")
+def venue_calendar(venue_id: str, request: Request, locale: Literal["zh", "en"] = "zh", upcoming_only: bool = False):
+    from .calendar import calendar_bytes
+    venue = next((item for item in service.records(request.app.state.settings.database_path) if item["id"] == venue_id), None)
+    if venue is None:
+        raise HTTPException(404, detail={"code": "venue_not_found", "message": "Venue not found."})
+    content, count = calendar_bytes(venue, locale=locale, upcoming_only=upcoming_only)
+    if not count:
+        raise HTTPException(409, detail={"code": "dates_unavailable", "message": "No published calendar milestones are available."})
+    filename = re.sub(r"[^a-zA-Z0-9_-]", "_", venue_id) + f"-{venue.get('year') or 'dates'}.ics"
+    return Response(content, media_type="text/calendar; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
 @router.get("/{venue_id}/papers")

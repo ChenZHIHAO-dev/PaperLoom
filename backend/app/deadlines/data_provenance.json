@@ -87,5 +87,41 @@
     ],
     "date_precision": "Only abstract/full submissions have official 23:59 AoE times. Other date-only events retain unknown times and, where not stated, unknown timezones.",
     "other_editions": "Other existing snapshot checked_at values are preserved."
+  },
+  "official_date_adapters": {
+    "checked_at": "2026-12-20T08:55:28.037697+00:00",
+    "venues": [
+      "icml",
+      "iclr",
+      "mlsys"
+    ],
+    "sources": [
+      "https://icml.cc/Conferences/2027/Dates",
+      "https://icml.cc/Conferences/2027/CallForPapers",
+      "https://mlsys.org/api/q/list_important_dates?slug=mlsys&calendar_year=2027",
+      "https://mlsys.org/api/q/get_year?slug=mlsys&calendar_year=2027",
+      "https://iclr.cc/Conferences/2027/Dates",
+      "https://iclr.cc/Conferences/2027/CallForPapers"
+    ],
+    "note": "MLSys uses its current first-party public API; obsolete indexed snippets are not date evidence. Each adapter preserves its own last-good snapshot on failure."
+  },
+  "classification_rechecked_at": "2026-12-20",
+  "classification_recheck": "Compared all 681 mirror rows by name/full_name/rank/kind/field. Ranks and fields unchanged; the previously recorded World Wide Web journal title correction remains.",
+  "community_refresh_contract": {
+    "source": "https://github.com/ccfddl/ccf-deadlines",
+    "site": "https://ccfddl.top/",
+    "checked_at": "2026-12-20",
+    "compiled_feed": "https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/initial.json",
+    "source_count": 391,
+    "upstream_schedule": "Compiled on upstream main changes; not a promise of daily updates.",
+    "precision_note": "Upstream default 23:59:59/AoE values are community conventions rather than independently verified official clock times."
+  },
+  "manual_official_rechecks": {
+    "checked_at": "2026-12-20T09:07:47.751015+00:00",
+    "sources": [
+      "https://iscaconf.org/isca2027/",
+      "https://www.usenix.org/conference/osdi27/call-for-papers"
+    ],
+    "note": "Existing dates and locations matched. Added ISCA regular/industry rebuttal period start/end dates; no inferred clock times. These are checked snapshots, not additional automatic adapters."
   }
 }

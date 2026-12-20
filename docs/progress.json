@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18",
-  "current_milestone": "release-manager-2026-12-09",
+  "updated_at": "2026-12-20",
+  "current_milestone": "ddl-planning-2026-12-20",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -324,14 +324,14 @@
     },
     {
       "id": "FR-21",
-      "status": "todo",
+      "status": "done",
       "title": {
         "zh-CN": "CCF目录",
         "en": "CCF catalog"
       },
       "scope": {
-        "zh-CN": "带官方来源、版本与领域的目录待开发。",
-        "en": "A versioned catalog with official sources and fields remains pending."
+        "zh-CN": "CCF2026第七版681条推荐行完整导入，保留版本、来源、级别和领域；MLSys另列未收录补充项。",
+        "en": "All 681 recommendation rows from CCF 2026 edition seven are imported with version, provenance, rank and field; MLSys remains an additional unranked venue."
       }
     },
     {
@@ -354,8 +354,8 @@
         "en": "Selected conference dates and events"
       },
       "scope": {
-        "zh-CN": "CCF2026目录覆盖386条会议、295条期刊；AI A/B筛选、每页12条、官方ICML完整节点与社区年度日期已接入。",
-        "en": "The CCF 2026 directory covers 386 conference and 295 journal recommendations with AI A/B filters, 12-item pages, complete official ICML milestones and community annual dates."
+        "zh-CN": "CCF全目录、交叉研究标签、日期筛选排序和分页已实现，ICML／ICLR／MLSys官网作者节点与社区多轮会期接入。",
+        "en": "The full CCF directory, cross-field tags, date filtering/order and pagination are implemented, with official ICML/ICLR/MLSys author milestones and community multi-round dates."
       }
     },
     {
@@ -366,8 +366,8 @@
         "en": "Time zones and expiry"
       },
       "scope": {
-        "zh-CN": "原时区、UTC、AoE、日期精度、按日来源校准、失败保留及冲突提示已实现；用户时区切换与完整变更历史仍待开发。",
-        "en": "Original timezones,UTC,AoE,precision,daily source checks,failure retention and conflict indicators are implemented; user-zone switching and full change history remain planned."
+        "zh-CN": "原时区／UTC／AoE、精度、精确节点本地换算、每日校准、失败保留及冲突提示已实现；任意时区选择和完整变更历史仍待开发。",
+        "en": "Original zones/UTC/AoE, precision, exact-node local conversion, daily checks, failure retention and conflict indicators are implemented; arbitrary zone selection and full change history remain pending."
       }
     },
     {
@@ -378,8 +378,8 @@
         "en": "Conference following and ICS"
       },
       "scope": {
-        "zh-CN": "会期事件按日校准；关注、日历下载/订阅仍待开发。",
-        "en": "Conference events refresh daily; following and calendar download/subscription remain planned."
+        "zh-CN": "设备本地会议关注、服务端关注筛选与置顶、单会／关注集合ICS下载已接入；账户同步、自动订阅与消息提醒仍待开发。",
+        "en": "Device-local venue following, server filtering/priority and single/followed-set ICS downloads are connected; account synchronization, automatic subscriptions and message reminders remain pending."
       }
     },
     {
@@ -1059,7 +1059,7 @@
       "id": "release-manager-2026-12-09",
       "date": "2026-12-09",
       "status": "done",
-      "source_ref": "main",
+      "source_ref": "5877ae29a790c4ceefbb094c414e4179acf083cb2db27721c4d1eb7d60b8356e",
       "contributors": [],
       "title": {
         "zh-CN": "交互式生产更新与回退",
@@ -1101,6 +1101,37 @@
           "On 2026-12-17 the embedded composer gained one plus picker for images/PDF/DOCX/TXT/Markdown and an upward send arrow, removing count/shortcut rows. Enter sends and Shift+Enter inserts a newline; composition/229/repeated/modified keys do not submit, and unknown sends require an explicit idempotent retry arrow. A 44–160px auto-growing field and in-border attachments free answer height. Fixed the shared preview close defaulting to submit and an extra inner textarea focus line. Immutable owner-only documents bind ordered IDs to turns, limited to four/10 MiB/200,000 characters each; malformed/encrypted/empty/oversized files fail, private PDF diagnostics cannot expose source text, and warning-recovered partial text is rejected. Documents extract text without OCR or visual claims. Complete text joins history while ownership, atomic allowance, cancellation/deletion and retained charges remain intact. The clean Linux build, 146 isolated backend checks (39 document+32 chat+26 visual chat+21 accounting+28 vision, all normal file exits), 17 offline UI scenarios, independent screenshot review and 9 deployed UI checks passed. One live synthetic draft was uploaded/previewed/deleted without a turn. Existing paper/reading/chat/image/charge counts and content digests are unchanged, with zero new model calls or database export.",
           "On 2026-12-18 clipboard images and reader translation were implemented. Actual Chromium clipboard PNG and regular text paste use the existing chat composer, including embedded chat. Bilingual reading maps translations to PDF pages, HTML blocks and actual abstract coverage. Remaining-body and selection requests, Chinese/English target choice, math rendering, personal versioned caches, unsent cancellation and shared allowance/translation usage are connected. Nineteen reader checks and 117 accounting/management/event regressions passed, with seven final translation-focused checks. The production build and ten offline Chromium scenarios passed (seven fixture translations and one fixture image-chat call, zero page errors). No paid live-model call was made; scan OCR and live translation quality remain follow-up.",
           "On 2026-12-18 selection and page results moved into independent collapsible sections in the Translation panel, with a split mobile original/result view. Translations use paragraph indentation, centered display equations and tagged KaTeX. Numbered PDF equations copied into saved text are rendered on demand from uniquely matched original glyph geometry through the isolated worker. All five actual saved page-5 equations and a dense 12-equation fixture were recovered. Four new equation tests, 63 translation/visual regressions, the production build and five offline Chromium scenarios passed. Hidden sections pause reads and heavy rendering; folding and switching tabs retain results. No paid model request was made."
+        ]
+      }
+    },
+    {
+      "id": "ddl-planning-2026-12-20",
+      "date": "2026-12-20",
+      "status": "done",
+      "source_ref": "feat/ddl-planning",
+      "contributors": [],
+      "title": {
+        "zh-CN": "会议投稿规划与多来源日期完善",
+        "en": "Conference planning and multi-source date coverage"
+      },
+      "changes": {
+        "zh-CN": [
+          "在本地feat/ddl-planning分支继续开发，保留未提交状态。分类仍使用CCF2026完整目录；新增独立研究标签、设备关注和规划视图。",
+          "ICML、ICLR和MLSys官网真实刷新已验证；各来源独立保留快照。日历保留精确UTC或日期型全天标记，会议举办区间单独导出。",
+          "独立审阅PR10并完成87项离线回归，未发现可确认的高优先身份隔离问题；注册默认开启、数据库含个人模型配置和生成内容质量边界已记录。",
+          "修复唯一简称跨领域匹配、全TBD占位覆盖、多届有效轮次保留、社区会期解析与补全文资格排序。七类研究标签、关注置顶、时间窗及排序在分页前处理；682条目录保持完整，MLSys不赋CCF等级。",
+          "会期页面增加四类视角、设备关注、桌面表格、五阶段提示、原时区／精确节点本地换算与按届次及track分组详情。手机折叠高级筛选并回退卡片；详情导航固定，已知会期和节点可单独或合并下载日历。",
+          "后端全量回归1172项通过；随后新增边界用例的最终DDL专项72项通过（与全量重叠）。前端生产构建及工具函数回归通过；真实浏览器检查桌面／390px、中文浅色／英文深色、标签、表格、关注持久化、固定详情导航与无日期409提示。浏览器下载的合并日历核验为13个唯一事件及正确日期／UTC和折行。",
+          "真实CCFDDL社区与ICML／ICLR／MLSys官网四来源刷新通过，另人工复核ISCA及OSDI快照。未知日期保持未知；账户关注同步、任意时区选择、自动日历订阅及消息提醒尚未完成。本轮仅本地改动，未提交、未创建PR、未部署生产，未调用付费模型。"
+        ],
+        "en": [
+          "Continue on local feat/ddl-planning without committing. Preserve the full CCF 2026 directory while adding independent research tags, device following and planning views.",
+          "Live ICML, ICLR and MLSys official refresh succeeded, with per-provider last-good snapshots. Calendars retain exact UTC or date-only markers and separate meeting ranges.",
+          "Independent PR10 review and 87 offline regressions found no confirmed high-priority ownership issue; default-open registration, personal model settings in the database and output-quality limits are recorded.",
+          "Fixed unique-name cross-field matching, all-TBD placeholders, retained active editions/rounds, community meeting ranges and existing-abstract eligibility ordering. Seven research tags, followed priority, time windows and ordering apply before pagination. All 682 directory records remain; MLSys has no CCF rank.",
+          "Added four planning views, device following, desktop comparisons, five-stage milestones, source timezones/local conversion for precise instants and edition/track details. Mobile collapses advanced filters and uses cards; the detail header stays fixed. Known milestones and meeting dates export individually or as one calendar.",
+          "All 1172 backend regressions passed; the final 72 DDL-focused tests include later edge cases and overlap that suite. The production frontend build and utility regressions passed. Real browser checks covered desktop/390px, Chinese light/English dark, tags, table, persistent following, fixed detail navigation and empty-date 409 feedback. The downloaded merged calendar contains 13 unique events with valid date/UTC formatting and folding.",
+          "Live CCFDDL plus ICML/ICLR/MLSys official refresh succeeded; ISCA/OSDI snapshots were manually checked. Unknown dates remain unknown. Account-follow sync, arbitrary timezone selection, calendar subscriptions and reminders remain pending. This work is local, uncommitted, without a PR or production deployment and with no paid model calls."
         ]
       }
     }

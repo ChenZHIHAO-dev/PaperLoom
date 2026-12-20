@@ -9554,6 +9554,7 @@
     "classification_source": null,
     "website": "https://mlsys.org/",
     "classification_note_zh": "现有关注会议，未列入所用CCF 2026目录。",
-    "classification_note_en": "Existing watched venue, not listed in the CCF 2026 directory used here."
+    "classification_note_en": "Existing watched venue, not listed in the CCF 2026 directory used here.",
+    "bibliography_url": "https://dblp.org/db/conf/mlsys/"
   }
 ]

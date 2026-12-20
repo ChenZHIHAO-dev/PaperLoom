@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-18. Current milestone: `release-manager-2026-12-09`; runtime version: `0.1.0`.
+Updated: 2026-12-20. Current milestone: `ddl-planning-2026-12-20`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -96,11 +96,11 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 | FR-18 | ☐ | Saved papers, notes and reading state | **Partial**: Cloud bookmarks, personal PDFs, autosaved notes, resume positions, read status and annotations persist by account. Tags and lists remain pending. |
 | FR-19 | ☐ | Citation and data export | **Partial**: BibTeX/RIS export works; Markdown/CSV/JSON export remains pending. |
 | FR-20 | ☐ | Stable links and sharing | **Partial**: Stable-ID detail links work; sharing controls, version links and previews remain pending. |
-| FR-21 | ☐ | CCF catalog | **Pending**: A versioned catalog with official sources and fields remains pending. |
+| FR-21 | ☑ | CCF catalog | **Implemented**: All 681 recommendation rows from CCF 2026 edition seven are imported with version, provenance, rank and field; MLSys remains an additional unranked venue. |
 | FR-22 | ☐ | Publication type verification | **Pending**: Some examples have venue labels; systematic main-track/workshop/paper-type verification remains pending. |
-| FR-23 | ☑ | Selected conference dates and events | **Implemented**: The CCF 2026 directory covers 386 conference and 295 journal recommendations with AI A/B filters, 12-item pages, complete official ICML milestones and community annual dates. |
-| FR-24 | ☐ | Time zones and expiry | **Partial**: Original timezones,UTC,AoE,precision,daily source checks,failure retention and conflict indicators are implemented; user-zone switching and full change history remain planned. |
-| FR-25 | ☐ | Conference following and ICS | **Partial**: Conference events refresh daily; following and calendar download/subscription remain planned. |
+| FR-23 | ☑ | Selected conference dates and events | **Implemented**: The full CCF directory, cross-field tags, date filtering/order and pagination are implemented, with official ICML/ICLR/MLSys author milestones and community multi-round dates. |
+| FR-24 | ☐ | Time zones and expiry | **Partial**: Original zones/UTC/AoE, precision, exact-node local conversion, daily checks, failure retention and conflict indicators are implemented; arbitrary zone selection and full change history remain pending. |
+| FR-25 | ☐ | Conference following and ICS | **Partial**: Device-local venue following, server filtering/priority and single/followed-set ICS downloads are connected; account synchronization, automatic subscriptions and message reminders remain pending. |
 | FR-26 | ☐ | Notes and research questions | **Partial**: Free-form notes work; structured questions, experiment plans and daily goals remain pending. |
 | FR-27 | ☐ | Manual Zotero connection | **Partial**: BibTeX/RIS downloads are available; actual Zotero import compatibility still needs a verified example. |
 | FR-28 | ☐ | Authorized Zotero sync | **Pending**: Collection authorization, incremental sync, conflict handling and revocation remain pending. |
@@ -115,9 +115,21 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
+### ddl-planning-2026-12-20 · Conference planning and multi-source date coverage
+
+2026-12-20 · Implemented · Contributors:  · Source ref: `feat/ddl-planning`
+
+- Continue on local feat/ddl-planning without committing. Preserve the full CCF 2026 directory while adding independent research tags, device following and planning views.
+- Live ICML, ICLR and MLSys official refresh succeeded, with per-provider last-good snapshots. Calendars retain exact UTC or date-only markers and separate meeting ranges.
+- Independent PR10 review and 87 offline regressions found no confirmed high-priority ownership issue; default-open registration, personal model settings in the database and output-quality limits are recorded.
+- Fixed unique-name cross-field matching, all-TBD placeholders, retained active editions/rounds, community meeting ranges and existing-abstract eligibility ordering. Seven research tags, followed priority, time windows and ordering apply before pagination. All 682 directory records remain; MLSys has no CCF rank.
+- Added four planning views, device following, desktop comparisons, five-stage milestones, source timezones/local conversion for precise instants and edition/track details. Mobile collapses advanced filters and uses cards; the detail header stays fixed. Known milestones and meeting dates export individually or as one calendar.
+- All 1172 backend regressions passed; the final 72 DDL-focused tests include later edge cases and overlap that suite. The production frontend build and utility regressions passed. Real browser checks covered desktop/390px, Chinese light/English dark, tags, table, persistent following, fixed detail navigation and empty-date 409 feedback. The downloaded merged calendar contains 13 unique events with valid date/UTC formatting and folding.
+- Live CCFDDL plus ICML/ICLR/MLSys official refresh succeeded; ISCA/OSDI snapshots were manually checked. Unknown dates remain unknown. Account-follow sync, arbitrary timezone selection, calendar subscriptions and reminders remain pending. This work is local, uncommitted, without a PR or production deployment and with no paid model calls.
+
 ### release-manager-2026-12-09 · Interactive production release maintenance
 
-2026-12-09 · Implemented · Contributors:  · Source ref: `main`
+2026-12-09 · Implemented · Contributors:  · Source ref: `5877ae29a790c4ceefbb094c414e4179acf083cb2db27721c4d1eb7d60b8356e`
 
 - Added a host menu and CLI for verified pulls, one stopped-write SQLite snapshot, configuration rotation, container checks and targeted image cleanup. Rollback keeps the live database; same-version updates preserve backups, failed switches restore configuration and interrupted transactions support explicit recovery.
 - All 25 maintenance tests passed in an isolated Linux directory, with independent safety review. Live status/menu, same-version no-op and backup quick_check passed. Installed the entry, reconciled manually changed release metadata and removed three old images, retaining current and previous versions without changing the app container, Caddy, other services or private settings.

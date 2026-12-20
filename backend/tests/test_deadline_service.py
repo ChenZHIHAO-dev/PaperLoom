@@ -108,6 +108,7 @@ def test_refresh_failure_preserves_previous_provider_and_success(monkeypatch, tm
     service._save(path, previous)
     monkeypatch.setattr(service, "fetch_community", lambda: (_ for _ in ()).throw(ValueError("invalid private details")))
     monkeypatch.setattr(icml, "fetch_icml", lambda: {"id": "icml", "events": []})
+    monkeypatch.setattr(service, "official_fetchers", lambda: {"official_icml": icml.fetch_icml})
     result = service.refresh(path, instant())
     saved = service.read_cache(path)
     assert saved["community"] == previous["community"]
@@ -124,6 +125,7 @@ def test_reserved_manual_refresh_rejects_overlap_then_cooldown(monkeypatch, tmp_
         return []
     monkeypatch.setattr(service, "fetch_community", blocking)
     monkeypatch.setattr(icml, "fetch_icml", lambda: {"id": "icml", "events": []})
+    monkeypatch.setattr(service, "official_fetchers", lambda: {"official_icml": icml.fetch_icml})
     path = tmp_path / "db"
     assert service.begin_refresh(path, instant()) == "queued"
     assert entered.wait(2)
