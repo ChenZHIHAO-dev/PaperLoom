@@ -95,7 +95,11 @@ def test_fallback_feed_cannot_exceed_new_limit(settings,monkeypatch):
 
 
 def test_limit_survives_continuation_and_waits_for_normal_interval(settings,monkeypatch):
-    calls=[];records=[entry(74000+i,title=f'Efficient inference fixture number {i}') for i in range(5)]
+    # 增量窗口随运行日移动，合成记录的更新时间也应落在最近 30 天内。
+    updated = (scheduler.utcnow() - timedelta(hours=1)).isoformat()
+    calls = []
+    records = [entry(74000+i, title=f'Efficient inference fixture number {i}', updated=updated)
+               for i in range(5)]
     monkeypatch.setattr(service,'fetch',paged_fetch(records,calls))
     with TestClient(create_app(settings)) as client:
         sign_in(client)

@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timedelta, timezone
 import time
 
 from fastapi.testclient import TestClient
@@ -57,7 +58,10 @@ def test_refresh_is_authenticated_cached_persistent_and_failure_keeps_records(tm
 
     def fetch(path, source):
         calls.append(source["id"])
-        return (ATOM if source["id"] == "arxiv" else HTML), "fixture-etag", None
+        # Keep this synthetic update within the rolling incremental window.
+        recent = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat().encode()
+        atom = ATOM.replace(b"2026-11-21T00:00:00Z", recent)
+        return (atom if source["id"] == "arxiv" else HTML), "fixture-etag", None
 
     monkeypatch.setattr(service, "fetch", fetch)
     with TestClient(create_app(settings)) as client:
