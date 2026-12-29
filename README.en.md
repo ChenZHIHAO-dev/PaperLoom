@@ -124,13 +124,13 @@ Relevant frontend/backend, dependency and build changes on main publish an image
 
 | Page | Operation |
 | --- | --- |
-| Discover | Browse published cards by tag or switch to Catalog for paper filters |
-| Search | Search published cards or switch to the full paper catalog |
-| [Publish](docs/en/usage.md#publish-and-read-paper-cards) | Sign in and select ＋ Publish. Add a title and Markdown body. Import notes, attach up to five images or request a single AI draft. |
+| Discover | Browse published posts by topic, search their content and sort by publication time |
+| Papers | Search and filter the public catalog, skim abstracts and sign in to save papers or start a linked post with Write |
+| [Publish](docs/en/usage.md#publish-and-read-paper-cards) | Sign in and select ＋ Publish. Import notes, use split preview, attach figures or request AI assistance. Only the title and body are required |
 | Paper detail | Read abstracts, sources and available analysis; open originals/evidence locators |
-| Saved papers/notes | Sign in to save papers, write notes and export BibTeX |
+| My space | Manage saved papers, private PDFs, notes, published posts, drafts and archived posts |
 | Conferences | Inspect selected verified dates, tracks, time zones and official sources |
-| My | Sign in/out and configure language, theme and interests |
+| Settings and AI chat | Open Settings in My space for theme, language, topics and model configuration. AI conversations are private |
 
 The current version contains bounded source imports and curated reading examples; covers are application illustrations. See the [user guide](docs/en/usage.md) for operations and content scope.
 

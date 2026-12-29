@@ -9,7 +9,7 @@ import {
 import type { User } from "../../shared/types";
 import { ApiError } from "../../shared/api";
 import { Dialog } from "../../shared/Dialog";
-import { usePreferences } from "../settings/preferences";
+import { PreferencesProvider, usePreferences } from "../settings/preferences";
 import { AuthForm, type AuthMode, type RegistrationStatus } from "./AuthForm";
 import { getSession, register, signIn, signOut } from "./api";
 
@@ -25,11 +25,11 @@ const Context = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [entry, setEntry] = useState<AuthMode | null>(null);
-  const [registration, setRegistration] = useState<RegistrationStatus>("checking");
+  const [registration, setRegistration] =
+    useState<RegistrationStatus>("checking");
   const [workingMode, setWorkingMode] = useState<AuthMode | null>(null);
   const requestInFlight = useRef(false);
   const sessionRevision = useRef(0);
-  const { tr } = usePreferences();
   const close = useCallback(() => setEntry(null), []);
 
   const refreshSession = useCallback(async () => {
@@ -52,18 +52,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshSession]);
 
-  async function authenticate(mode: AuthMode, username: string, password: string) {
+  async function authenticate(
+    mode: AuthMode,
+    username: string,
+    password: string,
+  ) {
     if (requestInFlight.current) return;
     requestInFlight.current = true;
     setWorkingMode(mode);
     try {
-      const session = await (mode === "register" ? register(username, password) : signIn(username, password));
+      const session = await (mode === "register"
+        ? register(username, password)
+        : signIn(username, password));
       sessionRevision.current++;
       setUser(session.user);
       setRegistration(session.registration_open ? "open" : "closed");
       close();
     } catch (error) {
-      if (mode === "register" && error instanceof ApiError && error.code === "registration_closed") {
+      if (
+        mode === "register" &&
+        error instanceof ApiError &&
+        error.code === "registration_closed"
+      ) {
         sessionRevision.current++;
         setRegistration("closed");
       }
@@ -79,7 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         openLogin: () => setEntry("login"),
-        openRegistration: registration === "open" ? () => setEntry("register") : undefined,
+        openRegistration:
+          registration === "open" ? () => setEntry("register") : undefined,
         logout: async () => {
           await signOut();
           sessionRevision.current++;
@@ -87,23 +98,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       }}
     >
-      {children}
-      {entry && (
-        <Dialog
-          label={tr("登录或注册", "Sign in or create an account")}
-          onClose={close}
-          className="auth-dialog"
-        >
-          <AuthForm
-            initialMode={entry}
-            registration={registration}
-            workingMode={workingMode}
-            onSubmit={authenticate}
-            onCheckRegistration={refreshSession}
-          />
-        </Dialog>
-      )}
+      <PreferencesProvider key={user?.id ?? "guest"} owner={user?.id}>
+        {children}
+        {entry && (
+          <LoginDialog onClose={close}>
+            <AuthForm
+              initialMode={entry}
+              registration={registration}
+              workingMode={workingMode}
+              onSubmit={authenticate}
+              onCheckRegistration={refreshSession}
+            />
+          </LoginDialog>
+        )}
+      </PreferencesProvider>
     </Context.Provider>
+  );
+}
+
+function LoginDialog({
+  children,
+  onClose,
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
+  const { tr } = usePreferences();
+  return (
+    <Dialog
+      label={tr("登录或注册", "Sign in or create an account")}
+      onClose={onClose}
+      className="auth-dialog"
+    >
+      {children}
+    </Dialog>
   );
 }
 

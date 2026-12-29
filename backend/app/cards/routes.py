@@ -16,13 +16,15 @@ router = APIRouter(prefix="/cards", tags=["cards"])
 @router.get("")
 def cards(request: Request, scope: Literal["published", "mine", "candidate"] = "published",
           status: Literal["draft", "published", "archived"] | None = None,
+          sort: Literal["newest", "oldest"] = "newest",
+          paper_id: str | None = Query(None, min_length=1, max_length=512),
           q: str = Query("", max_length=200), tag: str = Query("", max_length=32),
           offset: int = Query(0, ge=0), limit: int = Query(24, ge=1, le=100),
           user: dict | None = Depends(optional_user)):
     if scope != "published" and not user:
         reject("authentication_required", 401)
     return store.browse(request.app.state.settings.database_path, user["id"] if user else None,
-                        scope, status, tag.strip(), q, offset, limit)
+                        scope, status, tag.strip(), q, offset, limit, sort=sort, paper_id=paper_id)
 
 
 @router.get("/preferences")

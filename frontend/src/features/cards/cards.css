@@ -36,8 +36,8 @@
   align-items: center;
 }
 .pl-cards-heading {
-  gap: 10px;
-  margin: 0 0 14px;
+  gap: 12px;
+  margin: 0 0 16px;
   flex-wrap: wrap;
 }
 .pl-cards-heading h1 {
@@ -56,7 +56,7 @@
   overscroll-behavior-inline: contain;
 }
 .pl-sections {
-  gap: 26px;
+  gap: 24px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 16px;
 }
@@ -72,7 +72,7 @@
 .pl-sections button {
   border-radius: 0;
   padding: 0 2px;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
 }
 .pl-sections button[aria-pressed="true"] {
   color: var(--text);
@@ -80,15 +80,15 @@
   border-color: var(--accent);
 }
 .pl-filter-strip {
-  gap: 6px;
-  margin: 0 0 20px;
+  gap: var(--space-unit);
+  margin: 0 0 24px;
 }
 .pl-filter-strip button,
 .pl-questions > div:first-child button {
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 22px;
   background: var(--surface-alt);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 .pl-filter-strip button[aria-pressed="true"] {
   background: var(--text);
@@ -110,7 +110,7 @@
 @media (min-width: 1024px) {
   .pl-wall {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 20px;
+    column-gap: 24px;
   }
 }
 @media (min-width: 1536px) {
@@ -285,13 +285,14 @@
   margin-inline: auto;
 }
 .pl-worklist article {
-  gap: 18px;
-  padding: 17px 2px;
+  gap: 16px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--line);
   justify-content: space-between;
   overflow-wrap: anywhere;
 }
-.pl-worklist h3 {
+.pl-worklist h3,
+.pl-work-title {
   font-size: 1.03rem;
   line-height: 1.5;
 }
@@ -307,11 +308,21 @@
   min-height: 44px;
 }
 .pl-lookup {
-  gap: 9px;
-  padding: 0 14px;
-  max-width: 550px;
+  gap: var(--space-unit);
+  padding: 0 12px;
+  max-width: 520px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  border: 1px solid var(--line);
   background: var(--surface-alt);
   border-radius: 12px;
+}
+.pl-lookup:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-wash);
+}
+.pl-lookup input:focus-visible {
+  outline: none;
 }
 .pl-lookup input {
   flex: 1;
@@ -322,6 +333,7 @@
   color: var(--text);
 }
 .pl-lookup button {
+  min-width: 44px;
   color: var(--accent);
   min-height: 44px;
 }
@@ -586,7 +598,7 @@
     gap: 4px;
   }
   .pl-sections {
-    gap: 19px;
+    gap: 16px;
     margin-bottom: 12px;
   }
   .pl-filter-strip {
@@ -616,7 +628,62 @@
   .pl-worklist article {
     gap: 7px;
   }
-  .pl-worklist h3 {
+  .pl-worklist h3,
+  .pl-work-title {
     font-size: 0.95rem;
+  }
+}
+
+.pl-feed-sort {
+  min-height: 44px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  border-radius: var(--radius-control);
+  padding: 0 12px;
+  font-size: 0.88rem;
+}
+.pl-work-cover {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 64px;
+  border-radius: var(--radius-control);
+  flex: none;
+  background: var(--nav);
+  color: var(--accent);
+  overflow: hidden;
+}
+.pl-work-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pl-worklist article > div {
+  flex: 1;
+  min-width: 0;
+}
+.pl-work-title {
+  font-weight: 650;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pl-work-title:hover {
+  color: var(--accent);
+}
+.pl-worklist .button {
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .pl-space .pl-work-cover {
+    width: 40px;
+    height: 48px;
+  }
+  .pl-space .pl-cards-heading .auth-identity {
+    display: none;
+  }
+  .pl-space .pl-worklist .button {
+    padding-inline: 8px;
   }
 }

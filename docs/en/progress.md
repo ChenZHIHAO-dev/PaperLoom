@@ -4,7 +4,7 @@
 
 > Generated from [progress.json](../progress.json). Edit that source and run `python tools/render_progress.py`; do not edit this page directly.
 
-Updated: 2026-12-29. Current milestone: `reading-library-deadlines-2026-12-29`; runtime version: `0.1.0`.
+Updated: 2026-12-29. Current milestone: `publishing-workbench-2026-12-29`; runtime version: `0.1.0`.
 
 The entries below are handoff milestones, not claims that matching Git tags exist. Check source references against Git history.
 
@@ -115,9 +115,17 @@ See the [technical plan](technical-plan.md) for the breakdown and interfaces, an
 
 ## Milestone and handoff history
 
-### reading-library-deadlines-2026-12-29 · Markdown composer, curated reading, folders and deadline changes
+### publishing-workbench-2026-12-29 · Public papers, My space and the full-screen editor
 
 2026-12-29 · Implemented · Contributors:  · Source ref: `feat/reading-queue-deadline-changes`
+
+- Discover lists published posts in either chronological order. Papers supports catalog search, quick reading and linked writing. Collection management remains admin-only. My space groups saved items, posts, drafts and archives per account.
+- Desktop starts in split view and phones in instant mode. A sidebar or bottom sheet holds figures, metadata and single-post AI suggestions. Authors choose insertion or replacement. In-app exit and deletion use custom confirmation dialogs.
+- Passed 1,239 backend tests, 23 frontend tests and production build. Chrome covered two accounts, desktop, phone, both languages and themes. A restart and linked post preserved 440 simulated catalog records and private library rows. Model responses were mocked.
+
+### reading-library-deadlines-2026-12-29 · Markdown composer, curated reading, folders and deadline changes
+
+2026-12-29 · Implemented · Contributors:  · Source ref: `096d7f36e54e7859f31f608be9aa6a2d06b10b1338a93ed2c680fe7b8ddb676b`
 
 - Featured shows manually published cards. Candidates, single-note Markdown import, figures, drafts, withdrawal, archiving, individual AI drafts and follow-up questions are available. A simulated upgrade retained all 440 catalog records.
 - Filtered quick reading, original abstract fallback, manual review preview, draft questions and an unsaved DeepSeek preset.

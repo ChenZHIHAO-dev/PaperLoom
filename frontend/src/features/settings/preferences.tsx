@@ -20,13 +20,21 @@ function stored<T>(key: string, fallback: T): T {
 }
 export function PreferencesProvider({
   children,
+  owner,
 }: {
+  owner?: number | string;
   children: React.ReactNode;
 }) {
-  const [locale, setLocale] = useState<Locale>(() => stored("pl.locale", "zh"));
-  const [theme, setTheme] = useState<Theme>(() => stored("pl.theme", "system"));
+  // The session boundary remounts this provider on account changes.
+  const scope = owner == null ? "pl" : `pl.account.${owner}`;
+  const [locale, setLocale] = useState<Locale>(() =>
+    stored(`${scope}.locale`, stored("pl.locale", "zh")),
+  );
+  const [theme, setTheme] = useState<Theme>(() =>
+    stored(`${scope}.theme`, stored("pl.theme", "system")),
+  );
   const [interests, updateInterests] = useState<string[]>(() =>
-    expandTopicIds(stored("pl.interests", [])),
+    expandTopicIds(stored(`${scope}.interests`, [])),
   );
   useEffect(() => {
     // 热更新会保留组件状态，因此已打开页面中的旧选择也需要迁移。
@@ -39,14 +47,14 @@ export function PreferencesProvider({
     });
   }, []);
   useEffect(() => {
-    localStorage.setItem("pl.locale", JSON.stringify(locale));
+    localStorage.setItem(`${scope}.locale`, JSON.stringify(locale));
     document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
-  }, [locale]);
+  }, [scope, locale]);
   useEffect(() => {
-    localStorage.setItem("pl.interests", JSON.stringify(interests));
-  }, [interests]);
+    localStorage.setItem(`${scope}.interests`, JSON.stringify(interests));
+  }, [scope, interests]);
   useEffect(() => {
-    localStorage.setItem("pl.theme", JSON.stringify(theme));
+    localStorage.setItem(`${scope}.theme`, JSON.stringify(theme));
     const mq = matchMedia("(prefers-color-scheme: dark)");
     const apply = () =>
       (document.documentElement.dataset.theme =
@@ -54,7 +62,7 @@ export function PreferencesProvider({
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, [theme]);
+  }, [scope, theme]);
   return (
     <Context.Provider
       value={{

@@ -33,9 +33,9 @@ export function LibraryPage(props: LibraryProps) {
 
   return (
     <>
-      <header className="page-heading"><h1>{tr("我的论文库", "My library")}</h1></header>
+      <header className="page-heading"><h1>{tr("我的收藏", "Saved")}</h1></header>
       <Empty
-        title={tr("登录后管理论文库", "Sign in to manage your library")}
+        title={tr("登录后管理收藏", "Sign in to manage saved papers")}
         body={tr("登录后可导入本地 PDF、收藏云端论文和保存阅读笔记。", "Sign in to import PDFs, save cloud papers, and keep reading notes.")}
         action={<button className="button primary" type="button" onClick={openLogin}>{tr("登录", "Sign in")}</button>}
       />
@@ -146,36 +146,32 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision, own
 
   return (
     <div className="personal-library">
-      <header className="page-heading library-page-heading">
-        <div>
-          <h1>{tr("我的论文库", "My library")}</h1>
-          <p>{tr("在同一处整理本地 PDF、云端论文和阅读笔记。", "Keep local PDFs, cloud papers, and reading notes together.")}</p>
-        </div>
-        <div className="library-heading-actions">
-          {canExport && (
-            <a className="button secondary" href="/api/v1/export?format=bibtex">
-              <Download size={16} aria-hidden="true" /> {tr("导出全部云端收藏", "Export all saved cloud papers")}
-            </a>
-          )}
-          <button className="button primary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
-            <Upload size={17} aria-hidden="true" /> {uploading ? tr("正在导入…", "Importing…") : tr("上传 PDF", "Upload PDF")}
-          </button>
-          <input ref={input} type="file" accept=".pdf,application/pdf" hidden onChange={(event) => void upload(event)} />
-        </div>
-      </header>
       <div className="library-filters">
-        <div className="library-tabs" role="group" aria-label={tr("论文来源", "Paper source")}>
-          {sources.map(({ value, icon: Icon, label }) => (
-            <button
-              type="button"
-              key={value}
-              className={query.source === value ? "selected" : ""}
-              aria-pressed={query.source === value}
-              onClick={() => updateQuery({ source: value })}
-            >
-              <Icon size={17} aria-hidden="true" /> {label} {collection && <span>{collection.counts[value]}</span>}
+        <div className="library-source-row">
+          <div className="library-tabs" role="group" aria-label={tr("论文来源", "Paper source")}>
+            {sources.map(({ value, icon: Icon, label }) => (
+              <button
+                type="button"
+                key={value}
+                className={query.source === value ? "selected" : ""}
+                aria-pressed={query.source === value}
+                onClick={() => updateQuery({ source: value })}
+              >
+                <Icon size={17} aria-hidden="true" /> {label} {collection && <span>{collection.counts[value]}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="library-heading-actions">
+            {canExport && (
+              <a className="button secondary" href="/api/v1/export?format=bibtex">
+                <Download size={16} aria-hidden="true" /> {tr("导出云端收藏", "Export saved papers")}
+              </a>
+            )}
+            <button className="button primary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
+              <Upload size={17} aria-hidden="true" /> {uploading ? tr("正在导入…", "Importing…") : tr("上传 PDF", "Upload PDF")}
             </button>
-          ))}
+            <input ref={input} type="file" accept=".pdf,application/pdf" hidden onChange={(event) => void upload(event)} />
+          </div>
         </div>
         <div className="library-tools">
           <form className="library-search" onSubmit={submitSearch} role="search">
@@ -186,7 +182,7 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision, own
                 setSearch(event.target.value);
                 if (!event.target.value && query.q) updateQuery({ q: "" });
               }}
-              aria-label={tr("搜索论文库", "Search my library")}
+              aria-label={tr("搜索我的收藏", "Search my library")}
               placeholder={tr("搜索标题、作者或笔记", "Search titles, authors, or notes")}
               maxLength={200}
             />
@@ -206,22 +202,18 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision, own
       </div>
       {notice && <p className={notice.error ? "library-error library-notice" : "library-notice"} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
       {failed ? (
-        <Failure label={tr("论文库暂时无法读取。", "Your library could not be loaded.")} retry={() => setRequestVersion((version) => version + 1)} />
+        <Failure label={tr("收藏暂时无法读取。", "Your library could not be loaded.")} retry={() => setRequestVersion((version) => version + 1)} />
       ) : !collection ? (
-        <Loading label={tr("正在读取论文库…", "Loading your library…")} />
+        <Loading label={tr("正在读取收藏…", "Loading your library…")} />
       ) : !collection.items.length ? (
         <Empty
           title={isFiltered ? tr("没有匹配的论文", "No matching papers") : tr("这里还没有论文", "No papers here yet")}
           body={isFiltered
             ? tr("可以调整关键词或筛选条件。", "Adjust your search terms or filters.")
-            : tr("上传 PDF，或在「发现」中收藏云端论文。", "Upload a PDF or save a paper in Discover.")}
+            : tr("上传 PDF，或从论文库收藏论文。", "Upload a PDF or save a paper from Papers.")}
           action={query.folder ? (
             <button type="button" className="button secondary" onClick={() => updateQuery({folder: undefined})}>
               {tr("查看所有文件夹", "Browse all folders")}
-            </button>
-          ) : !isFiltered && query.source !== "cloud" ? (
-            <button className="button secondary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
-              <Upload size={17} aria-hidden="true" /> {tr("上传 PDF", "Upload PDF")}
             </button>
           ) : undefined}
         />

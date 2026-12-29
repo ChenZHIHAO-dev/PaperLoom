@@ -202,3 +202,38 @@ def test_order_mixed_figures(client):
     with Image.open(io.BytesIO(client.get(updated["images"][0]).content)) as cover:
         assert cover.getpixel((0, 0))[:3] == (0, 0, 0)
     assert client.put(path, json={**payload, "keep_images": updated["images"], "images": [png("red")]}).status_code == 422
+
+
+def test_cards_stable_sort_and_pagination(client, settings):
+    ids = [client.post(CARDS, json={**SAMPLE, "title_zh": str(i)}).json()["id"] for i in range(4)]
+    with connect(settings.database_path) as db:
+        db.execute("UPDATE paper_cards SET published_at=1,updated_at=2")
+    for scope in ("published", "mine", "candidate"):
+        def pg(**params):
+            payload = client.get(CARDS, params={"scope": scope, **params}).json()
+            return [row["id"] for row in payload["items"]]
+        newest = pg()
+        assert pg(sort="newest") == newest
+        if scope != "candidate":
+            assert newest == ids[::-1]
+        assert pg(sort="oldest", limit=1) + pg(sort="oldest", offset=1) == newest[::-1]
+    assert client.get(CARDS, params={"sort": "unknown"}).status_code == 422
+
+
+def test_my_cards_by_canonical_paper_and_status(client, settings):
+    with connect(settings.database_path) as db:
+        db.execute("INSERT INTO paper_aliases VALUES('old-id',?,'{}','test','now')", (PAPER,))
+    for status in ("published", "draft", "archived"):
+        assert client.post(CARDS, json={**SAMPLE, "status": status}).status_code == 201
+    linked = client.post(CARDS, json={**SAMPLE, "paper_id": PAPER, "status": "draft"}).json()
+    for pid in (PAPER, "old-id"):
+        result = client.get(CARDS, params={"scope": "mine", "paper_id": pid}).json()
+        assert result["items"] == [linked]
+        assert client.get(CARDS, params={"scope": "mine", "paper_id": pid, "status": "archived"}).json()["total"] == 0
+    client.cookies.clear()
+    assert client.get(CARDS, params={"scope": "mine", "paper_id": PAPER}).status_code == 401
+    register(client, "second-owner")
+    for status in ("published", "draft", "archived"):
+        assert client.get(CARDS, params={"scope": "mine", "status": status}).json()["total"] == 0
+    assert client.get(CARDS, params={"scope": "mine", "paper_id": "old-id"}).json()["total"] == 0
+    assert client.get(CARDS).json()["total"] == 1

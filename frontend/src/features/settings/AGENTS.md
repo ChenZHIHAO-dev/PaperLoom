@@ -1,6 +1,6 @@
 # Preferences UI
 
-- Own the My page, locale, light/dark/system appearance and on-device interests.
+- Own authenticated account settings, locale, light/dark/system appearance and on-device interests. Keep public browsing independent of these controls.
 - Distinguish local preferences from account data. Show only implemented controls.
 - Keep appearance/language settings inside My and verify persistence across reloads.
 - Use `ui-ux-pro-max` and `playwright` for theme, language, touch and keyboard checks.

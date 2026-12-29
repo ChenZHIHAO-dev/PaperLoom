@@ -1,6 +1,9 @@
-.personal-library .library-page-heading {
-  align-items: flex-start;
-  gap: 16px;
+.library-source-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
 }
 
 .library-heading-actions,
@@ -19,42 +22,46 @@
 
 .library-tabs {
   display: flex;
-  gap: clamp(8px, 2vw, 24px);
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--line);
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: var(--radius-group);
 }
-
 .library-tabs > button {
-  min-height: 48px;
-  padding: 4px 1px 8px;
+  padding: 0 12px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   white-space: nowrap;
-  font-size: 0.875rem;
+  font-size: .875rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
   color: var(--muted);
-  border-bottom: 2px solid transparent;
 }
-
 .library-tabs > button.selected {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+  font-weight: 600;
 }
-
 .library-tabs > button > span {
-  font-size: 0.72rem;
+  font-size: .8125rem;
   color: var(--muted);
-  background: var(--surface-alt);
-  padding: 2px 6px;
-  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.library-tabs > button.selected > span {
+  color: var(--accent);
 }
 
 .library-tools {
-  margin-top: 14px;
+  margin-top: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 20px;
+  gap: 8px 16px;
   justify-content: space-between;
 }
 
@@ -367,14 +374,17 @@
   .library-folder-tools select {
     max-width: none;
   }
-  .personal-library .library-page-heading {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
   .library-heading-actions {
     width: 100%;
+    justify-content: flex-end;
+  }
+  .library-tabs {
+    width: 100%;
+  }
+  .library-tabs > button {
+    padding-inline: 6px;
+    flex: 1;
+    justify-content: center;
   }
 
   .library-search {
