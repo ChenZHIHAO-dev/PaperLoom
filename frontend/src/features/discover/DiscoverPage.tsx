@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Check, ChevronDown, SlidersHorizontal } from "lucide-react";
+import { Bookmark, Check, ChevronDown, GalleryVerticalEnd, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import type { Paper, Topic } from "../../shared/types";
 import { usePreferences } from "../settings/preferences";
+import { useAuth } from "../auth/AuthProvider";
 import { emptyFeedFilters, loadFeed, loadFeedFilterOptions, loadTopics } from "./api";
 import type { FeedFilterOptions, FeedFilters, FeedPaper, Recognition } from "./api";
 import { SourceStatus } from "./SourceStatus";
@@ -11,6 +12,8 @@ import { visibleTopics } from "../../shared/topics";
 import { Empty, Failure, Loading } from "../../shared/State";
 import { Pagination } from "../../shared/Pagination";
 import { Dialog } from "../../shared/Dialog";
+import { QuickRead } from "./QuickRead";
+import { paperStep } from "./quickReadNavigation";
 
 const PAGE_SIZE = 50;
 type FilterDraft = Omit<FeedFilters, "year_from" | "year_to" | "min_citations"> & {
@@ -38,6 +41,7 @@ export function DiscoverPage({
   revision: number;
 }) {
   const { locale, tr, interests } = usePreferences();
+  const { user } = useAuth();
   const [papers, setPapers] = useState<FeedPaper[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [topic, setTopic] = useState("all");
@@ -61,15 +65,31 @@ export function DiscoverPage({
     [onlyInterests, interests, selectedTopics],
   );
   const filterKey = JSON.stringify([topic, sort, selectedInterests, filters]);
-  const [position, setPosition] = useState({ key: filterKey, page: 1 });
+  const [quick, setQuick] = useState(false);
+  const [loadedKey, setLoadedKey] = useState("");
+  const [position, setPosition] = useState({ key: filterKey, page: 1, index: 0 });
   const page = position.key === filterKey ? position.page : 1;
+  const resultKey = JSON.stringify([filterKey, page, user?.id]);
+  const index = position.key === filterKey ? Math.min(position.index, Math.max(0, papers.length - 1)) : 0;
   const resultsRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (quick) {
+      resultsRef.current?.focus({ preventScroll: true });
+      resultsRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, [quick]);
+  function showGrid() {
+    setQuick(false);
+    toggleRef.current?.focus({ preventScroll: true });
+    toggleRef.current?.scrollIntoView({ block: "start" });
+  }
   const sourcesUpdated = useCallback(() => {
     setAttempt((value) => value + 1);
   }, []);
   useEffect(() => {
     setPosition((current) =>
-      current.key === filterKey ? current : { key: filterKey, page: 1 },
+      current.key === filterKey ? current : { key: filterKey, page: 1, index: 0 },
     );
   }, [filterKey]);
   useEffect(() => {
@@ -101,10 +121,11 @@ export function DiscoverPage({
         const lastPage = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
         if (page > lastPage) {
           correctingPage = true;
-          setPosition({ key: filterKey, page: lastPage });
+          setPosition({ key: filterKey, page: lastPage, index: Math.max(0, data.total - 1) % PAGE_SIZE });
           return;
         }
         setPapers(data.items);
+        setLoadedKey(resultKey);
       })
       .catch(() => {
         if (live) setError(true);
@@ -116,16 +137,27 @@ export function DiscoverPage({
       live = false;
       request.abort();
     };
-  }, [topic, sort, revision, attempt, selectedInterests, filters, filterKey, page]);
+  }, [topic, sort, revision, attempt, selectedInterests, filters, filterKey, page, resultKey]);
   function changePage(nextPage: number) {
     if (busy) return;
     const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const targetPage = Math.min(lastPage, Math.max(1, nextPage));
     if (targetPage === page) return;
     setBusy(true);
-    setPosition({ key: filterKey, page: targetPage });
+    setPosition({ key: filterKey, page: targetPage, index: 0 });
     resultsRef.current?.focus({ preventScroll: true });
     resultsRef.current?.scrollIntoView({ block: "start" });
+  }
+  function stepPaper(direction: -1 | 1) {
+    if (busy || error || !papers.length) return;
+    const target = paperStep(page, index, direction, PAGE_SIZE, total);
+    if (!target) return;
+    if (target.page !== page) setBusy(true);
+    const offset = (target.page - 1) * PAGE_SIZE + target.index;
+    if (target.page !== page || offset === 0 || offset === total - 1) {
+      resultsRef.current?.focus({ preventScroll: true });
+    }
+    setPosition({ key: filterKey, ...target });
   }
   const sortLabel =
     sort === "latest"
@@ -192,6 +224,16 @@ export function DiscoverPage({
         <div>
           <h1>{tr("发现论文", "Discover papers")}</h1>
         </div>
+        <button
+          type="button"
+          className="button secondary quick-read-toggle"
+          ref={toggleRef}
+          onClick={() => quick ? showGrid() : setQuick(true)}
+          disabled={!quick && (busy || error || !papers.length)}
+        >
+          {quick ? <LayoutGrid size={16} aria-hidden="true" /> : <GalleryVerticalEnd size={16} aria-hidden="true" />}
+          {quick ? tr("退出速览", "Exit quick read") : tr("逐篇速览", "Quick read")}
+        </button>
         <button
           className="button secondary"
           onClick={() => {
@@ -407,13 +449,21 @@ export function DiscoverPage({
         </div>
       )}
       <section
-        className="feed-results"
-        aria-label={tr("论文列表", "Paper list")}
+        className={quick ? "feed-results quick-read-results" : "feed-results"}
+        aria-label={quick ? tr("逐篇速览", "Quick read") : tr("论文列表", "Paper list")}
+        onKeyDown={(event) => {
+          if (!quick || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+          if (event.key === "Escape") showGrid();
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            stepPaper(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
         aria-busy={busy}
         ref={resultsRef}
         tabIndex={-1}
       >
-        {!error && (
+        {!quick && !error && (
           <Pagination
             page={page}
             total={total}
@@ -424,7 +474,7 @@ export function DiscoverPage({
             onPageChange={changePage}
           />
         )}
-        {busy ? (
+        {(busy && !quick) || (!error && quick && loadedKey !== resultKey) ? (
           <Loading label={tr("正在整理文献…", "Gathering papers…")} />
         ) : error ? (
           <Failure
@@ -438,6 +488,17 @@ export function DiscoverPage({
           <Empty
             title={filterCount ? tr("没有匹配的论文", "No matching papers") : tr("这里暂时还没有论文", "No papers here yet")}
             body={filterCount ? tr("尝试放宽方向、发表信息、引用数或荣誉条件；缺少对应信息的论文不会命中该项筛选。", "Try broader topic, publication, citation or recognition conditions. Papers with missing metadata do not match the corresponding filter.") : tr("换个方向，或关闭兴趣筛选。", "Try another topic or turn off the interest filter.")}
+          />
+        ) : quick ? (
+          <QuickRead
+            busy={busy}
+            paper={papers[index]}
+            number={(page - 1) * PAGE_SIZE + index + 1}
+            total={total}
+            step={stepPaper}
+            showGrid={showGrid}
+            openPaper={openPaper}
+            toggleSaved={toggleSaved}
           />
         ) : (
           <div className="paper-grid">
@@ -536,7 +597,7 @@ export function DiscoverPage({
             ))}
           </div>
         )}
-        {!error && total > 0 && (
+        {!quick && !error && total > 0 && (
           <Pagination
             page={page}
             total={total}
@@ -548,12 +609,12 @@ export function DiscoverPage({
           />
         )}
       </section>
-      <p className="feed-end">
+      {!quick && <p className="feed-end">
         {tr(
           "卡片预览为自绘技术示意，非论文原图。",
           "Card previews are illustrated technical schematics, not source-paper figures.",
         )}
-      </p>
+      </p>}
     </>
   );
 }

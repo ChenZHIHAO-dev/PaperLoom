@@ -8,6 +8,17 @@ export function libraryError(error: unknown, tr: Translate) {
   }
 
   switch (error.code) {
+    case "invalid_folder_name":
+      return tr("请输入有效名称，避免斜杠或控制字符。", "Enter a name without slashes or control characters.");
+    case "folder_name_taken":
+      return tr("同级已有这个名称，请换一个。", "This name is already used in the same folder.");
+    case "folder_limit":
+      return tr("最多可建 500 个文件夹，嵌套不超过 8 层。", "Up to 500 folders and 8 levels are supported.");
+    case "folder_not_empty":
+      return tr("请先移出论文并清空子文件夹。", "Move the papers out and remove subfolders first.");
+    case "folder_not_found":
+    case "library_item_not_found":
+      return tr("目录或论文已变更，请刷新后重试。", "The folder or paper changed. Refresh and retry.");
     case "local_pdf_invalid":
       return tr("无法读取这份 PDF，请检查文件是否完整。", "This PDF could not be read. Check that the file is intact.");
     case "local_pdf_encrypted":

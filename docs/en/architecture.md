@@ -150,7 +150,7 @@ Configuration GET returns `has_api_key`, never the key. Blank key input retains 
 | `/overview` | GET | Own allowance, switch, today’s distinct successful papers and task-group counts |
 | `/events` | GET (SSE) | Own resource versions on relevant changes; session-bound, read-only |
 | `/config` | GET / PUT | Own sanitized settings/allowance; revision-checked save and fixed validation errors |
-| `/automation` | POST | Own persisted enabled flag, independent of drafts and other automatic services |
+| `/automation` | POST | Legacy setting persistence only. No catalog dispatch. |
 | `/tasks` | GET | Own pagination by scope/status/title or ID/UTC creation dates |
 | `/tasks/{scope}/{job_id}` | GET | Own safe task metadata, progress and actual request usage; no raw input/provider body |
 | `/papers` | GET | Search indexed public metadata without material preparation |
@@ -162,7 +162,7 @@ Task-list scopes are `all`, `personal` and `private`, always for the current own
 
 Confirmed generation prepares complete material asynchronously and then dispatches one bilingual request. Regeneration creates an audited task instead of replacing old text or erasing spend. Cancel only `queued`, `budget_wait` and pre-model `preparing` work; a running call is not cancellable. The worker rechecks cancellation and allowance before dispatch. Unused previews expire or become stale after configuration/snapshot edits; repeated confirmation of an already consumed preview returns the original task. Allowance/switch edits preserve confirmed manual work; provider/material changes require fresh authorization.
 
-A bounded executor and periodic scheduler process confirmed manual work and enabled users' automatic batches. Enabling personal automation scans catalog papers not yet processed for that owner; disabling prevents new automatic task creation. Manual confirmed tasks still run with automation off, independently of collection and publication verification. Failed or uncertain sent attempts never receive an automatic fresh request.
+The scheduler processes confirmed manual work independently of collection and publication verification. Legacy flags cannot trigger a catalog scan or redispatch an uncertain request.
 
 Usage prefers actual attempt records and never adds the same request again from cached result or ledger fallback. No-network seeds are excluded; missing token usage is unknown, not zero. Daily reservations and actual requests are owner-scoped by UTC midnight (08:00 Beijing), with started/failed/uncertain sent requests retained and only unsent reservations releasable. Preview and normal reading do not reserve or spend requests; no monetary estimate is invented.
 
@@ -223,3 +223,11 @@ The reverted chat uses its original frozen-context message contract; no citation
 Conference sharing uses planningLocation.ts for module parameters while retaining the global view=deadlines route. Public GET /api/v1/deadlines/{venue_id} reads details independently. PlanningTimezone supplies display choices to cards/table/details without rewriting source events. timelineData.ts owns pure date/lane calculations and VenueTimeline.tsx renders the current page. The backend applies quick filters and counts coverage after selecting the view scope but before further filters.
 
 ConferenceControls owns the compact controls; DeadlineSyncStatus owns the chip, role-aware dialog and bounded status reads, with feedback helpers tested in syncState.ts. Backend sync_status exposes whitelisted states, valid timestamps and error categories for four fixed providers while retaining last-good snapshots. Mini timelines anchor to a real submission node from the same edition/track rather than composing different rounds.
+
+## Featured paper cards
+
+- `GET /api/v1/cards` lists published cards newest first with tag and keyword filters before pagination. Authenticated `scope=candidate` derives unlinked records from the existing catalog, excluding links to public cards and the caller's own cards. Use `scope=mine` and `status` for private drafts and archives. Collection never publishes a card.
+- `paper_cards` holds card ID, author, status, content and an optional catalog link. Bookmarks and BibTeX use the linked bibliography when available, otherwise the card ID without invented authors. Unpublished cards and images are author-only. Normalized figures live in SQLite `card_images`. Plan disk space for the volume and backups as figures accumulate.
+- `/cards/preferences` stores personal shortcuts. Markdown splits locally. Explicit `POST /api/v1/cards/assist` uses a single note or source with the caller's provider and request allowance. It returns editable text without publishing. Questions use a card-specific context including titles, commentary and available material.
+
+The standalone composer uses `?compose=new` or a card ID. A Vite allowlist serves Vditor scripts, styles, languages, KaTeX fonts and syntax highlighting from the locked npm package under `/vditor/` and emits `dist/vditor/` for the production image. No writes to the read-only public mount are required. Editor caching is disabled. The `markdown` field takes precedence over legacy sections. The API validates `image_order` as an exact permutation of retained and new images.

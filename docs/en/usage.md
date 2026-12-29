@@ -4,15 +4,24 @@
 
 This page covers current operations. See [development](development.md) for startup and [progress](progress.md) for remaining work. Open the site supplied by its maintainer, or start locally and visit `http://127.0.0.1:5173`.
 
+## Publish and read paper cards
+
+1. Choose **Sign in** or **Create account**. Once signed in, select **＋ Publish** in the top bar or start with a paper in **Candidates**. The upgrade leaves Featured empty and retains catalog entries, bookmarks, notes and conference navigation.
+2. **Only a title and body are required.** Write Markdown directly in Vditor or choose **Insert template**. Switch between instant rendering and split preview with KaTeX, tables and code. The collapsible metadata section accepts an optional English title, venue, year, URL and up to five tags.
+3. Choose **Upload .md** or drop a UTF-8 file up to 1 MiB. Select one entry for multiple headings like `## S1 · English title`. The complete note enters the editor and recognized metadata fills the corresponding fields. Remove private information before publishing. Click, drag or paste up to five PNG, JPEG or WebP figures (5 MiB each). Drag or use arrows to move the cover to the first position. No figures means a typographic cover. Embedded remote images do not load.
+4. Optional **AI draft** uses the saved personal model. Check the outgoing note or supply an arXiv or OpenReview URL with notes blank. **Confirm generation** spends one request and replaces the body with three editable Chinese sections. Verify reported results, especially with abstract-only material. Browsing, importing, saving and publishing do not invoke the model.
+5. **Save draft** keeps work private. **Publish** makes the text and figures public. Share only material suitable for publication. Authors can edit, withdraw to draft or archive. Personal deployments can disable signup with `REGISTRATION_OPEN=false`. Existing signed-in accounts can still publish.
+6. Save 1–20 shortcuts in My. Open a card to read. On mobile, switch papers with buttons or swipe at a scroll boundary. Sign in to bookmark, export BibTeX or ask follow-up questions. Suggested questions prefill the composer and wait for explicit sending.
+
 ## Account and navigation
 
 Guests can browse, search, open papers and view conference dates. Saving, private notes, citation export, AI chat and personal model/task management require login. Open **My → Sign in → Create account**, enter a username and password, and confirm the password. Successful registration signs you in as a reader. Usernames take 3–32 ASCII letters, digits, underscores or hyphens and start with a letter or digit. Passwords take 8–128 characters. The configured administrator continues to manage collection. Each reader has private records, model settings and tasks.
 
 Desktop navigation and the mobile dock contain Discover, Library, Conferences, AI chat and My. On mobile, downward scrolling hides the dock; upward scrolling or returning to the top restores it, including inside paper dialogs. Tab navigation also reveals it.
 
-## Discovery and filters
+## Catalog and filters
 
-1. Browse cards in Discover or select a topic. Open Filters for multiple directions and the advanced conditions below.
+1. In Discover, open Catalog. Use Filters to combine topics and advanced conditions.
 2. Choose catalog or latest order. Mobile sorting uses a sliders icon; topics scroll horizontally. Catalog order preserves local insertion order and does not imply citation or personalized ranking.
 3. Apply the filter draft to update the result summary. Reset clears only the draft until Apply; Clear filters removes the applied conditions. Closing the dialog leaves the current results unchanged.
 4. Lists show 50 records per page with navigation above/below results. All conditions are applied before pagination and totals cover the full matching collection. Filter/sort/interest changes return to page one; bookmarks and source refreshes retain or clamp the current page.
@@ -28,6 +37,8 @@ Desktop navigation and the mobile dock contain Discover, Library, Conferences, A
 Option counts describe the whole indexed collection, rather than changing with each other filter. Coverage notes show how many papers have recorded publication years, citations or recognition; missing metadata can therefore produce an honest empty result. The filter does not query external services to fill those fields. Cards show recorded citation counts or recognition only when available. A fresh instance contains 14 examples; covers are application schematics, not extracted source figures.
 
 ## Search
+
+Search checks published card titles, venues, years, tags and Markdown text. Choose Search all papers to search the catalog.
 
 Submit a title, author, arXiv ID or keywords in the top search box. Search reads local titles, abstracts, curated summaries, authors and tags; every whitespace-separated term must match literally, ignoring case. Choose All indexed fields or Title only. Results include the actual matched field and a bounded excerpt with highlighted terms, plus paginated totals. A FlashAttention hit may be a baseline comparison, verification target or implementation mention; matching alone does not establish that the paper adopted the method. Generic attention text does not match the compound term FlashAttention. Full-text relation extraction, DOI lookup, semantic retrieval and broad online search remain unimplemented.
 
@@ -159,7 +170,7 @@ Saved papers/notes are stored under the server account. Sign out from My after u
 
 Continuous acquisition, recommendation and paper analysis follow the [technical plan](technical-plan.md) and progress. A UI entry does not establish completion of the corresponding planned service.
 
-## Automatic technical reading
+## Technical readings for catalog papers
 
 The existing motivation, problem evidence, method and evaluation sections show a cached bilingual API reading. Each section uses continuous prose and natural paragraphs, with one collapsed related-source area. Known references open actual acquired text/pages; missing references do not hide otherwise valid generated prose.
 
@@ -195,22 +206,22 @@ Chat uses source-aware free-text instructions, not four-section bilingual JSON o
 
 ## Personal API settings and tasks
 
-Sign in, open My → Paper analysis and tasks, then open the Tasks, Model configuration or Usage dialog. Each account manages its own connection, allowance, automation and jobs; another account's configuration or private results are not available through these controls.
+Open My → Paper analysis and tasks for tasks, model settings and usage. Each signed-in account manages its connection, allowance and private results.
 
 1. In Model configuration, save the Chat Completions base URL, model and API key, plus daily request allowance, thinking, streaming, wait time and optional output-token cap. Leave the output cap blank to omit the application cap; provider limits still apply. A blank key keeps the current key; explicitly clear it to remove it. Saved keys are not returned to the browser—only a configured/not-configured state is shown. New accounts start without a key, including additional administrators.
-2. Automatically read paper figures defaults on for new work and requires an image-capable model; direct uploads are independent. Saving preserves the automatic-analysis switch and does not regenerate old results. Personal settings persist in server SQLite without an environment edit or container restart. If another tab changes the profile, reload its saved revision before resolving a conflicting draft.
-3. Enable My automatic analysis to gradually create personal readings for unprocessed catalog papers, using that account's API and daily allowance. Enabling has an explicit confirmation. Disabling stops future automatic creation; existing tasks remain manageable and pending tasks can be cancelled individually. Manual generation remains available with automation off. Collection and publication verification have independent switches.
+2. Automatic paper figures default on for compatible models. Direct uploads are independent. Saving SQLite settings does not regenerate old results. Refresh before resolving conflicts with another tab.
+3. Collection and verification run independently. Neither those schedules nor old automation settings create batch readings. Confirmed single-paper work can be cancelled before dispatch.
 4. In Tasks, search an indexed paper and create an individual analysis, or inspect a task and select Regenerate. A preview states the target, input scope, planned request count and remaining allowance. It does not download material or call the model. Confirm the current preview within ten minutes; changed configuration/material/task state requires a fresh preview. Repeating the same confirmation reuses its task. Regeneration creates a new recorded attempt while preserving the old task, result and spending.
 5. Cancel pending applies to queued, allowance-waiting or material-preparation tasks before their model request starts. Running model calls cannot be cancelled here. Cancellation retains history and existing results; it does not undo already sent usage. Closing the browser or signing out does not cancel confirmed background work.
 6. Filter the task list by type, status, title/ID and UTC creation-date range; open details for progress, safe failure reasons, available result and request/token records. Other users' excerpts, keys, model responses and reasoning are not exposed. The old excerpt/paste analysis panel remains deferred.
 
 The daily allowance uses UTC days and resets at 00:00 UTC, or 08:00 Beijing time. The overview shows the daily limit, remaining allowance and today’s distinct successful papers; detailed request reservations, in-flight work and token counts are available in Usage. Increasing the allowance does not replay failures. Usage supports UTC date ranges and model/day totals for the selected request type, including AI chat and reader translation. Translation shares the same allowance and does not increase the analyzed-paper metric. Actual calls and their recorded usage are counted once; cached results and ledgers are not added again, and reused no-network seeds are excluded. Missing provider usage remains unknown rather than zero. Token totals are not monetary charges; the provider's bill determines the actual cost.
 
-The backend polls about every twenty seconds and processes analysis through one executor. Dispatch therefore depends on a running backend, available queue and allowance. New personal automation defaults off. Fresh-model quality acceptance and larger concurrent-operation evaluation remain separate follow-up work.
+The backend checks confirmed jobs about every twenty seconds. Dispatch depends on queue length and remaining allowance.
 
 ### Analysis overview and dialogs
 
-The overview shows the daily request allowance, remaining allowance, distinct papers successfully analyzed today and a single automatic-analysis button. Today uses the same UTC day as the allowance; repeated successful analysis of the same paper counts once, while failures, preview, cached reads and no-network reuse do not add papers.
+The overview shows the daily allowance, requests left and unique papers successfully analyzed today (UTC). Card drafts consume requests without increasing the analyzed-paper count.
 
 Tasks, Model configuration and Usage open separate dialogs. Task groups separate active, successful, failed and other terminal records. Close a dialog without cancelling background work. Related changes arrive through an authenticated event stream: only affected visible information reloads, and there is no fixed five-second refresh. Opening a dialog, changing a filter or completing an explicit operation loads the relevant information. Configuration drafts and the previous successful reading are retained; none of these reads calls a model.
 
@@ -237,3 +248,15 @@ Copy this view link shares filters and display choices. Details use a stable ven
 The header chip opens per-source states for community, official_icml, official_mlsys and official_iclr, with attempt/success times and sanitized error categories. Global and provider times are separate. Missing history is not inferred as a failure. Reload list reads cached records; administrators can synchronize sources: 202 is queued, 409 means an existing task and 429 requires waiting.
 
 Cards prioritize abstract/paper submissions and show OpenReview account advice below. Mini timelines use the same edition/round, with all other rounds preserved in details. Precise source times are followed immediately by selected-zone conversions. Date-only nodes retain unknown clocks and count source-zone calendar days. Calendar download stays in the fixed detail header; source checks are grouped per round.
+
+## Quick reading and folders
+
+Switch from filtered discovery results to quick reading. Use previous/next controls or arrow keys. Scroll long abstracts to an edge and swipe again to change papers. Without a saved review, read the original abstract or excerpt and expand highlighted sentences for context. Sign in and preview materials and planned requests before confirming a review. Guide questions only fill a draft until sent.
+
+Use the DeepSeek preset for an unconfigured text-only profile, enter a personal API key and save. Review outgoing material before confirming.
+
+Each cloud bookmark or personal paper may have one folder. Parents include descendants. Rename folders or remove empty ones. Limits are 500 folders per account and eight levels. Moving a record does not copy the PDF. Bookmark exports still cover all cloud bookmarks.
+
+## Conference changes
+
+Expand a venue's date history for changes between successful checks with matching source, edition, round, stage, precision and timezone. The first observation establishes a baseline. Up to 12 changes per venue are retained, with a list indicator for detections in the last 14 days. Detection may follow the announcement.

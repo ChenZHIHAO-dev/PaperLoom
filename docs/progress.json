@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20",
-  "current_milestone": "deadlines-ui-polish-2026-12-20",
+  "updated_at": "2026-12-29",
+  "current_milestone": "reading-library-deadlines-2026-12-29",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -64,8 +64,8 @@
         "en": "Paper analysis"
       },
       "scope": {
-        "zh-CN": "全文优先的一次双语四项解读及持久缓存已实现；个人模型配置、独立额度／自动开关、任务管理与Token统计可在UI操作。新任务可随完整正文加入最多8张实际论文页图像，保存真实覆盖；多论文内容质量与当前模型图片兼容性仍待真实调用验收。",
-        "en": "Full-text-first single-call bilingual readings and durable caches work with personal UI profiles, allowances/automation, task management and token accounting. New work can include up to eight actual paper page images with the complete body and truthful coverage; broader quality and current-model image compatibility still require live model acceptance."
+        "zh-CN": "全文优先的一次双语四项解读及持久缓存已实现；个人模型配置、独立额度、任务管理与Token统计可在UI操作。新任务可随完整正文加入最多8张实际论文页图像，保存真实覆盖；多论文内容质量与当前模型图片兼容性仍待真实调用验收。",
+        "en": "Full-text-first single-call bilingual readings and durable caches work with personal UI profiles, allowances, task management and token accounting. New work can include up to eight actual paper page images with the complete body and truthful coverage; broader quality and current-model image compatibility still require live model acceptance."
       }
     },
     {
@@ -102,8 +102,8 @@
         "en": "Research interests"
       },
       "scope": {
-        "zh-CN": "14个具体方向可用于筛选、采集和设备兴趣；旧汇总偏好兼容展开，账户同步与自然语言画像待开发。",
-        "en": "Fourteen concrete directions support filters, collection and device interests; legacy aggregate preferences expand compatibly, while account UI sync and natural-language profiles remain pending."
+        "zh-CN": "个人首页可保存 1–20 个筛选标签，初始 7 项。目录与采集沿用 14 个具体方向。自然语言画像待开发。",
+        "en": "Home supports 1–20 personal topic shortcuts with seven defaults. Catalog and collection retain 14 directions. Natural language profiles remain pending."
       }
     },
     {
@@ -114,8 +114,8 @@
         "en": "Discovery and recommendation"
       },
       "scope": {
-        "zh-CN": "目录／时间排序及方向任一或全部、会刊、正式年份、已记录引用与Best Paper／Oral筛选已具备；个性化推荐模型待开发。",
-        "en": "Catalog/date ordering and any/all topic, venue, evidenced year, recorded citation and Best Paper/Oral filters work; personalized ranking remains pending."
+        "zh-CN": "目录／时间排序及方向任一或全部、会刊、正式年份、已记录引用与Best Paper／Oral筛选已具备；个性化推荐模型待开发。支持在筛选结果中逐篇速览。 精选按发布时间倒序，候选论文不进入首页。",
+        "en": "Catalog/date ordering and any/all topic, venue, evidenced year, recorded citation and Best Paper/Oral filters work; personalized ranking remains pending. Quick reading follows filtered results. Featured lists published cards newest first and excludes candidates."
       }
     },
     {
@@ -150,8 +150,8 @@
         "en": "Basic search"
       },
       "scope": {
-        "zh-CN": "本地题名／作者／arXiv ID／摘要／标签文本检索支持分页、仅题名范围与命中片段；方法采用关系、DOI与语义检索待开发。",
-        "en": "Local title/author/arXiv-ID/abstract/tag text search supports paging, title-only scope and hit excerpts; method-adoption relations, DOI and semantic retrieval remain pending."
+        "zh-CN": "本地题名／作者／arXiv ID／摘要／标签文本检索支持分页、仅题名范围与命中片段；方法采用关系、DOI与语义检索待开发。 首页先查已发布卡片，可切换至目录搜索。",
+        "en": "Local title/author/arXiv-ID/abstract/tag text search supports paging, title-only scope and hit excerpts; method-adoption relations, DOI and semantic retrieval remain pending. Search published cards first or switch to the catalog."
       }
     },
     {
@@ -174,8 +174,8 @@
         "en": "Source figures"
       },
       "scope": {
-        "zh-CN": "AI对话及四项解读可使用最多8张实际PDF整页图像，保存页码、未覆盖和失败状态并支持放大。封面仍为应用示意；单独原图／图题切分、全部图表覆盖和模型视觉内容质量尚未完成。",
-        "en": "Chat and four-section readings can use up to eight actual whole-PDF-page images, retaining page/omission/failure metadata and enlargement. Covers remain app illustrations; individual figure/caption segmentation, exhaustive coverage and live visual-answer quality remain unfinished."
+        "zh-CN": "AI对话及四项解读可使用最多8张实际PDF整页图像，保存页码、未覆盖和失败状态并支持放大。精选支持上传至多五张图，无图使用文字封面；单独原图／图题切分、全部图表覆盖和模型视觉内容质量尚未完成。",
+        "en": "Chat and four-section readings can use up to eight actual whole-PDF-page images, retaining page/omission/failure metadata and enlargement. Featured supports up to five uploaded figures or a text cover; individual figure/caption segmentation, exhaustive coverage and live visual-answer quality remain unfinished."
       }
     },
     {
@@ -198,8 +198,8 @@
         "en": "Four-question reading cards"
       },
       "scope": {
-        "zh-CN": "四项改为前后衔接的自然段，无逐论断编号；一次生成中英、基本格式检查和缓存。AI生成不等同严格核验，真实新流程质量仍待采样。",
-        "en": "Four sections use connected natural paragraphs without claim labels, generated bilingually in one request with basic checks and caching. AI-generated is not strictly verified; new live quality awaits sampling."
+        "zh-CN": "四项改为前后衔接的自然段，无逐论断编号；一次生成中英、基本格式检查和缓存。AI生成不等同严格核验，真实新流程质量仍待采样。缺解读时显示原摘要或节选，支持手动预览。 精选卡片采用单篇 Markdown，支持 Vditor 即时渲染、分屏预览、导入、可选模板与单篇起草，发布需人工确认。",
+        "en": "Four sections use connected natural paragraphs without claim labels, generated bilingually in one request with basic checks and caching. AI-generated is not strictly verified; new live quality awaits sampling. Missing reviews show original material and offer manual preview. Featured cards use a standalone Vditor editor with instant or split view, imports, optional templates and one-paper drafting."
       }
     },
     {
@@ -258,8 +258,8 @@
         "en": "Paper-grounded Q&A"
       },
       "scope": {
-        "zh-CN": "个人多轮文字／图片对话支持通用提问与单论文上下文、完整历史、确定性短名及手动重命名。新工作可随正文加入有界真实论文页图像并显示实际范围。联网、多论文检索和广泛问答内容质量仍待完成；当前代理图片兼容性未实测。 AI对话引用定位已按用户要求撤回。聊天头部精简，回答区域增大；桌面左导航可隐藏／恢复并记住本设备选择。 桌面显隐按钮已移到左栏顶部，收起后保留56px恢复窄栏；对话标题／模型／额度与操作使用紧凑工具栏，记录／对话区域占用剩余高度。 输入框内嵌“＋”附件及向上箭头发送按钮，移除计数／快捷键文字；Enter发送、Shift+Enter换行，保护输入法与未知发送的明确重试，自动增高有上限并释放回答空间。支持图片及私有PDF、UTF-8 TXT/Markdown、DOCX文档的上传／预览／移除；文档文字完整进入历史与提交身份，上传不调用模型。独立及嵌入阅读器的输入框支持从剪贴板粘贴图片，沿用附件预览和显式发送。",
-        "en": "Private multi-turn text/image chat supports general questions, one-paper context, complete history, deterministic short names and manual renaming. New work can include bounded actual paper page images with complete body text and recorded coverage. Web tools, multi-paper retrieval and broad answer-quality acceptance remain pending; current proxy image compatibility is untested live. Paper-chat citation locators were withdrawn at the user's request. Compact headers, a larger answer area and a remembered desktop sidebar visibility control are implemented. The desktop visibility control now sits in the sidebar header, retaining a 56px restore rail when collapsed. Chat title/model/allowance/actions use a compact toolbar, with history/conversation filling the remaining height. The input embeds plus/arrow attachment/send controls without counters or shortcut prose. Enter sends, Shift+Enter adds a newline, IME and explicit uncertain-send retries are protected, and bounded auto-grow frees answer space. Images and private PDF/UTF-8 TXT/Markdown/DOCX documents support upload/preview/removal; complete extracted document text remains in history/request identity, with model-free uploads. Both standalone and embedded chat accept actual clipboard image files through the same attachment preview and explicit-send flow."
+        "zh-CN": "个人多轮文字／图片对话支持通用提问与单论文上下文、完整历史、确定性短名及手动重命名。新工作可随正文加入有界真实论文页图像并显示实际范围。联网、多论文检索和广泛问答内容质量仍待完成；当前代理图片兼容性未实测。 AI对话引用定位已按用户要求撤回。聊天头部精简，回答区域增大；桌面左导航可隐藏／恢复并记住本设备选择。 桌面显隐按钮已移到左栏顶部，收起后保留56px恢复窄栏；对话标题／模型／额度与操作使用紧凑工具栏，记录／对话区域占用剩余高度。 输入框内嵌“＋”附件及向上箭头发送按钮，移除计数／快捷键文字；Enter发送、Shift+Enter换行，保护输入法与未知发送的明确重试，自动增高有上限并释放回答空间。支持图片及私有PDF、UTF-8 TXT/Markdown、DOCX文档的上传／预览／移除；文档文字完整进入历史与提交身份，上传不调用模型。独立及嵌入阅读器的输入框支持从剪贴板粘贴图片，沿用附件预览和显式发送。 可从卡片带入标题、Markdown 或旧版解读与已有材料追问。",
+        "en": "Private multi-turn text/image chat supports general questions, one-paper context, complete history, deterministic short names and manual renaming. New work can include bounded actual paper page images with complete body text and recorded coverage. Web tools, multi-paper retrieval and broad answer-quality acceptance remain pending; current proxy image compatibility is untested live. Paper-chat citation locators were withdrawn at the user's request. Compact headers, a larger answer area and a remembered desktop sidebar visibility control are implemented. The desktop visibility control now sits in the sidebar header, retaining a 56px restore rail when collapsed. Chat title/model/allowance/actions use a compact toolbar, with history/conversation filling the remaining height. The input embeds plus/arrow attachment/send controls without counters or shortcut prose. Enter sends, Shift+Enter adds a newline, IME and explicit uncertain-send retries are protected, and bounded auto-grow frees answer space. Images and private PDF/UTF-8 TXT/Markdown/DOCX documents support upload/preview/removal; complete extracted document text remains in history/request identity, with model-free uploads. Both standalone and embedded chat accept actual clipboard image files through the same attachment preview and explicit-send flow. Card questions include the titles, Markdown or legacy sections and available material."
       }
     },
     {
@@ -270,8 +270,8 @@
         "en": "Background jobs"
       },
       "scope": {
-        "zh-CN": "个人分析支持持久队列、签名确认、待执行取消、独立日额、双语缓存及已记录token统计；旧任务与实际／未知费用保留，运行中请求不假装取消。",
-        "en": "Personal analysis has durable queues, signed confirmations, pending cancellation, independent daily allowances, bilingual caches and recorded-token accounting. Old jobs and actual/uncertain charges remain; started requests are not represented as cancelled."
+        "zh-CN": "个人分析支持持久队列、签名确认、待执行取消、独立日额、双语缓存及已记录token统计；旧任务与实际／未知费用保留，运行中请求不假装取消。 旧自动开关不再触发目录批量分析。",
+        "en": "Personal analysis has durable queues, signed confirmations, pending cancellation, independent daily allowances, bilingual caches and recorded-token accounting. Old jobs and actual/uncertain charges remain; started requests are not represented as cancelled. Legacy flags no longer trigger automatic catalog analysis."
       }
     },
     {
@@ -294,8 +294,8 @@
         "en": "Saved papers, notes and reading state"
       },
       "scope": {
-        "zh-CN": "支持云端收藏、个人 PDF、自动保存的笔记和阅读位置，已读状态及批注按账户恢复。标签和清单待开发。",
-        "en": "Cloud bookmarks, personal PDFs, autosaved notes, resume positions, read status and annotations persist by account. Tags and lists remain pending."
+        "zh-CN": "支持云端收藏、个人 PDF、自动保存的笔记和阅读位置，已读状态及批注按账户恢复。标签和清单待开发。支持个人多级文件夹，单篇归入一个目录。",
+        "en": "Cloud bookmarks, personal PDFs, autosaved notes, resume positions, read status and annotations persist by account. Tags and lists remain pending. Each paper can be filed in one personal nested folder."
       }
     },
     {
@@ -306,8 +306,8 @@
         "en": "Citation and data export"
       },
       "scope": {
-        "zh-CN": "BibTeX/RIS可用；Markdown/CSV/JSON导出待开发。",
-        "en": "BibTeX/RIS export works; Markdown/CSV/JSON export remains pending."
+        "zh-CN": "BibTeX/RIS可用；Markdown/CSV/JSON导出待开发。 支持单卡 BibTeX。",
+        "en": "BibTeX/RIS export works; Markdown/CSV/JSON export remains pending. Individual cards support BibTeX."
       }
     },
     {
@@ -366,8 +366,8 @@
         "en": "Time zones and expiry"
       },
       "scope": {
-        "zh-CN": "原时区与AoE统一显示、精确节点相邻换算、本地／北京／AoE／UTC／PT选择、同轮次阶段、过期状态及每日校准已实现；同步弹窗区分四源状态与脱敏错误。完整改期历史待开发。",
-        "en": "Source/AoE display, adjacent exact-time conversion, local/Beijing/AoE/UTC/PT choices, same-round stages, expiry and daily checks are implemented. A sync dialog separates four provider states and sanitized errors. Full change history remains pending."
+        "zh-CN": "原时区与AoE统一显示、精确节点相邻换算、本地／北京／AoE／UTC／PT选择、同轮次阶段、过期状态及每日校准已实现；同步弹窗区分四源状态与脱敏错误。保留每会最近 12 条可比改期，14 天内标记，无历史回填。",
+        "en": "Source/AoE display, adjacent exact-time conversion, local/Beijing/AoE/UTC/PT choices, same-round stages, expiry and daily checks are implemented. A sync dialog separates four provider states and sanitized errors. Up to 12 comparable changes per venue with a 14-day indicator and no backfill."
       }
     },
     {
@@ -1164,7 +1164,7 @@
       "id": "deadlines-ui-polish-2026-12-20",
       "date": "2026-12-20",
       "status": "done",
-      "source_ref": "feat/deadlines-ui-polish",
+      "source_ref": "f4234594b0e7f798a8875a5da13c6fb877dba776d8843b6357fadc6e1dbc77ef",
       "contributors": [],
       "title": {
         "zh-CN": "会期列表去噪、同步诊断与时区精修",
@@ -1182,6 +1182,33 @@
           "Four sources retain separate status, attempt/success times and timeout/http_error/parse_error/redirect_blocked categories. Public responses are whitelisted. Readers reload the list; administrators can request real source synchronization with 202/409/429 handling.",
           "Primary DDL selection uses abstract/full/submission nodes; account advice is secondary. Mini stages use one edition/round and short years across year boundaries. AoE uses UTC-12, exact converted times sit next to originals and date-only clocks remain unknown. Details have one calendar action and grouped provenance.",
           "All 96 DDL backend checks, 12 frontend helper tests and the production build passed. Real browser checks at 1920×1080, 1440×900 and 390px covered both languages/themes, complete first rows, one calendar action and adjacent converted times. Independent DOM/AX review and four-category fixture checks passed. A real local administrator POST completed all four source checks. Production was read-only, with no deployment or paid model calls."
+        ]
+      }
+    },
+    {
+      "id": "reading-library-deadlines-2026-12-29",
+      "date": "2026-12-29",
+      "status": "done",
+      "source_ref": "feat/reading-queue-deadline-changes",
+      "contributors": [],
+      "title": {
+        "zh-CN": "独立 Markdown 发布页、精选阅读、个人文件夹与会期改动",
+        "en": "Markdown composer, curated reading, folders and deadline changes"
+      },
+      "changes": {
+        "zh-CN": [
+          "发现页仅展示人工发布的卡片。支持候选池、Markdown 单篇导入、配图、草稿、下架、归档、单篇 AI 草稿与追问。模拟旧库 440 条记录，升级后原始书目不变。",
+          "发现页增加逐篇速览，解读缺失时展示原摘要或节选。个人生成需预览确认。精读问题只填草稿，DeepSeek 预设不自动保存。",
+          "云端收藏和个人论文可分层归档。会期保存可比节点的最近 12 条改动，14 天内标记。",
+          "本地验证通过 1235 项后端测试和 23 项前端测试。开发容器与生产镜像均通过双账号发布、图片混排、GFM、公式和窄屏浏览器检查。AI 草稿使用模拟接口。",
+          "独立发布页接入本地托管的 Vditor，支持导入、公式、表格、代码块、图片排序及双账号隔离。标题和正文即可发布。"
+        ],
+        "en": [
+          "Featured shows manually published cards. Candidates, single-note Markdown import, figures, drafts, withdrawal, archiving, individual AI drafts and follow-up questions are available. A simulated upgrade retained all 440 catalog records.",
+          "Filtered quick reading, original abstract fallback, manual review preview, draft questions and an unsaved DeepSeek preset.",
+          "Personal folders for saved and local papers. Up to 12 comparable date changes per venue with a 14-day indicator.",
+          "Local checks passed 1,235 backend and 23 frontend tests. Browser checks on development containers and the production image covered two accounts, mixed figure ordering, GFM, math and mobile layouts. AI drafting used a mock.",
+          "The standalone composer supports locally hosted Vditor, file imports, math, tables, code blocks, figure ordering and account isolation. A title and body suffice."
         ]
       }
     }

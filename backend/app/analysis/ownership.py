@@ -44,10 +44,10 @@ def reservations(db, user_id=None):
                 private.setdefault(row['id'], row['user_id'])
     rows = db.execute('SELECT * FROM analysis_call_reservations').fetchall()
     if user_id is None:
-        return [row for row in rows if row['owner_type'] not in {'chat', 'translation'} and
+        return [row for row in rows if row['owner_type'] not in {'chat', 'translation', 'card'} and
                 (row['owner_type'] != 'public' or owners.get(row['job_id'], {}).get('visibility') != 'personal')]
     personal_calls = set()
-    for owner_type, table in (('chat', 'chat_turns'), ('translation', 'reader_translation_jobs')):
+    for owner_type, table in (('chat', 'chat_turns'), ('translation', 'reader_translation_jobs'), ('card', 'card_draft_calls')):
         if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
             personal_calls.update((owner_type, row['id']) for row in db.execute(
                 f'SELECT id FROM {table} WHERE user_id=?', (user_id,)))

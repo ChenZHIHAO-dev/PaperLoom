@@ -145,8 +145,39 @@ Once DATA-01 has a minimal contract, REC-01 and ANA-01 can progress in parallel.
 
 `narrative-v1` is the single current generation path. `narrative.py` loads the actual `policies/narrative.md` system policy and hashes it into cache identity. The contract is `sections.problem/evidence/method/validation`, each with `text_zh`, `text_en` and optional `source_ids`. One request receives all acquired body text; only body acquisition/parsing failure permits complete-abstract fallback. Basic JSON/nonempty checks guide publication without claiming exhaustive factual judgment.
 
-My manages each owner's database-only API profile, allowance, independent automation, signed task actions and token statistics. Saved configuration applies immediately without environment changes; all new accounts start without a connection/key. Advanced output-parameter and model-proxy options are personal, and no system proxy is inherited. A preview binds configuration/task/material revisions and expires in ten minutes. Confirmed manual work survives allowance/switch edits; provider/material changes require a fresh authorized preview.
+My manages each owner's database-only API profile, allowance, signed task actions and token statistics. Saved configuration applies immediately without environment changes; all new accounts start without a connection/key. Advanced output-parameter and model-proxy options are personal, and no system proxy is inherited. A preview binds configuration/task/material revisions and expires in ten minutes. Confirmed manual work survives allowance/switch edits; provider/material changes require a fresh authorized preview.
 
 Ownership filters apply before lookup, dispatch, cache reuse and accounting. Regeneration retains prior success until a new success exists. Reads and locale projection stay free of model calls and writes; failures are not silently retried. Existing successes, failures, private records and charges remain readable as data, without the retired strict executor or repair commands.
 
 Old deployment model variables can be frozen into personal profiles only through the explicit one-time upgrade tool; it preserves personal overrides and closed switches and creates no task or network call. Fresh deployments use the UI directly. Setup/upgrade procedures are in [development](development.md#ana-01-model-configuration) and [deployment](deployment.md#analysis-runtime-configuration); storage/status contracts are in [architecture](architecture.md#ana-01-background-analysis-and-public-reading). A separate paste-material reading panel and broader live-paper quality sampling remain extensions.
+
+## From quick reading to a research collection
+
+For example, screen MoE load-balancing papers by topic, year, venue and original abstract. Save candidates under AI Infra / MoE / Expert placement and request reviews for the papers selected for reproduction. Resume each topic at the last paper with open questions and experimental evidence.
+
+### Product references
+
+| Reference | Published approach | PaperLoom design choice |
+| --- | --- | --- |
+| [PaperDance](https://paperdance.org/about) | One screen per paper. A shared card generated once from the abstract, with English source text | Retain originals. Any future public card needs separate rights, compute and budget. Keep personal reviews private |
+| [Papercut](https://github.com/rajatady/Papercut) | On-device models prioritize the current and nearby papers and demote skipped ones | Prefetch lightweight metadata and existing content only. Swiping must never spend personal API credits |
+| [Zotero](https://www.zotero.org/support/collections_and_tags) | Hierarchical, overlapping collections plus tags | Start with one folder per record. Later allow multiple references to the same paper, notes and position |
+| [Semantic Scholar](https://webflow.semanticscholar.org/faq/what-are-research-feeds) | Per-folder feeds use saves and explicit negative feedback | Opt into topic feeds separately. Skipping a page should only affect position |
+| [Elicit](https://support.elicit.com/en/articles/14759154-systematic-reviews-in-elicit) | Screen abstracts, optionally screen full text, define extraction columns and inspect supporting quotes | Select papers and questions before extracting evidence. Leave unreported hardware unknown |
+
+### Current behavior
+
+Ingestion stores metadata and available abstracts. Chinese blurbs and personal reviews are separate. Details prefer a current owner result and support existing public results. Without a review, show original sentences, an abstract or a labeled excerpt. Metadata-only records point to the source or PDF association. Keyword matches are navigation aids. Switching language, opening, saving and drafting questions do not invoke a model.
+
+Catalog analysis retains single-paper preview, confirmation and personal allowances. Each card draft handles one confirmed note or source URL. Candidates never schedule model jobs.
+
+### Proposed sequence
+
+1. Resume quick reading inside a collection. Page by owner, folder and descendants. Bind cursors to filters and stable paper IDs, restore the last paper and support undo. Measure large collections before tuning indexes and prefetch.
+2. Link each research question, prior limitation, mechanism, experiment, ablation and remaining limitation to source passages. Leave details unknown if the abstract omits them. Figure claims require visual material. Compare methods, GPU counts and models, interconnects, baselines and metrics.
+3. Before a selection runs, show cache hits, missing material, eligible count, estimated requests and caps. Skip completed and pending items. Allow cancellation before dispatch. Scope reuse by owner, paper and material version, template, model configuration revision and language projection. Mark stale results and require confirmation before replacement.
+4. Consider public short cards only after measuring repeat demand. Restrict input to permitted public abstracts, key by canonical paper ID, abstract hash, template, language and model revision, cap daily additions and fall back to original text. Keep private PDFs, notes and credentials out of this queue.
+
+With automation off, browsing 20 papers, saving five and confirming two uncached single-request bilingual reviews plans two generations. Chat, translation and retries are separate. Cost depends on input length and provider pricing.
+
+[DeepSeek API](https://api-docs.deepseek.com/) fits the personal provider flow. [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) is a possible future option for eligible users of local or self-hosted clients. A remotely hosted service requires separate review through the official program. Identity and inference authorization are distinct. No integration exists here. Never upload Codex sign-in files or session credentials.

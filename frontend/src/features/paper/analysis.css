@@ -20,8 +20,59 @@
   max-width: 100%;
 }
 .reading-analysis-context {
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
+.paper-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.paper-review-actions small, .reading-guide p {
+  font-size: .84rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.abstract-preview {
+  max-width: 72ch;
+  line-height: 1.8;
+}
+.abstract-preview h2 { font-size: 1.05rem; margin-bottom: 8px; }
+.abstract-preview blockquote {
+  border-inline-start: 2px solid var(--line);
+  margin: 14px 0;
+  padding-inline-start: 14px;
+}
+.abstract-preview strong {
+  color: var(--accent);
+  font-size: .85rem;
+  margin-inline-end: 10px;
+}
+.abstract-preview summary, .reading-guide summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+  font-weight: 550;
+}
+.abstract-preview summary { color: var(--accent); }
+.reading-guide {
+  margin-bottom: 16px;
+  padding: 4px 14px 10px;
+  background: var(--surface-alt);
+  border-radius: 12px;
+}
+.reading-guide summary svg { vertical-align: middle; margin-inline-end: 6px; }
+.reading-guide button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  margin-inline-end: 14px;
+  color: var(--accent);
+  font-size: .9rem;
+}
+.reading-guide button:hover { text-decoration: underline; }
 .reading-analysis-status {
   color: var(--muted);
   font-size: 0.875rem;

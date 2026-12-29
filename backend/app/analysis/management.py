@@ -475,8 +475,7 @@ def needs_work(base):
     with connect(base.database_path) as db:
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name='analysis_managed_tasks'").fetchone():
             return False
-        return bool(db.execute("SELECT 1 FROM analysis_managed_tasks WHERE status IN ('queued','budget_wait') AND action<>'cancel' LIMIT 1").fetchone()
-                    or db.execute("SELECT 1 FROM analysis_user_config WHERE json_extract(data,'$.enabled')=1 LIMIT 1").fetchone())
+        return bool(db.execute("SELECT 1 FROM analysis_managed_tasks WHERE status IN ('queued','budget_wait') AND action<>'cancel' LIMIT 1").fetchone())
 
 
 def process_pending(base, limit=2):
@@ -509,28 +508,7 @@ def process_pending(base, limit=2):
                 actual = db.execute(f'SELECT status FROM {table} WHERE id=?', (row['id'],)).fetchone()
                 if actual:
                     db.execute('UPDATE analysis_managed_tasks SET status=? WHERE id=?', (actual['status'], row['id']))
-    with connect(base.database_path) as db:
-        users = [row['user_id'] for row in db.execute('''SELECT c.user_id FROM analysis_user_config c
-            LEFT JOIN analysis_user_activity a ON a.user_id=c.user_id
-            WHERE json_extract(c.data,'$.enabled')=1 ORDER BY COALESCE(a.last_run_at,''),c.user_id''')]
-    for user_id in users:
-        if len(processed) >= limit:
-            break
-        settings = controls.effective(base, user_id)
-        if not settings.analysis_enabled or not service.configured(settings):
-            continue
-        with connect(base.database_path) as db:
-            pending = [row['id'] for row in db.execute('''SELECT j.id FROM paper_analysis_jobs j JOIN analysis_job_owners o ON o.job_id=j.id
-                WHERE o.user_id=? AND o.visibility='personal' AND j.status IN ('queued','budget_wait') ORDER BY j.created_at,j.id''', (user_id,))]
-        if not pending:
-            pending = automatic.enqueue_due(settings, limit=1)
-        for job_id in pending[:1]:
-            # Re-read the switch just before dispatch, independently of drafts.
-            latest = controls.effective(base, user_id)
-            if latest.analysis_enabled and automatic.run_queued(latest, job_id):
-                processed.append(job_id)
-        with connect(base.database_path) as db:
-            db.execute('INSERT INTO analysis_user_activity VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_run_at=excluded.last_run_at', (user_id, service.stamp()))
+    # 精选卡片仅处理已明确确认的个人任务，不扫描候选库，也不恢复旧的无人值守队列。
     return processed
 
 

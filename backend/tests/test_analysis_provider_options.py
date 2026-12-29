@@ -42,6 +42,23 @@ def capture(tmp_path, monkeypatch):
     return SimpleNamespace(requests=requests, clients=clients, settings=settings, material=material, response_type=Response)
 
 
+@pytest.mark.parametrize("thinking", [True, False])
+def test_deepseek_official_payload_and_compatible_gateway(capture, thinking):
+    settings = replace(capture.settings, analysis_thinking=thinking,
+                       analysis_api_base_url="https://api.deepseek.com", analysis_model="deepseek-flash")
+    provider.generate(settings, capture.material, "zh")
+    request = capture.requests[-1]
+    assert request["url"] == "https://api.deepseek.com/chat/completions"
+    body = request["payload"]
+    assert body["thinking"] == {"type": "enabled" if thinking else "disabled"}
+    assert body["max_tokens"] == 512 and "max_completion_tokens" not in body
+    assert "chat_template_kwargs" not in body
+    provider.generate(replace(settings, analysis_api_base_url="https://api.deepseek.com.example.org"), capture.material, "zh")
+    compatible = capture.requests[-1]["payload"]
+    assert compatible["chat_template_kwargs"] == {"thinking": thinking}
+    assert compatible["max_completion_tokens"] == 512 and "thinking" not in compatible
+
+
 def test_default_payload_retains_json_mode_without_thinking_or_provider_changes(capture):
     result = provider.generate(capture.settings, capture.material, 'zh')
     assert result['content'] == {'fixture': True}

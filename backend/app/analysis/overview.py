@@ -100,6 +100,10 @@ def reservation_rows(db, user_id):
         clauses.append("""(c.owner_type='chat' AND EXISTS (
             SELECT 1 FROM chat_turns t WHERE t.id=c.job_id AND t.user_id=?))""")
         parameters.append(user_id)
+    if usage._exists(db, 'card_draft_calls'):
+        clauses.append("""(c.owner_type='card' AND EXISTS (
+            SELECT 1 FROM card_draft_calls t WHERE t.id=c.job_id AND t.user_id=?))""")
+        parameters.append(user_id)
     if usage._exists(db, 'reader_translation_jobs'):
         clauses.append("""(c.owner_type='translation' AND EXISTS (
             SELECT 1 FROM reader_translation_jobs t WHERE t.id=c.job_id AND t.user_id=?))""")

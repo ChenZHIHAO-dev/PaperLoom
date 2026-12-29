@@ -21,6 +21,7 @@ import {
 import { CalendarDownload } from "./CalendarDownload";
 import { conferenceCalendarUrl } from "./api";
 import { usePlanningTimezone } from "./PlanningTimezone";
+import { DateChangeBadge } from "./DateChanges";
 import "./reading.css";
 
 export function FollowButton({
@@ -304,6 +305,7 @@ export function VenueResults({
                       ? tr("社区", "Community")
                       : sourceLabel(item, locale)}
                 </span>
+                <DateChangeBadge item={item} />
               </div>
               <p className="venue-full-name">{item.full_name}</p>
               <p className="conference-field">{fieldName(item, locale)}</p>
@@ -366,6 +368,7 @@ export function VenueResults({
                       {name(item)} {item.year || ""}
                     </button>
                     <small>{sourceLabel(item, locale)}</small>
+                    <DateChangeBadge item={item} />
                   </td>
                   <td>
                     <span className="ccf-badge">

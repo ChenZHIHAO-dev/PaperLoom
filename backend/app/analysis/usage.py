@@ -233,7 +233,7 @@ def summary(base, user_id, scope="all", date_from=None, date_to=None):
                 _add(total, call)
                 _add(daily.setdefault(call["day"] or "unknown", _empty()), call)
                 _add(models.setdefault(model, _empty()), call)
-        for owner_type, table in (('chat', 'chat_turns'), ('translation', 'reader_translation_jobs')):
+        for owner_type, table in (('chat', 'chat_turns'), ('translation', 'reader_translation_jobs'), ('card', 'card_draft_calls')):
             if scope not in {'all', owner_type} or not _exists(db, table):
                 continue
             calls = db.execute(f"""SELECT t.id,t.model,t.usage,c.day,c.status,c.id AS call_id

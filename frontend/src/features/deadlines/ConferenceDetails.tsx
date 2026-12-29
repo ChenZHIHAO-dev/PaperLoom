@@ -23,6 +23,7 @@ import {
 import { EligibilityBadge } from "./VenueResults";
 import { VenuePagination } from "./VenuePagination";
 import { usePlanningTimezone } from "./PlanningTimezone";
+import { DateChanges } from "./DateChanges";
 const PAGE_SIZE = 12;
 function RelatedPapers({
   item,
@@ -230,6 +231,7 @@ export function ConferenceDetails({
                   : item.date_note_en || item.date_note_zh}
               </p>
             )}
+            <DateChanges item={item} />
             {item.date_conflict && (
               <aside className="conference-date-conflict">
                 <strong>

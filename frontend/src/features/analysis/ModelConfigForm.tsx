@@ -160,6 +160,17 @@ export function ModelConfigForm({ snapshot, state, onChange, onSaved, onBusyChan
       )}
       {!!missing.length && <p id={`${helpId}-missing`} className="analysis-notice" role="status">{modelConfigMessage(missing, tr)}</p>}
       <fieldset disabled={busy} className="analysis-fields-reset">
+        {!snapshot.config.has_api_key && !apiKey && !draft.api_base_url && !draft.model && !draft.proxy_url && (
+          <button className="button secondary" type="button" onClick={() => setDraft({
+            ...draft, api_base_url: "https://api.deepseek.com", model: "deepseek-flash",
+            output_token_parameter: "max_tokens", thinking: false, read_paper_figures: false,
+          })}>{tr("填入 DeepSeek 文本模式配置", "Fill DeepSeek text settings")}</button>
+        )}
+        {draft.api_base_url.trim().replace(/\/+$/, "") === "https://api.deepseek.com" && (
+          <p className="analysis-help">{tr("使用个人 DeepSeek API Key。可先用文本模式，按需开启图表。", "Use a personal DeepSeek API key. Start with text and enable figures as needed.")}{" "}
+            <a className="text-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">{tr("管理 API Key", "Manage API keys")}</a>
+          </p>
+        )}
         <div className="analysis-form-grid">
           <label className="analysis-field analysis-field-wide">
             <span>API Base URL</span>

@@ -1,6 +1,7 @@
 # Discovery UI
 
 - Own feed requests, topic/sort controls, source status and paper cards.
+- Quick read reuses the same server-filtered page, order and saved state as the grid. It never dispatches a model request, fetches a private reading, or records reads. Preserve source/excerpt labels and explicit missing abstracts. Handle gestures only inside the reading region, one paper per fresh vertical swipe starting at the matching scroll edge. Keep Previous/Next, focused ←/→, Escape and the return-to-grid control. Preserve position across same-user bookmark refreshes and isolate stale data on identity/filter/page changes.
 - Paginate matching records with explicit server offsets and totals. Topic/sort/interest changes return to page one; bookmark/note and background source refreshes preserve the page. Keep the source disclosure mounted during page navigation, ignore stale responses, and clamp pages after total changes.
 - The current feed combines curated records with bounded official-source imports. Display actual import channels and task outcomes without implying trained personalization.
 - Cover illustrations are application artwork. Use an original title when a localized title is missing, including accessible labels.

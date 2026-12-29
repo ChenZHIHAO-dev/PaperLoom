@@ -201,14 +201,19 @@ def complete(settings, messages, *, response_format=None, temperature=None, on_d
         payload['temperature'] = temperature
     if response_format is not None:
         payload['response_format'] = response_format
+    # DeepSeek 官方接口使用顶层 thinking，兼容网关保留原有配置。
+    deepseek = urlsplit(url).hostname == 'api.deepseek.com'
     if options['thinking'] is not None:
-        payload['chat_template_kwargs'] = {'thinking': options['thinking']}
+        if deepseek:
+            payload['thinking'] = {'type': 'enabled' if options['thinking'] else 'disabled'}
+        else:
+            payload['chat_template_kwargs'] = {'thinking': options['thinking']}
     # Some compatible providers accept only the legacy output-limit parameter.
     limit_key = settings.analysis_output_token_parameter
     if limit_key not in {'max_tokens', 'max_completion_tokens'}:
         raise ProviderError('invalid_configuration')
     if settings.analysis_max_output_tokens is not None:
-        payload['max_tokens' if limit_key == 'max_tokens' else 'max_completion_tokens'] = settings.analysis_max_output_tokens
+        payload['max_tokens' if deepseek else limit_key] = settings.analysis_max_output_tokens
     encoded_payload = json.dumps(payload, ensure_ascii=False).encode('utf-8')
     if len(encoded_payload) > 32 * 1024 * 1024:
         raise ProviderError('model_input_too_large')

@@ -31,6 +31,7 @@ def connect(path: Path) -> Iterator[sqlite3.Connection]:
 
 def initialize(settings: Settings) -> None:
     """创建基础表并补齐启动数据，保留已有账户凭据和用户记录。"""
+    from .cards.store import initialize as initialize_cards
     from .papers.seed import PAPERS
 
     settings.database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -69,6 +70,7 @@ def initialize(settings: Settings) -> None:
                 topics TEXT NOT NULL DEFAULT '[]'
             );
         """)
+        initialize_cards(db)
         # 环境中的初始密码仅用于创建账户；轮换密码使用显式 reset_password 命令。
         if not db.execute("SELECT id FROM users WHERE username=?", (settings.admin_username,)).fetchone():
             db.execute("INSERT INTO users(username,password_hash) VALUES(?,?)", (

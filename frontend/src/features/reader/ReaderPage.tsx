@@ -9,7 +9,9 @@ import { useAuth } from "../auth/AuthProvider";
 import { usePreferences } from "../settings/preferences";
 import { addAnnotation, deleteAnnotation, loadReader, prepareReader, savePaperNote, setPaperRead } from "./api";
 import { LinkPdfDialog } from "./LinkPdfDialog";
-import { ReaderAnalysis, ReaderChat } from "./ReaderAssist";
+import { ReaderChat } from "./ReaderAssist";
+import { PaperReview } from "../paper/PaperReview";
+import { ReadingGuide } from "./ReadingGuide";
 import { ReaderNotes } from "./ReaderNotes";
 import { ReaderOriginal } from "./ReaderOriginal";
 import type { ReaderAnnotation, ReaderPosition, ReaderSelection, ReaderSnapshot, ReaderTarget } from "./types";
@@ -405,7 +407,14 @@ function ReaderSession({ target, onClose, onConfigure, onNoteSaved, owner, signI
               onClick={() => chooseTab(name)} onKeyDown={tabKeys}>{labels[name]}</button>)}
           </div>
           <div role="tabpanel" id="reader-panel-analysis" aria-labelledby="reader-tab-analysis" hidden={tab !== "analysis"} className="reader-panel-scroll">
-            {snapshot && (panel || tab !== "analysis") && <ReaderAnalysis key={analysisId} paperId={analysisId} signedIn={owner !== undefined} openLogin={signIn} configure={() => void close(true)} />}
+            {snapshot && (panel || tab !== "analysis") && <div className="reader-analysis" key={analysisId}>
+              <ReadingGuide onAsk={(text) => {
+                if (owner === undefined) { signIn(); return; }
+                setPrompt((previous) => ({ revision: (previous?.revision ?? 0) + 1, text }));
+                chooseTab("chat");
+              }} />
+              <PaperReview paperId={analysisId} openLogin={signIn} configure={() => void close(true)} />
+            </div>}
           </div>
           <div role="tabpanel" id="reader-panel-translation" aria-labelledby="reader-tab-translation" hidden={tab !== "translation"} className="reader-panel-scroll reader-panel-translation">
             {snapshot && activeTranslation && !loading && !failedPdf && <Suspense fallback={<p className="reader-muted" role="status">{tr("正在打开翻译…", "Opening translation…")}</p>}>

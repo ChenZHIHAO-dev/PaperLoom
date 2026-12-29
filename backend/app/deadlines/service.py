@@ -19,6 +19,8 @@ from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .changes import attach_history, update_history
+
 ROOT = Path(__file__).parent
 COMMUNITY_URL = "https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/initial.json"
 COMMUNITY_SOURCE = "https://github.com/ccfddl/ccf-deadlines"
@@ -200,11 +202,15 @@ def _community_item(row, checked_at, now=None):
     now = now or utcnow()
     confs = [c for c in row.get("confs", []) if isinstance(c, dict) and isinstance(c.get("year"), int)]
     editions = {}
+    round_counts = {}
+    for edition in confs:
+        year = edition['year']
+        round_counts[year] = round_counts.get(year, 0) + len(edition.get('timeline') or [])
     labels = {"abstract_deadline": ("abstract", "摘要截止", "Abstract"), "deadline": ("full", "全文截止", "Full paper"), "decision_deadline": ("notification", "录用通知", "Notification"), "rebuttal_deadline": ("rebuttal", "回复截止", "Rebuttal")}
     # 当前公开 feed 只包含以上四种日期字段，保留原始报告值，不猜其他别名。
     for edition in confs:
         year, events = edition['year'], []
-        for index, timeline in enumerate(edition.get('timeline', [])):
+        for index, timeline in enumerate(edition.get('timeline') or []):
             if not isinstance(timeline, dict):
                 continue
             for key, (event_type, zh, en) in labels.items():
@@ -221,6 +227,7 @@ def _community_item(row, checked_at, now=None):
                     'time':clock[:5] if precise else None, 'precision':'minute' if precise else 'date',
                     'timezone':edition.get('timezone'), 'utc':None, 'edition_year':year,
                     'track':f"{year} · {timeline.get('comment') or f'round_{index + 1}'}",
+                    'unstable_track':not timeline.get('comment') and round_counts[year] > 1,
                     'source_url':safe_url(edition.get('link')) or COMMUNITY_SOURCE,
                     'source_kind':'community', 'verified_at':None,'source_checked_at':checked_at, 'reported_deadline':raw})
         meeting_range = parse_meeting_range(edition.get('date'))
@@ -255,9 +262,20 @@ def _load(name, fallback):
 
 
 def records(database_path=None, now=None):
-    """按稳定会议身份合并，官方同届节点优先；不同届不混在同一时间轴。"""
     now = now or utcnow()
     cache = read_cache(database_path) if database_path else {}
+    items = _project_records(cache, now)
+    history = cache.get("date_changes")
+    for item in items:
+        if isinstance(history, dict):
+            attach_history(item, history.get(item["id"]), now)
+        for event in item["events"]:
+            event.pop("unstable_track", None)
+    return items
+
+
+def _project_records(cache, now):
+    """按稳定会议身份合并，官方同届节点优先；不同届不混在同一时间轴。"""
     directory = _load("directory.json", [])
     if isinstance(directory, dict):
         directory = directory.get("items", [])
@@ -496,24 +514,39 @@ def _perform_refresh(database_path, now):
     failed = []
     fetchers = official_fetchers()
     official_items = {item["id"]: item for item in data.get("official_items", []) if isinstance(item, dict) and item.get("id")}
+    data["official_items"] = list(official_items.values())
+    try:
+        before = _project_records(data, now)
+    except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        # 异常旧快照不能作为比较基准；仍允许下次校准修复损坏的来源。
+        before = []
     for name in ("community", *fetchers):
         previous = provider.get(name, {})
         provider[name] = {"status": "running", "last_attempt": stamp(now), "last_success": previous.get("last_success")}
         _save(database_path, data)
         try:
             if name == "community":
-                data["community"] = fetch_community()
+                candidate = {"community": fetch_community()}
             else:
                 official = fetchers[name]()
                 if official.get("id") != name.removeprefix("official_"):
                     raise ValueError("official_identity_mismatch")
+                candidate = {"official_items": list({**official_items, official["id"]: official}.values())}
+            # 前后按同一时刻、同一名录投影。每个来源的日期、记录和成功状态一并落盘。
+            after = _project_records({**data, **candidate}, now)
+            history = data.get("date_changes")
+            data["date_changes"] = update_history(
+                history if isinstance(history, dict) else {}, before, after, now, name, official_items,
+            )
+            data.update(candidate)
+            if name != "community":
                 official_items[official["id"]] = official
+            before = after
             provider[name] = {"status": "ok", "last_attempt": stamp(now), "last_success": stamp(now)}
         except Exception as error:
             provider[name] = {"status": "error", "last_attempt": stamp(now),
                               "last_success": previous.get("last_success"), "error_class": _error_class(error)}
             failed.append(name)
-    data["official_items"] = list(official_items.values())
     data["status"] = "degraded" if failed else "ok"
     data["message"] = "Some sources could not be refreshed; previous dates are retained." if failed else None
     if not failed:

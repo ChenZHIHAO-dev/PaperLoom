@@ -42,11 +42,13 @@ function failure(mode: AuthMode, error: unknown): ErrorCode | null {
 }
 
 export function AuthForm({
+  initialMode,
   registration,
   workingMode,
   onSubmit,
   onCheckRegistration,
 }: {
+  initialMode: AuthMode;
   registration: RegistrationStatus;
   workingMode: AuthMode | null;
   onSubmit: (mode: AuthMode, username: string, password: string) => Promise<void>;
@@ -54,7 +56,7 @@ export function AuthForm({
 }) {
   const { tr } = usePreferences();
   const id = useId();
-  const [mode, setMode] = useState<AuthMode>(workingMode ?? "login");
+  const [mode, setMode] = useState<AuthMode>(workingMode ?? initialMode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");

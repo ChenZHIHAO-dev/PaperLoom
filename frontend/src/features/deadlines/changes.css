@@ -1,0 +1,50 @@
+.venue-change-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 4px;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.venue-changes {
+  margin-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.venue-changes summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.venue-changes ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.venue-changes li {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+  font-size: 0.875rem;
+}
+.venue-change-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-block: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.venue-changes small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.venue-changes a {
+  color: var(--accent);
+  text-decoration: underline;
+}

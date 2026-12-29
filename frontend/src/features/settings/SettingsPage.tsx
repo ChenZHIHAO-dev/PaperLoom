@@ -13,6 +13,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { api } from "../../shared/api";
 import type { Topic, Theme } from "../../shared/types";
 import { visibleTopics } from "../../shared/topics";
+import { CardInterests } from "../cards/CardInterests";
 import { AnalysisManager } from "../analysis/AnalysisManager";
 export function SettingsPage({ openModelConfig, onModelConfigClose }: {
   openModelConfig?: boolean;
@@ -139,11 +140,11 @@ export function SettingsPage({ openModelConfig, onModelConfigClose }: {
         </section>
         <section className="settings-section">
           <div className="settings-title">
-            <h2>{tr("感兴趣的方向", "Your interests")}</h2>
+            <h2>{tr("论文目录偏好", "Catalog interests")}</h2>
             <p>
               {tr(
-                "在发现页开启“只看我的方向”后生效，保存在此设备。",
-                "Used by “Only my interests” in Discover. Saved on this device.",
+                "在全部论文中开启“只看我的方向”后生效，保存在此设备。",
+                "Used by “Only my interests” in the catalog. Saved on this device.",
               )}
             </p>
           </div>
@@ -161,6 +162,7 @@ export function SettingsPage({ openModelConfig, onModelConfigClose }: {
             ))}
           </div>
         </section>
+        {user && <CardInterests key={user.id}/>}
         <section className="settings-section account-section">
           <div className="settings-title">
             <h2>{tr("账户", "Account")}</h2>
