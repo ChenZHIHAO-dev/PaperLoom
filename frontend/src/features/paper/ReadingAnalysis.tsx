@@ -158,14 +158,20 @@ function readingState(value: PublicReading, language: "zh" | "en"): ReadingStatu
 }
 
 /** Public reading only: this component never creates or retries a model job. */
-export function ReadingAnalysis({ paperId, readRevision = 0 }: { paperId: string; readRevision?: number }) {
+type ReadingProps = {
+  paperId: string;
+  readRevision: number;
+  fallback: ReactNode;
+  action: ReactNode;
+};
+export function ReadingAnalysis(props: ReadingProps) {
+  const { paperId } = props;
   const { user } = useAuth();
   const { locale } = usePreferences();
   return (
     <ReadingContent
       key={`${user?.id ?? "guest"}:${user?.role ?? "guest"}:${paperId}:${locale}`}
-      paperId={paperId}
-      readRevision={readRevision}
+      {...props}
     />
   );
 }
@@ -284,7 +290,7 @@ function ReadingFieldBody({ field, blocks }: { field: ReadingField; blocks: Mate
   );
 }
 
-function ReadingContent({ paperId, readRevision }: { paperId: string; readRevision: number }) {
+function ReadingContent({ paperId, readRevision, fallback, action }: ReadingProps) {
   const { locale, tr } = usePreferences();
   const [response, setResponse] = useState<PublicReading | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -450,11 +456,8 @@ function ReadingContent({ paperId, readRevision }: { paperId: string; readRevisi
 
   const labels: Record<ReadingStatus, [string, string]> = {
     not_analyzed: ["这篇论文还没有保存的技术解读。", "This paper has no saved technical review yet."],
-    not_configured: [
-      "技术解读服务尚未配置。",
-      "Technical review is not configured.",
-    ],
-    disabled: ["技术解读服务已关闭。", "Technical review is disabled."],
+    not_configured: ["暂无已保存的解读。", "No saved review yet."],
+    disabled: ["暂无已保存的解读。", "No saved review yet."],
     material_unavailable: [
       "暂无可用于解读的正文或完整摘要。",
       "Neither usable full text nor a complete abstract is available for technical review.",
@@ -464,8 +467,8 @@ function ReadingContent({ paperId, readRevision }: { paperId: string; readRevisi
       "The material exceeds the technical review input limit.",
     ],
     pending: [
-      "解读尚未生成，等待后台处理。",
-      "The reading is pending generation.",
+      "当前没有已保存的解读。",
+      "No saved review yet.",
     ],
     budget_wait: [
       "解读正在等待可用分析额度。",
@@ -570,7 +573,8 @@ function ReadingContent({ paperId, readRevision }: { paperId: string; readRevisi
         )}
         {!unavailable && (visualManifest || completed) && <VisualCoverage manifest={visualManifest} legacy={completed} context={!completed} />}
       </div>
-      <div className="reading-grid">
+      {!activePipeline && (state || unavailable) && (!completed || fallback === null) && action}
+      {!completed ? fallback : <div className="reading-grid">
         {sections.map(([key, title]) => {
           const field = result?.sections?.[key];
           const fragments = field?.fragments?.filter((fragment) => fragment.text?.trim()) || [];
@@ -583,13 +587,13 @@ function ReadingContent({ paperId, readRevision }: { paperId: string; readRevisi
                 <ReadingFieldBody field={field} blocks={result?.material_blocks || []} />
               ) : (
                 <p className="reading-api-placeholder">
-                  {completed ? tr("当前材料未报告此项信息。", "This information is not reported in the selected material.") : tr("此项解读暂未提供。", "This part of the technical review is not available yet.")}
+                  {tr("当前材料未报告此项信息。", "This information is not reported in the selected material.")}
                 </p>
               )}
             </section>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 }

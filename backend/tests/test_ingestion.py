@@ -33,14 +33,14 @@ BASE_CONFIG = {
 
 
 def entry(number, version="v1", title=None, abstract="Synthetic fixture abstract.",
-          authors=True, published="2026-11-20T00:00:00Z", category="cs.DC"):
+          authors=True, published="2026-11-20T00:00:00Z", category="cs.DC", updated="2026-11-21T00:00:00Z"):
     identifier = f"2611.{number:05d}{version}"
     title = f"Fixture ingestion paper {number}" if title is None else title
     author = "<author><name>Fixture Author</name></author>" if authors else ""
     return (
         f"<entry><id>https://arxiv.org/abs/{identifier}</id>"
         f"<title>{escape(title)}</title><published>{published}</published>"
-        f"<updated>2026-11-21T00:00:00Z</updated>"
+        f"<updated>{updated}</updated>"
         f"<summary>{escape(abstract)}</summary>{author}"
         f'<category term="{category}"/></entry>'
     )

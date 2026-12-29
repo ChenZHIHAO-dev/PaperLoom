@@ -1047,3 +1047,13 @@ def test_usage_rejects_invalid_scope_and_date_ranges_with_fixed_error(usage_data
     with pytest.raises(HTTPException) as caught:
         measured_usage.summary(usage_database.base, 1, **arguments)
     assert caught.value.status_code == 400 and caught.value.detail["code"] == "invalid_management_request"
+
+
+def test_editorial_scheduler_never_enqueues_catalog_even_with_legacy_switch(harness, monkeypatch):
+    from app.analysis import automatic, management
+    setup_user(harness)
+    assert harness.clients["alice"].post(BASE + "/automation", json={"enabled": True}).status_code == 200
+    monkeypatch.setattr(automatic, "enqueue_due", lambda *a, **kw: pytest.fail("unexpected catalog scan"))
+    assert not management.needs_work(harness.settings)
+    assert management.process_tick(harness.settings) == []
+    assert not harness.calls

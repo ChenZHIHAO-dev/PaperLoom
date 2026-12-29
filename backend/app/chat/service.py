@@ -13,6 +13,7 @@ from ..db import connect
 from ..analysis import control_settings as controls, local_materials, materials, service as analysis
 from ..analysis.provider import ProviderError
 from ..library.local_papers import is_local_id
+from ..cards import sources as card_sources, store as cards
 from . import documents, provider
 from ..vision import storage
 
@@ -59,7 +60,7 @@ def initialize(path):
         CREATE INDEX IF NOT EXISTS chat_turns_owner ON chat_turns(user_id,status);''')
         for table, columns in (
             ('chat_conversations', {'title_custom': 'INTEGER NOT NULL DEFAULT 0', 'title_revision': 'INTEGER NOT NULL DEFAULT 0',
-                                    'local_paper_id': 'TEXT'}),
+                                    'local_paper_id': 'TEXT', 'card_id': 'TEXT'}),
             ('chat_turns', {'read_paper_figures': 'INTEGER NOT NULL DEFAULT 0', 'visuals': 'TEXT'}),
         ):
             existing = {row['name'] for row in db.execute('PRAGMA table_info(' + table + ')')}
@@ -68,6 +69,8 @@ def initialize(path):
                     db.execute('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + declaration)
         db.execute('''CREATE INDEX IF NOT EXISTS chat_conversations_paper
             ON chat_conversations(user_id,COALESCE(local_paper_id,paper_id),updated_at) WHERE deleted_at IS NULL''')
+        db.execute('''CREATE INDEX IF NOT EXISTS chat_conversations_card
+            ON chat_conversations(user_id,card_id,updated_at) WHERE deleted_at IS NULL''')
         unfinished = [row['id'] for row in db.execute("SELECT id FROM chat_turns WHERE status IN ('queued','preparing','running')")]
         for turn_id in unfinished:
             db.execute("UPDATE chat_turns SET status='interrupted',error_code='interrupted',updated_at=? WHERE id=?",
@@ -141,7 +144,7 @@ def _summary(db, row):
         first = db.execute('SELECT user_text,language FROM chat_turns WHERE conversation_id=? ORDER BY rowid LIMIT 1', (row['id'],)).fetchone()
         title = _default_title(row['paper_title'], first['user_text'] if first else '', first['language'] if first else 'zh')
     return {key: row[key] for key in ('id', 'paper_title', 'created_at', 'updated_at')} | {
-        'paper_id': row['local_paper_id'] or row['paper_id'], 'title': title,
+        'paper_id': row['card_id'] or row['local_paper_id'] or row['paper_id'], 'title': title,
         'title_revision': row['title_revision'], 'active': active}
 
 
@@ -170,6 +173,16 @@ def status(base, user_id):
                        'document_chars': documents.MAX_TEXT_CHARS}}
 
 
+def _source(base, db, paper_id, user_id):
+    # 卡片与论文使用独立会话，某篇论文的提问不应串入其他人撰写的解读。
+    if re.fullmatch(r'card-[0-9a-f]{32}', paper_id):
+        card = cards.get_card(base.database_path, paper_id, user_id)
+        if not card:
+            error('paper_not_found', 404)
+        return {'id': paper_id, 'title': card['title_en'] or card['title_zh'], 'card': card}
+    return local_materials.raw_paper(db, paper_id, user_id)
+
+
 def list_conversations(base, user_id, offset=0, limit=20, *, paper_id=None):
     if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
         error('invalid_chat_request', 422)
@@ -177,8 +190,8 @@ def list_conversations(base, user_id, offset=0, limit=20, *, paper_id=None):
         owned = 'FROM chat_conversations WHERE user_id=? AND deleted_at IS NULL'
         parameters = (user_id,)
         if paper_id is not None:
-            paper = local_materials.raw_paper(db, paper_id, user_id)
-            owned += ' AND COALESCE(local_paper_id,paper_id)=?'
+            paper = _source(base, db, paper_id, user_id)
+            owned += ' AND card_id=?' if 'card' in paper else ' AND COALESCE(local_paper_id,paper_id)=?'
             parameters += (paper['id'],)
         total = db.execute('SELECT count(*) ' + owned, parameters).fetchone()[0]
         rows = db.execute('SELECT * ' + owned + ' ORDER BY updated_at DESC,rowid DESC LIMIT ? OFFSET ?',
@@ -192,13 +205,15 @@ def list_conversations(base, user_id, offset=0, limit=20, *, paper_id=None):
 def create(base, user_id, paper_id=None, language='zh'):
     controls.user_record(base, user_id)
     with connect(base.database_path) as db:
-        paper = local_materials.raw_paper(db, paper_id, user_id) if paper_id else None
+        paper = _source(base, db, paper_id, user_id) if paper_id else None
+        card_id = paper['id'] if paper and 'card' in paper else None
         private_upload = paper and is_local_id(paper['id'])
         conversation_id, now = uuid.uuid4().hex, analysis.stamp()
         db.execute('''INSERT INTO chat_conversations
-            (id,user_id,title,paper_id,local_paper_id,paper_title,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)''',
+            (id,user_id,title,paper_id,local_paper_id,card_id,paper_title,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)''',
             (conversation_id, user_id, _default_title(paper.get('title', '') if paper else None, language=language),
-             paper['id'] if paper and not private_upload else None, paper['id'] if private_upload else None,
+             paper['id'] if paper and not private_upload and not card_id else None,
+             paper['id'] if private_upload else None, card_id,
              paper.get('title', '') if paper else None, now, now))
     return detail(base, user_id, conversation_id)
 
@@ -380,14 +395,16 @@ def run(base, turn_id):
             error('configuration_changed', 409)
         with connect(base.database_path) as db:
             conversation = _conversation(db, row['user_id'], row['conversation_id'])
-            paper_id = conversation['local_paper_id'] or conversation['paper_id']
+            paper_id = conversation['card_id'] or conversation['local_paper_id'] or conversation['paper_id']
             if conversation['paper_title'] is not None and paper_id is None and not conversation['context']:
                 error('material_unavailable', 422)
-            paper = local_materials.raw_paper(db, paper_id, row['user_id']) if paper_id and not conversation['context'] else None
+            paper = _source(base, db, paper_id, row['user_id']) if paper_id and not conversation['context'] else None
         selected = json.loads(conversation['context'])['material'] if conversation['context'] else None
         frozen_paper = json.loads(conversation['context'])['paper'] if conversation['context'] else paper
         if paper:
-            if is_local_id(paper['id']):
+            if 'card' in paper:
+                selected = card_sources.chat_material(base, paper['card'])
+            elif is_local_id(paper['id']):
                 selected = local_materials.prepare(controls.effective(base, row['user_id']), paper)
             else:
                 selected = materials.prepare(base, paper)
@@ -395,7 +412,7 @@ def run(base, turn_id):
             from ..analysis import visuals
             manifest = selected.get('visuals')
             if not (manifest or {}).get('images'):
-                if row['read_paper_figures']:
+                if row['read_paper_figures'] and selected['scope'] != 'card':
                     selected['visuals'] = visuals.prepare(replace(controls.effective(base, row['user_id']), analysis_read_paper_figures=True), frozen_paper, selected)
                 elif manifest is None:
                     selected['visuals'] = visuals.empty()
@@ -490,7 +507,7 @@ def remove(base, user_id, conversation_id):
         storage.release_conversation(db, user_id, conversation_id)
         documents.release_conversation(db, user_id, conversation_id)
         db.execute("UPDATE chat_turns SET user_text='',assistant_text='' WHERE conversation_id=?", (conversation_id,))
-        db.execute("""UPDATE chat_conversations SET title='',paper_id=NULL,local_paper_id=NULL,paper_title=NULL,context=NULL,
+        db.execute("""UPDATE chat_conversations SET title='',paper_id=NULL,local_paper_id=NULL,card_id=NULL,paper_title=NULL,context=NULL,
             deleted_at=?,updated_at=? WHERE id=?""", (now, now, conversation_id))
 
 

@@ -91,8 +91,9 @@ def test_completed_collection_cycle_does_not_enable_publication_stage(settings, 
 
 
 def test_due_scheduler_resumes_same_frozen_job_before_next_increment(settings, monkeypatch):
-    records = [entry(77001, title="Vision-language-action robot policy", category="cs.LG"),
-               entry(77002, title="Vision-language-action robot policy two", category="cs.LG")]
+    updated = (scheduler.utcnow() - timedelta(hours=1)).isoformat()
+    records = [entry(77001, title="Vision-language-action robot policy", category="cs.LG", updated=updated),
+               entry(77002, title="Vision-language-action robot policy two", category="cs.LG", updated=updated)]
     from urllib.parse import urlparse, parse_qs
     def fetched(path, source):
         offset = int(parse_qs(urlparse(source["url"]).query)["start"][0])

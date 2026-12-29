@@ -3,6 +3,8 @@ import type { Paper } from "../../shared/types";
 
 export type LibrarySource = "all" | "local" | "cloud";
 export type LibraryFilter = "all" | "notes";
+export interface Folder { id: string; name: string; parent_id: string | null }
+export type LibraryItem = (LocalPaper | CloudPaper) & { folder_id: string | null };
 
 export interface LocalPaper {
   kind: "local";
@@ -25,7 +27,8 @@ export interface CloudPaper {
 }
 
 export interface LibraryCollection {
-  items: Array<LocalPaper | CloudPaper>;
+  items: LibraryItem[];
+  folders: Folder[];
   total: number;
   offset: number;
   limit: number;
@@ -35,6 +38,7 @@ export interface LibraryCollection {
 }
 
 export interface LibraryQuery {
+  folder?: string;
   source: LibrarySource;
   filter: LibraryFilter;
   q: string;
@@ -50,8 +54,16 @@ export function loadLibrary(query: LibraryQuery, signal: AbortSignal, owner?: nu
     offset: String(query.offset),
     limit: String(query.limit),
   });
+  if (query.folder) params.set("folder", query.folder);
   return api<LibraryCollection>(`/library/collection?${params}`, {
     signal, headers: owner === undefined ? undefined : { "X-PaperLoom-Owner": String(owner) },
+  });
+}
+
+export function folderRequest<T>(owner: number, method: "POST" | "PATCH" | "DELETE" | "PUT",
+  destination: string, body?: object) {
+  return api<T>(`/library/folders${destination}`, {
+    method, headers: { "X-PaperLoom-Owner": String(owner) }, body: JSON.stringify(body),
   });
 }
 

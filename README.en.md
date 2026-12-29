@@ -124,8 +124,9 @@ Relevant frontend/backend, dependency and build changes on main publish an image
 
 | Page | Operation |
 | --- | --- |
-| Discover | Browse cards, filter research topics and select curated/time order |
-| Search | Find ingested papers by title, author, ID or keyword |
+| Discover | Browse published cards by tag or switch to Catalog for paper filters |
+| Search | Search published cards or switch to the full paper catalog |
+| [Publish](docs/en/usage.md#publish-and-read-paper-cards) | Sign in and select ＋ Publish. Add a title and Markdown body. Import notes, attach up to five images or request a single AI draft. |
 | Paper detail | Read abstracts, sources and available analysis; open originals/evidence locators |
 | Saved papers/notes | Sign in to save papers, write notes and export BibTeX |
 | Conferences | Inspect selected verified dates, tracks, time zones and official sources |

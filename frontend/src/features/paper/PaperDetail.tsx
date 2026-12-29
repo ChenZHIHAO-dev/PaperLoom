@@ -15,17 +15,19 @@ import { Dialog } from "../../shared/Dialog";
 import { Failure, Loading } from "../../shared/State";
 import { PublicationInfo } from "../../shared/PublicationInfo";
 import { loadPaper, saveNote } from "./api";
-import { ReadingAnalysis } from "./ReadingAnalysis";
+import { PaperReview } from "./PaperReview";
 export function PaperDetail({
   id,
   onClose,
   onRead,
+  onConfigure,
   toggleSaved,
   onNoteSaved,
 }: {
   id: string;
   onClose: () => void;
   onRead: (id: string) => void;
+  onConfigure: () => void;
   toggleSaved: (p: Paper) => Promise<boolean | null>;
   onNoteSaved: () => void;
 }) {
@@ -203,7 +205,8 @@ export function PaperDetail({
           <div className="detail-body">
             {tab === "overview" ? (
               <>
-                <ReadingAnalysis paperId={paper.id} />
+                <PaperReview paperId={paper.id} configure={onConfigure} openLogin={openLogin}
+                  abstract={paper.abstract ?? ""} excerpt={paper.abstract_is_excerpt} />
                 <div className="detail-tags">
                   {paper.tags.map((tag) => (
                     <span key={tag}>{tag}</span>
@@ -213,7 +216,7 @@ export function PaperDetail({
             ) : tab === "abstract" ? (
               <section className="abstract-panel">
                 <span className="section-label">
-                  {paper.abstract_is_excerpt
+                  {!paper.abstract?.trim() ? tr("书目信息", "Bibliographic record") : paper.abstract_is_excerpt
                     ? tr("原摘要节选", "Source abstract excerpt")
                     : tr("完整摘要", "Complete abstract")}
                 </span>

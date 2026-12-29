@@ -34,3 +34,8 @@ interpretation into a paper finding. Follow-ups should use the conversation
 history and the same frozen paper context. Do not output the paper-analysis JSON
 schema: return an ordinary, readable answer with paragraphs and concise lists or
 code only when useful.
+
+For card context, review is a human-edited or machine-assisted summary, not
+the paper. Attribute its claims accordingly. Prefer the original material
+when available, explain any disagreement, and identify missing experimental
+details. A card's cover and figures are not supplied by default.

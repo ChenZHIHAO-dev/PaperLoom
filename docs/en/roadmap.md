@@ -48,10 +48,10 @@ Related: FR-10 through FR-12, 16, 31 and 34. The current implementation uses one
 | Provider and prompt | Server-only API, versioned narrative system instruction, streaming and timeout | One complete response; failures preserve source material and usage |
 | Material and sources | Complete-body priority, complete-abstract fallback, real locators and up to eight actual page images | Truthful coverage/omissions/failures; legacy text does not imply image input |
 | Jobs and budget | One-call owned jobs, personal daily allowance, durable bilingual cache and actual token accounting | Owner isolation, no duplicate counts or implicit retries; reads remain call-free |
-| Personal operation | UI API/key/options, independent automation, task list and signed preview/confirm generation/regeneration/cancel | Write-only key, revision conflicts, idempotent intent, old-result retention and no running-call cancellation |
+| Personal operation | UI API/key/options, task list and signed preview/confirm generation/regeneration/cancel | Write-only key, revision conflicts, idempotent intent, old-result retention and no running-call cancellation |
 | Reading experience | Connected motivation, evidence, method and evaluation paragraphs | No claim cards; useful technical detail, bilingual layout and collapsed related sources |
 
-Personal automation is persisted per account and independent of collection and publication verification. Controlled manual tests keep personal automation off. Preserve old successful readings, failed trials and billing history. Broader live-paper quality evaluation remains follow-up, without a mandatory extra review request in every job. The old paste/excerpt analysis panel stays deferred; the new settings/task UI is implemented.
+Keep legacy jobs, results and usage history. Users request one reading at a time. Candidates and collection never initiate batch analysis. Live results still need sampling.
 
 ## AI chat: text, images and single-paper context
 
@@ -103,5 +103,5 @@ Chat reply formatting now includes Markdown/GFM and KaTeX with safe local render
 ## Conference follow-up iterations
 
 - PR-A: timeline, URL sharing, quick filters, coverage and display zones are implemented; checks are recorded in progress.
-- PR-B: add ASPLOS/ISCA/MICRO/HPCA/OSDI/SOSP/EuroSys official adapters in small batches and verify the ICLR location, then expand to AI/HPC/EDA/networking. Keep bounded change records by venue/edition/track/node, separating new data, changes and unavailable sources without projecting prior-year dates. Evaluate a second community source against actual gaps.
+- PR-B: add ASPLOS/ISCA/MICRO/HPCA/OSDI/SOSP/EuroSys official adapters in small batches and verify the ICLR location, then expand to AI/HPC/EDA/networking. Bounded history covers comparable changes. Evaluate new and unavailable nodes separately without projecting prior-year dates. Evaluate a second community source against actual gaps.
 - PR-C: owner-isolated following with an explicit local-merge choice and revocable read-only calendar subscriptions. Start reminders with upcoming new-submission nodes and followed date changes. External calendar clients control polling; immediate refresh is not promised. Email/push remain separate.

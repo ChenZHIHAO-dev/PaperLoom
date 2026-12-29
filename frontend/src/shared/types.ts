@@ -161,6 +161,8 @@ export interface PaperList {
   next_offset?: number | null;
 }
 export interface Conference {
+  recent_date_change?: boolean;
+  date_changes?: DeadlineChange[];
   research_tags?: string[];
   submission_eligibility?:
     "new_submission" | "existing_abstract" | "closed" | "unknown";
@@ -222,6 +224,21 @@ export interface Conference {
   track?: string;
   eligibility_note_zh?: string;
   eligibility_note_en?: string;
+}
+
+export interface DeadlineChange {
+  edition_year: number;
+  track: string;
+  type: string;
+  label_zh?: string;
+  label_en?: string;
+  source_kind: "community" | "official";
+  source_url: string;
+  precision: "date" | "minute";
+  timezone: string | null;
+  before: string;
+  after: string;
+  detected_at: string;
 }
 
 export interface DeadlineEvent {

@@ -66,8 +66,8 @@ export interface ConversationSummary {
 }
 
 export interface ChatMaterial {
-  scope: "full_text" | "abstract";
-  format: "html" | "pdf" | "abstract";
+  scope: "full_text" | "abstract" | "card";
+  format: "html" | "pdf" | "abstract" | "editorial_card";
   source_url: string;
   fallback_reason: string | null;
   visuals?: VisualManifest | null;

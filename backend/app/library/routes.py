@@ -12,9 +12,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth.dependencies import require_user
+from ..cards import bookmarks
 from ..db import connect
 from ..papers.repository import get_paper, list_saved_papers
-from . import collection, local_papers
+from . import collection, folders, local_papers
 
 router = APIRouter(prefix="/library", tags=["library"])
 
@@ -34,6 +35,7 @@ class NoteInput(BaseModel):
 @router.get("")
 def library(request: Request, user: dict = Depends(require_user)):
     items = list_saved_papers(request.app.state.settings.database_path, user["id"])
+    items.extend(bookmarks.records(request.app.state.settings.database_path, user["id"]))
     return {"items": items, "total": len(items)}
 
 
@@ -47,10 +49,49 @@ class LocalPaperUpdate(BaseModel):
 def personal_collection(request: Request, source: Literal["all", "local", "cloud"] = "all",
                         filter: Literal["all", "notes"] = "all",
                         q: str = Query("", max_length=300),
+                        folder: str | None = Query(None, max_length=32),
                         offset: int = Query(0, ge=0), limit: int = Query(24, ge=1, le=100),
                         user: dict = Depends(require_user)):
     return collection.browse(request.app.state.settings.database_path, user["id"], source, filter, q,
-                             offset, limit)
+                             offset, limit, folder)
+
+
+class FolderName(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=64)
+
+
+class NewFolder(FolderName):
+    parent_id: str | None = Field(None, max_length=32)
+
+
+class FolderMove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["cloud", "local"]
+    paper_id: str = Field(min_length=1, max_length=512)
+    folder_id: str | None = Field(max_length=32)
+
+
+@router.post("/folders", status_code=201)
+def create_folder(value: NewFolder, request: Request, user: dict = Depends(require_user)):
+    return folders.write_folder(request.app.state.settings.database_path, user["id"], value.name, value.parent_id)
+
+
+@router.patch("/folders/{folder_id}")
+def rename_folder(folder_id: str, value: FolderName, request: Request, user: dict = Depends(require_user)):
+    return folders.write_folder(request.app.state.settings.database_path, user["id"], value.name, folder_id=folder_id)
+
+
+@router.delete("/folders/{folder_id}", status_code=204)
+def delete_folder(folder_id: str, request: Request, user: dict = Depends(require_user)):
+    folders.remove(request.app.state.settings.database_path, user["id"], folder_id)
+    return Response(status_code=204)
+
+
+@router.put("/folders/assignment", status_code=204)
+def move_paper(value: FolderMove, request: Request, user: dict = Depends(require_user)):
+    folders.move(request.app.state.settings.database_path, user["id"], value.kind, value.paper_id, value.folder_id)
+    return Response(status_code=204)
 
 
 @router.post("/local", status_code=201)
@@ -103,6 +144,13 @@ def download_local_paper(paper_id: str, request: Request, user: dict = Depends(r
 @router.put("/{paper_id}")
 def save(paper_id: str, body: SaveInput, request: Request, user: dict = Depends(require_user)):
     path = request.app.state.settings.database_path
+    if bookmarks.standalone_id(paper_id):
+        with connect(path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            bookmarks.bookmark(db, user["id"], paper_id, body.saved)
+            if not body.saved:
+                folders.unfile(db, user["id"], "cloud", paper_id)
+        return {"saved": body.saved}
     paper=get_paper(path,paper_id)
     if not paper:
         raise HTTPException(404, detail={"code": "paper_not_found", "message": "Paper not found."})
@@ -112,6 +160,8 @@ def save(paper_id: str, body: SaveInput, request: Request, user: dict = Depends(
             INSERT INTO library(user_id,paper_id,saved) VALUES(?,?,?)
             ON CONFLICT(user_id,paper_id) DO UPDATE SET saved=excluded.saved,updated_at=unixepoch()
         """, (user["id"], paper_id, int(body.saved)))
+        if not body.saved:
+            folders.unfile(db, user["id"], "cloud", paper_id)
     return {"saved": body.saved}
 
 

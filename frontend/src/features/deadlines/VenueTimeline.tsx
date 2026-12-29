@@ -8,6 +8,7 @@ import {
   sourceZone,
 } from "./conferenceUtils";
 import { dayValue, stages, timelineMarks } from "./timelineData";
+import { DateChangeBadge } from "./DateChanges";
 import "./timeline.css";
 
 function GridLines({ months }: { months: { left: number }[] }) {
@@ -126,6 +127,7 @@ export function VenueTimeline({
                     {item.ccf_rank
                       ? `CCF ${item.ccf_rank}`
                       : tr("未收录 CCF", "Outside CCF")}
+                    <DateChangeBadge item={item} />
                   </span>
                 </div>
                 <div

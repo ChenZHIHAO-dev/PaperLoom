@@ -14,6 +14,8 @@ from fastapi.exception_handlers import request_validation_exception_handler
 
 from . import db
 from .auth.routes import RegistrationLimiter, router as auth
+from .cards.ai import router as card_ai, initialize as initialize_card_ai
+from .cards.routes import router as cards
 from .deadlines.routes import router as deadlines
 from .deadlines.service import DeadlineScheduler
 from .export.routes import router as exports
@@ -59,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         initialize_enrichment(app.state.settings.database_path)
         initialize_identity(app.state.settings.database_path)
         initialize_analysis(app.state.settings.database_path)
+        initialize_card_ai(app.state.settings.database_path)
         initialize_analysis_materials(app.state.settings.database_path)
         initialize_automatic_analysis(app.state.settings.database_path)
         initialize_analysis_management(app.state.settings)
@@ -97,6 +100,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if request.url.path in {"/api/v1/auth/login", "/api/v1/auth/register"}:
             code = "invalid_registration_request" if request.url.path.endswith("/register") else "invalid_credentials"
             return JSONResponse({"detail": {"code": code, "message": "Invalid account request."}}, status_code=422)
+        if request.url.path.startswith("/api/v1/cards"):
+            if request.url.path.endswith("/assist"):
+                return JSONResponse({"detail": {"code": "invalid_card_request", "message": "Invalid request."}}, status_code=422)
+            code = "invalid_card_tags" if request.url.path.endswith("/preferences") else "invalid_card"
+            return JSONResponse({"detail": {"code": code, "message": "Invalid card request."}}, status_code=422)
         if request.url.path.startswith("/api/v1/library/local"):
             return JSONResponse({"detail": {"code": "invalid_local_upload", "message": "Invalid local paper request."}}, status_code=422)
         if request.url.path.startswith(("/api/v1/reader/", "/api/v1/reader-translations/")):
@@ -125,7 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for router in (auth, papers, feed, search, library, reader, reader_translations, topics, deadlines, exports, sources, analysis_management, analysis, chat, vision):
+    for router in (auth, card_ai, cards, papers, feed, search, library, reader, reader_translations, topics, deadlines, exports, sources, analysis_management, analysis, chat, vision):
         app.include_router(router, prefix="/api/v1")
 
     # 供容器和运维检查进程响应；来源服务状态由独立接口提供。

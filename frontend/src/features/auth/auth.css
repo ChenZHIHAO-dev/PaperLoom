@@ -1,3 +1,11 @@
+.auth-identity {
+  color: var(--muted);
+  font-size: 0.875rem;
+  max-width: min(20vw, 16rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .auth-dialog {
   width: min(440px, 100%);
   padding: 32px;
@@ -95,6 +103,9 @@
   margin-top: 12px;
 }
 @media (max-width: 760px) {
+  .auth-identity {
+    display: none;
+  }
   .auth-dialog {
     padding: 24px;
   }

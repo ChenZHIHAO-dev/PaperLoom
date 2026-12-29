@@ -1,6 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   Search,
+  Plus,
   Compass,
   Bookmark,
   CalendarDays,
@@ -16,8 +17,9 @@ import { usePreferences } from "./features/settings/preferences";
 import { useAuth } from "./features/auth/AuthProvider";
 import type { Paper, View } from "./shared/types";
 import { setPaperSaved } from "./features/library/api";
-import { DiscoverPage } from "./features/discover/DiscoverPage";
-import { SearchPage } from "./features/search/SearchPage";
+import type { Card, Candidate } from "./features/cards/api";
+import { CardFeed, ComposerPage } from "./features/cards/CardFeed";
+import { SavedCard } from "./features/cards/CardReader";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { PaperDetail } from "./features/paper/PaperDetail";
 import { ConferencesPage } from "./features/deadlines/ConferencesPage";
@@ -41,6 +43,7 @@ function locationState() {
     view: views.includes(view) ? view : ("discover" as View),
     query: q.get("q") || "",
     paper: q.get("paper"),
+    compose: q.get("compose"),
     conversation: q.get("conversation") || null,
     modelConfig: view === "profile" && q.get("panel") === "model-config",
     reader: readerId && (readerKind === "cloud" || readerKind === "local")
@@ -51,7 +54,11 @@ function locationState() {
 export function App() {
   const { tr } = usePreferences();
   const { user, openLogin } = useAuth();
-  const [route, setRoute] = useState(locationState);
+  const [route, setRoute] = useState<ReturnType<typeof locationState> & {
+    saved?: { mode: Card["status"]; at: number; owner: number | string };
+  }>(locationState);
+  const composing = user && !route.reader ? route.compose : null;
+  const allowReturn = useRef(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(storedSidebarCollapsed);
   const { hidden: navHidden, navRef } = useAutoHideNavigation(
     `${route.view}|${route.query}|${route.paper || ""}|${route.conversation || ""}`,
@@ -65,14 +72,24 @@ export function App() {
     catch { /* Keep the visibility control usable when device storage is blocked. */ }
   }, [sidebarCollapsed]);
   useEffect(() => {
+    const editorUrl = location.href;
     const handle = () => {
+      const editor = composing && document.querySelector<HTMLElement>(".pl-compose");
+      if (!allowReturn.current && editor && (
+        editor.dataset.busy === "true" ||
+        (editor.dataset.dirty === "true" && !window.confirm(tr("放弃未保存的修改？", "Discard unsaved changes?")))
+      )) {
+        history.pushState({paperLoomComposer:true}, "", editorUrl);
+        return;
+      }
+      allowReturn.current = false;
       const next = locationState();
-      setRoute(next);
+      setRoute(previous => composing || next.compose ? { ...next, saved: previous.saved } : next);
       setQuery(next.query);
     };
     window.addEventListener("popstate", handle);
     return () => window.removeEventListener("popstate", handle);
-  }, []);
+  }, [composing, tr]);
   useEffect(() => setRevision((v) => v + 1), [user]);
   useEffect(() => {
     if (!toast) return;
@@ -85,8 +102,37 @@ export function App() {
     if (q) params.set("q", q);
     if (view === "profile" && modelConfig) params.set("panel", "model-config");
     history.pushState({}, "", `/${params.toString() ? "?" + params : ""}`);
-    setRoute({ view, query: q, paper: null, conversation: null, reader: null, modelConfig: view === "profile" && modelConfig });
+    setRoute(locationState());
     setQuery(q);
+    window.scrollTo(0, 0);
+  }
+  function openComposer(item?: Card | Candidate) {
+    if (!user) return openLogin();
+    const params = new URLSearchParams(location.search);
+    params.delete("paper");
+    params.set("compose", !item ? "new" : item.status === "candidate" ? "source:" + item.paper_id : item.id);
+    history.pushState({ paperLoomComposer: true }, "", `/?${params}`);
+    const next = locationState();
+    setRoute(previous => ({ ...next, saved: previous.saved }));
+  }
+  const closeComposer = useCallback(() => {
+    if (history.state?.paperLoomComposer) {
+      // The editor's own back action has already confirmed any unsaved changes.
+      allowReturn.current = true;
+      history.back();
+    } else {
+      const params = new URLSearchParams(location.search);
+      params.delete("compose");
+      history.replaceState({}, "", params.size ? "/?" + params : "/");
+      setRoute(locationState());
+    }
+  }, []);
+  function cardSaved(card: Card) {
+    history.replaceState({}, "", "/");
+    setRoute({ ...locationState(), saved: user ? { mode: card.status, at: Date.now(), owner: user.id } : undefined });
+    setQuery("");
+    setToast(card.status === "published" ? tr("已发布到首页", "Published") :
+      card.status === "draft" ? tr("已保存到草稿", "Draft saved") : tr("已归档", "Archived"));
     window.scrollTo(0, 0);
   }
   const closeModelConfig = useCallback(() => {
@@ -137,7 +183,7 @@ export function App() {
     setRoute(locationState());
   }, []);
   const readerNoteSaved = useCallback(() => setRevision((value) => value + 1), []);
-  async function toggleSaved(p: Paper): Promise<boolean | null> {
+  async function toggleSaved(p: Pick<Paper,"id"|"saved">): Promise<boolean | null> {
     if (!user) {
       openLogin();
       return null;
@@ -179,7 +225,7 @@ export function App() {
   ];
   return (
     <>
-      <div className={route.reader ? "app-under-reader" : undefined} inert={!!route.reader}>
+      <div className={route.reader || composing ? "app-under-reader" : undefined} inert={!!route.reader || !!composing}>
       <a href="#main" className="skip-link">
         {tr("跳到内容", "Skip to content")}
       </a>
@@ -286,6 +332,12 @@ export function App() {
             )}
           </form>
           <div className="topbar-actions">
+            {user && (
+              <button className="button primary pl-publish" onClick={() => openComposer()}>
+                <Plus size={18} aria-hidden="true" />
+                {tr("发布", "Publish")}
+              </button>
+            )}
             <button
               className="login-button"
               onClick={user ? () => navigate("profile") : openLogin}
@@ -304,18 +356,14 @@ export function App() {
           </div>
         </header>
         <main id="main" className="main-content">
-          {route.view === "discover" ? (
-            <DiscoverPage
-              openPaper={openPaper}
-              toggleSaved={toggleSaved}
-              revision={revision}
-            />
-          ) : route.view === "search" ? (
-            <SearchPage
-              query={route.query}
-              openPaper={openPaper}
-              toggleSaved={toggleSaved}
-              revision={revision}
+          {route.view === "discover" || route.view === "search" ? (
+            <CardFeed key={JSON.stringify([route.view,route.query,user?.id,route.saved?.at])}
+              initialMode={route.saved && route.saved.owner === user?.id ? route.saved.mode : "published"}
+              onEdit={openComposer}
+              search={route.view==="search"?route.query:undefined}
+              onHome={()=>navigate("discover")}
+              configure={()=>navigate("profile","",true)}
+              openPaper={openPaper} toggleSaved={toggleSaved} revision={revision}
             />
           ) : route.view === "library" ? (
             <LibraryPage
@@ -357,9 +405,13 @@ export function App() {
           </button>
         ))}
       </nav>
-      {route.paper && !route.reader && (
+      {route.paper && !route.reader && !composing && (/^card-[0-9a-f]{32}$/.test(route.paper) ?
+        <SavedCard key={JSON.stringify([user?.id,route.paper])} id={route.paper} onClose={closePaper}
+          configure={()=>navigate("profile","",true)} toggleSaved={toggleSaved} onEdit={openComposer}/> :
         <PaperDetail
+          key={`${user?.id ?? "guest"}:${route.paper}`}
           id={route.paper}
+          onConfigure={() => navigate("profile", "", true)}
           onClose={closePaper}
           onRead={(id) => openReader("cloud", id)}
           toggleSaved={toggleSaved}
@@ -372,6 +424,10 @@ export function App() {
         </div>
       )}
       </div>
+      {composing && (
+        <ComposerPage key={JSON.stringify([user?.id,composing])} target={composing}
+          onClose={closeComposer} onSaved={cardSaved} />
+      )}
       {route.reader && (
         <Suspense fallback={<div className="reader-loading-route" role="status">{tr("正在打开阅读器…", "Opening reader…")}</div>}>
           <ReaderPage key={`${route.reader.kind}:${route.reader.id}`} target={route.reader} onClose={closeReader}

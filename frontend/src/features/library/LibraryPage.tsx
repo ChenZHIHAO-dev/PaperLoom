@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   BookOpen, ChevronLeft, ChevronRight, Cloud, Download, FileText,
   NotebookPen, Search, Trash2, Upload,
@@ -12,6 +12,8 @@ import {
 } from "./api";
 import { fileSize, libraryError } from "./copy";
 import { LocalPaperDialog } from "./LocalPaperDialog";
+import { folderPaths, FolderEditor, FolderTools, MoveButton, useFolderEditor } from "./Folders";
+import { ApiError } from "../../shared/api";
 
 interface LibraryProps {
   openPaper: (paper: Paper) => void;
@@ -27,7 +29,7 @@ const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export function LibraryPage(props: LibraryProps) {
   const { tr } = usePreferences();
   const { user, openLogin } = useAuth();
-  if (user) return <AccountLibrary key={user.id} {...props} />;
+  if (user) return <AccountLibrary key={user.id} owner={Number(user.id)} {...props} />;
 
   return (
     <>
@@ -41,11 +43,14 @@ export function LibraryPage(props: LibraryProps) {
   );
 }
 
-function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: LibraryProps) {
+function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision, owner }: LibraryProps & { owner: number }) {
   const { locale, tr } = usePreferences();
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [search, setSearch] = useState("");
   const [collection, setCollection] = useState<LibraryCollection | null>(null);
+  const { editor, edit, close } = useFolderEditor();
+  const [folders, setFolders] = useState<ReturnType<typeof folderPaths>>([]);
+  const paths = new Map(folders.map((folder) => [folder.id, folder.path]));
   const [failed, setFailed] = useState(false);
   const [requestVersion, setRequestVersion] = useState(0);
   const [activePaper, setActivePaper] = useState<LocalPaper | null>(null);
@@ -59,18 +64,22 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
     const controller = new AbortController();
     setCollection(null);
     setFailed(false);
-    void loadLibrary(query, controller.signal).then((result) => {
+    void loadLibrary(query, controller.signal, owner).then((result) => {
       if (controller.signal.aborted) return;
+      setFolders(folderPaths(result.folders ?? []));
       if (!result.items.length && query.offset > 0) {
         setQuery((current) => ({ ...current, offset: Math.max(0, current.offset - PAGE_SIZE) }));
       } else {
         setCollection(result);
       }
-    }).catch(() => {
-      if (!controller.signal.aborted) setFailed(true);
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (query.folder && error instanceof ApiError && error.code === "folder_not_found") {
+        setQuery((current) => ({ ...current, folder: undefined, offset: 0 }));
+      } else setFailed(true);
     });
     return () => controller.abort();
-  }, [query, revision, requestVersion]);
+  }, [query, revision, requestVersion, owner]);
   useEffect(() => () => activeUpload.current?.abort(), []);
 
   function updateQuery(partial: Partial<LibraryQuery>) {
@@ -99,7 +108,7 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
     setUploading(true);
     setNotice(null);
     try {
-      const result = await uploadLocalPaper(file, controller.signal);
+      const result = await uploadLocalPaper(file, controller.signal, owner);
       if (controller.signal.aborted) return;
       setNotice({
         message: result.duplicate
@@ -107,7 +116,7 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
           : tr("PDF 已加入论文库。", "PDF added to your library."),
       });
       setSearch("");
-      updateQuery({ source: "all", filter: "all", q: "" });
+      updateQuery({ source: "all", filter: "all", q: "", folder: undefined });
       if (result.duplicate) setActivePaper(result.item);
     } catch (error) {
       if (!controller.signal.aborted) setNotice({ message: libraryError(error, tr), error: true });
@@ -133,7 +142,7 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
     { value: "cloud", label: tr("云端论文", "Cloud papers"), icon: Cloud },
   ] as const;
   const canExport = (collection?.counts.cloud ?? 0) > 0;
-  const isFiltered = !!query.q || query.filter === "notes";
+  const isFiltered = !!query.q || query.filter === "notes" || !!query.folder;
 
   return (
     <div className="personal-library">
@@ -145,7 +154,7 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
         <div className="library-heading-actions">
           {canExport && (
             <a className="button secondary" href="/api/v1/export?format=bibtex">
-              <Download size={16} aria-hidden="true" /> {tr("导出云端收藏", "Export saved cloud papers")}
+              <Download size={16} aria-hidden="true" /> {tr("导出全部云端收藏", "Export all saved cloud papers")}
             </a>
           )}
           <button className="button primary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
@@ -184,6 +193,7 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
             <button className="button secondary" type="submit" aria-label={tr("搜索", "Search")}><Search size={18} aria-hidden="true" /></button>
           </form>
           <div className="library-options">
+            <FolderTools folders={folders} selected={query.folder} select={(folder) => updateQuery({folder})} edit={edit} />
             <label>
               <input
                 type="checkbox" checked={query.filter === "notes"}
@@ -205,7 +215,11 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
           body={isFiltered
             ? tr("可以调整关键词或筛选条件。", "Adjust your search terms or filters.")
             : tr("上传 PDF，或在「发现」中收藏云端论文。", "Upload a PDF or save a paper in Discover.")}
-          action={!isFiltered && query.source !== "cloud" ? (
+          action={query.folder ? (
+            <button type="button" className="button secondary" onClick={() => updateQuery({folder: undefined})}>
+              {tr("查看所有文件夹", "Browse all folders")}
+            </button>
+          ) : !isFiltered && query.source !== "cloud" ? (
             <button className="button secondary" type="button" disabled={uploading} onClick={() => input.current?.click()}>
               <Upload size={17} aria-hidden="true" /> {tr("上传 PDF", "Upload PDF")}
             </button>
@@ -222,11 +236,13 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
                     <span>{tr("本地上传", "Local upload")}</span>
                     <span>{tr(`${item.pages} 页`, `${item.pages} pages`)} · {fileSize(item.byte_size)}</span>
                     {item.year && <span>{item.year}</span>}
+                    {item.folder_id && <span>{paths.get(item.folder_id)}</span>}
                   </div>
                   <button className="result-title" type="button" onClick={() => setActivePaper(item)}>{item.title}</button>
                   <p>{item.note || item.authors.join(", ") || item.filename}</p>
                 </div>
                 <div className="library-local-actions">
+                  {folders.length > 0 && <MoveButton item={item} title={item.title} edit={edit} />}
                   <button className="icon-button" type="button" title={tr("进入阅读", "Open reader")}
                     aria-label={tr(`进入阅读 ${item.title}`, `Open reader for ${item.title}`)} onClick={() => openLocalReader(item.id)}>
                     <BookOpen size={18} aria-hidden="true" />
@@ -237,7 +253,10 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
                 </div>
               </article>
             ) : (
-              <CloudRow key={`cloud:${item.id}`} paper={item.paper} title={locale === "zh" ? item.paper.title_zh || item.paper.title : item.paper.title} openPaper={openPaper} toggleSaved={toggleSaved} />
+              <CloudRow key={`cloud:${item.id}`} paper={item.paper} title={locale === "zh" ? item.paper.title_zh || item.paper.title : item.paper.title}
+                path={item.folder_id ? paths.get(item.folder_id) : undefined}
+                move={folders.length > 0 && <MoveButton item={item} title={item.paper.title} edit={edit} />}
+                openPaper={openPaper} toggleSaved={toggleSaved} />
             ))}
           </div>
           <div className="library-pagination" aria-label={tr("论文库分页", "Library pagination")}>
@@ -260,13 +279,23 @@ function AccountLibrary({ openPaper, openLocalReader, toggleSaved, revision }: L
           </div>
         </>
       )}
+      {editor && <FolderEditor editor={editor} selected={query.folder} folders={folders} close={close} done={(next) => {
+        close();
+        setNotice({ message: editor.action === "new"
+          ? tr("已创建文件夹。可在所有文件夹中选择论文并移入。", "Folder created. Move papers here from All folders.")
+          : tr("文件夹已更新。", "Folders updated.") });
+        if (next !== undefined) updateQuery({folder: next});
+        else setRequestVersion((value) => value + 1);
+      }} />}
       {activePaper && <LocalPaperDialog key={activePaper.id} paper={activePaper} close={closeDetails} onChanged={localChanged}
         openReader={() => { closeDetails(); openLocalReader(activePaper.id); }} />}
     </div>
   );
 }
 
-function CloudRow({ paper, title, openPaper, toggleSaved }: {
+function CloudRow({ paper, title, openPaper, toggleSaved, path, move }: {
+  path?: string;
+  move: ReactNode;
   paper: Paper;
   title: string;
   openPaper: LibraryProps["openPaper"];
@@ -283,24 +312,28 @@ function CloudRow({ paper, title, openPaper, toggleSaved }: {
           <span>{tr("云端论文", "Cloud paper")}</span>
           {paper.venue && <span>{paper.venue}</span>}
           {paper.year > 0 && <span>{paper.year}</span>}
+          {path && <span>{path}</span>}
         </div>
         <button className="result-title" type="button" onClick={() => openPaper(paper)}>{title}</button>
         <p>{paper.note || (locale === "zh" ? paper.summary_zh : paper.summary_en) || paper.authors.join(", ")}</p>
       </div>
-      <button
-        type="button" className="icon-button" aria-label={`${action}：${title}`} title={action}
-        disabled={saving}
-        onClick={async () => {
-          setSaving(true);
-          try {
-            await toggleSaved(paper);
-          } finally {
-            setSaving(false);
-          }
-        }}
-      >
-        <Trash2 size={18} aria-hidden="true" />
-      </button>
+      <div className="library-local-actions">
+        {move}
+        <button
+          type="button" className="icon-button" aria-label={`${action}：${title}`} title={action}
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true);
+            try {
+              await toggleSaved(paper);
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <Trash2 size={18} aria-hidden="true" />
+        </button>
+      </div>
     </article>
   );
 }

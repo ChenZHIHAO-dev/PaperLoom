@@ -16,6 +16,7 @@ import { getSession, register, signIn, signOut } from "./api";
 interface Auth {
   user: User | null;
   openLogin: () => void;
+  openRegistration?: () => void;
   logout: () => Promise<void>;
 }
 
@@ -23,13 +24,13 @@ const Context = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [open, setOpen] = useState(false);
+  const [entry, setEntry] = useState<AuthMode | null>(null);
   const [registration, setRegistration] = useState<RegistrationStatus>("checking");
   const [workingMode, setWorkingMode] = useState<AuthMode | null>(null);
   const requestInFlight = useRef(false);
   const sessionRevision = useRef(0);
   const { tr } = usePreferences();
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => setEntry(null), []);
 
   const refreshSession = useCallback(async () => {
     const revision = ++sessionRevision.current;
@@ -77,7 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <Context.Provider
       value={{
         user,
-        openLogin: () => setOpen(true),
+        openLogin: () => setEntry("login"),
+        openRegistration: registration === "open" ? () => setEntry("register") : undefined,
         logout: async () => {
           await signOut();
           sessionRevision.current++;
@@ -86,13 +88,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {open && (
+      {entry && (
         <Dialog
           label={tr("登录或注册", "Sign in or create an account")}
           onClose={close}
           className="auth-dialog"
         >
           <AuthForm
+            initialMode={entry}
             registration={registration}
             workingMode={workingMode}
             onSubmit={authenticate}

@@ -13,6 +13,7 @@ from fastapi import HTTPException
 
 from ..db import connect
 from ..pdf_support import private_pdf_diagnostics
+from . import folders
 
 MAX_PDF_BYTES = 20 * 1024 * 1024
 MAX_OWNER_BYTES = 256 * 1024 * 1024
@@ -48,6 +49,7 @@ def initialize(path: Path):
             CREATE INDEX IF NOT EXISTS local_library_owner
                 ON local_library_papers(user_id, created_at DESC, id);
         """)
+        folders.initialize(db)
 
 
 def error(code: str, status: int = 422):
@@ -174,6 +176,7 @@ def remove(path: Path, user_id: int, paper_id: str):
         deleted = db.execute("DELETE FROM local_library_papers WHERE user_id=? AND id=?", (user_id, paper_id))
         if deleted.rowcount == 0:
             error("local_paper_not_found", 404)
+        folders.unfile(db, user_id, "local", paper_id)
 
 
 def pdf(path: Path, user_id: int, paper_id: str):
