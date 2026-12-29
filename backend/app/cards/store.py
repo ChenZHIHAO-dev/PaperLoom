@@ -76,7 +76,7 @@ def get_card(path, card_id, user_id):
     return _card(row, user_id) if row else None
 
 
-def _candidates(db, user_id):
+def _candidates(db, user_id, order):
     """未关联卡片的公开书目进入候选池，不根据其他人的草稿推断其活动。"""
     for row in db.execute("""
         SELECT p.data, l.saved FROM papers p
@@ -85,8 +85,8 @@ def _candidates(db, user_id):
             SELECT COALESCE(a.canonical_id,c.linked_id) FROM paper_cards c
             LEFT JOIN paper_aliases a ON a.alias_id=c.linked_id
             WHERE c.linked_id IS NOT NULL AND (c.owner_id=? OR c.status='published')
-        ) ORDER BY p.rowid DESC
-    """, (user_id, user_id)):
+        ) ORDER BY p.rowid
+    """ + order, (user_id, user_id)):
         paper = json.loads(row["data"])
         yield {"id": paper["id"], "paper_id": paper["id"], "title_zh": paper.get("title_zh", ""),
                "title_en": paper["title"], "venue": paper.get("venue", ""), "year": paper.get("year"),
@@ -95,17 +95,25 @@ def _candidates(db, user_id):
                "saved": bool(row["saved"]), "can_edit": False}
 
 
-def browse(path, user_id, scope, status, tag, q, offset, limit):
-    """筛选后分页。列表只加载正文与图片地址，图片二进制按需读取。"""
+def browse(path, user_id, scope, status, tag, q, offset, limit, *, sort="newest", paper_id=None):
+    """先在当前可见范围排序及筛选，再分页。同秒记录按 rowid 打破平局。"""
+    # 只拼接固定排序关键字，所有用户输入值仍用参数绑定。
+    order = "ASC" if sort == "oldest" else "DESC"
     with connect(path) as db:
         if scope == "candidate":
-            items = _candidates(db, user_id)
+            items = _candidates(db, user_id, order)
         else:
-            query = (" WHERE c.status='published' ORDER BY c.published_at DESC, c.rowid DESC"
-                     if scope == "published" else
-                     " WHERE c.owner_id=:uid AND (:status IS NULL OR c.status=:status) "
-                     "ORDER BY c.updated_at DESC, c.rowid DESC")
-            items = (_card(row, user_id) for row in db.execute(_ROWS + query, {"uid": user_id, "status": status}))
+            params = {"uid": user_id, "status": status}
+            if scope == "published":
+                query = " WHERE c.status='published' ORDER BY c.published_at"
+            else:
+                query = " WHERE c.owner_id=:uid AND (:status IS NULL OR c.status=:status)"
+                if paper_id is not None:
+                    params["paper_id"] = resolve_id(db, paper_id)
+                    query += " AND COALESCE(a.canonical_id,c.linked_id,c.id)=:paper_id"
+                query += " ORDER BY c.updated_at"
+            query += f" {order}, c.rowid {order}"
+            items = (_card(row, user_id) for row in db.execute(_ROWS + query, params))
         keywords = q.casefold().split()
         selected = []
         total = 0

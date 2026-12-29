@@ -40,7 +40,7 @@ export function SettingsPage({ openModelConfig, onModelConfigClose }: {
     <>
       <header className="page-heading">
         <div>
-          <h1>{tr("我的", "My")}</h1>
+          <h1>{tr("账户设置", "Account settings")}</h1>
           <p>
             {tr(
               "管理账户、界面语言、阅读偏好与论文分析任务。",

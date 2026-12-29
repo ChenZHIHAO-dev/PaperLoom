@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type Vditor from "vditor";
-import { Columns2, PencilLine } from "lucide-react";
+import { Columns2, Eye, PencilLine } from "lucide-react";
 import { usePreferences } from "../settings/preferences";
+import { CardMarkdown } from "./CardMarkdown";
 import "./paper-editor.css";
 
 type Props = {
+  tools?: React.ReactNode;
+  insertRef?: React.MutableRefObject<((markdown: string) => void) | null>;
   value: string;
   onChange: (markdown: string) => void;
   onImages: (files: File[]) => void;
@@ -14,6 +17,9 @@ type Props = {
 // Vditor installs global styles, keyboard listeners and plug-ins. Keep these in a
 // separate document and block network media, inline scripts, frames and forms.
 // The document is constant: manuscript text enters only via Vditor.setValue.
+type Mode = "ir" | "sv" | "preview";
+const initialEditorMode = () =>
+  window.matchMedia("(max-width: 768px)").matches ? "ir" : "sv";
 const frame = `<!doctype html><html><head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src 'self' data:">
@@ -21,18 +27,26 @@ const frame = `<!doctype html><html><head>
 <style>
 html,body,#writer {margin:0;height:100%;box-sizing:border-box}
 #writer {border:0;border-radius:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-#writer .vditor-toolbar {padding:4px 8px!important;flex-wrap:wrap}
+#writer .vditor-toolbar {padding:3px 12px!important;flex-wrap:wrap}
+#writer .vditor-content {min-height:0}
+#writer .vditor-ir > .vditor-reset {padding:20px 32px 44px 44px!important}
+#writer .vditor-preview,#writer textarea.vditor-sv {flex:1 1 0;min-width:0;margin:0;box-sizing:border-box}
+#writer .vditor-ir,#writer .vditor-preview {scrollbar-gutter:stable}
+#writer .vditor-sv,#writer .vditor-preview .vditor-reset {padding:20px clamp(20px,2vw,34px) 44px!important}
+#writer .vditor-preview .vditor-reset {max-width:880px!important}
+#writer textarea.vditor-sv {tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;text-indent:0}
 #writer .vditor-toolbar__item {padding:0 2px}
 #writer .vditor-toolbar__item>button {width:34px;height:36px}
-#writer .vditor-reset {font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;padding:16px!important;overflow-wrap:anywhere}
+#writer .vditor-reset {font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;overflow-wrap:anywhere}
 #writer textarea.vditor-sv {font-family:ui-monospace,Consolas,monospace;line-height:1.65}
-#writer .vditor-preview {min-width:0}
-#writer .vditor-preview .vditor-reset {padding:16px!important}
 #writer img,#writer [data-type=html-block] .vditor-ir__preview, #writer .vditor-toolbar__item:has([data-type=edit-mode]) {display:none}
 @media(max-width:540px) {
- #writer .vditor-toolbar__item>button {width:40px;height:44px}
- #writer .vditor-reset {padding:10px!important}
- #writer .vditor-preview .vditor-reset {padding:10px!important}
+ #writer .vditor-toolbar {display:flex;justify-content:space-between;padding:0 4px!important}
+ #writer .vditor-toolbar__item:has([data-type=undo],[data-type=redo],[data-type=italic]) {display:none}
+ #writer .vditor-toolbar__item {flex-shrink:0;padding:0}
+ #writer .vditor-toolbar__item>button {width:44px;height:44px}
+ #writer .vditor-ir>.vditor-reset {padding:14px 14px 36px 36px!important}
+ #writer .vditor-sv,#writer .vditor-preview .vditor-reset {padding:14px 12px 36px!important}
 }
 </style></head><body>
 <div id="writer"></div>
@@ -48,7 +62,9 @@ function theme() {
 
 export function PaperEditor(props: Props) {
   const { locale, tr } = usePreferences();
-  const [mode, setMode] = useState<"ir" | "sv">("ir");
+  const [mode, setMode] = useState<Mode>(initialEditorMode);
+  const editableMode = useRef<"ir" | "sv">(mode === "ir" ? "ir" : "sv");
+  const hasCaret = useRef(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -61,8 +77,44 @@ export function PaperEditor(props: Props) {
     if (editor.current && last.current !== props.value) {
       last.current = props.value;
       editor.current.setValue(props.value, true);
+      hasCaret.current = false;
     }
   }, [props.value]);
+
+  useEffect(() => {
+    const ref = props.insertRef;
+    if (!ref) return;
+    ref.current = (markdown) => {
+      if (!markdown.trim()) return;
+      const api = editor.current;
+      if (!api || !hasCaret.current || mode === "preview") {
+        const original = latest.current.value;
+        latest.current.onChange(
+          original + (original.trim() ? "\n\n" : "") + markdown,
+        );
+        return;
+      }
+      // Vditor has separate insertion APIs for the plain source and IR DOM.
+      // Collapse the selection first so adding an answer never erases prose.
+      if (api.getCurrentMode() === "sv") {
+        const source = api.vditor.sv!.element;
+        source.setSelectionRange(source.selectionEnd, source.selectionEnd);
+        api.insertValue(markdown);
+      } else {
+        const selection = iframe.current?.contentWindow?.getSelection();
+        if (selection?.rangeCount) selection.collapseToEnd();
+        api.insertMD(markdown);
+        const next = api.getValue();
+        if (next !== last.current) {
+          last.current = next;
+          latest.current.onChange(next);
+        }
+      }
+    };
+    return () => {
+      ref.current = null;
+    };
+  }, [props.insertRef, mode]);
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -124,6 +176,11 @@ export function PaperEditor(props: Props) {
       },
       true,
     );
+    doc.addEventListener("focusin", (event) => {
+      const element = event.target as Element;
+      if (element.matches(".vditor-sv, .vditor-ir [contenteditable=true]"))
+        hasCaret.current = true;
+    });
     const [base, content, code] = theme();
     // Strip preview-only media and event attributes without touching source Markdown.
     function previewHtml(html: string) {
@@ -143,7 +200,7 @@ export function PaperEditor(props: Props) {
     }
     const instance = new win.Vditor("writer", {
       cdn: "/vditor",
-      mode,
+      mode: editableMode.current,
       height: "100%",
       lang: locale === "zh" ? "zh_CN" : "en_US",
       value: latest.current.value,
@@ -171,6 +228,7 @@ export function PaperEditor(props: Props) {
       link: { isOpen: false },
       preview: {
         actions: [],
+        delay: 160,
         transform: previewHtml,
         mode: "both",
         theme: { current: content },
@@ -225,58 +283,88 @@ export function PaperEditor(props: Props) {
     });
   }
 
-  function switchMode(next: "ir" | "sv") {
+  function switchMode(next: Mode) {
+    if (next === mode) return;
     const doc = iframe.current?.contentDocument;
-    if (!editor.current || !doc || next === mode) return;
-    // Vditor exposes mode switching via its menu, including touchstart on iOS.
-    const action = doc.querySelector<HTMLButtonElement>(
-      'button[data-mode="' + next + '"]',
-    );
-    if (navigator.userAgent.includes("iPhone"))
-      action?.dispatchEvent(new Event("touchstart"));
-    else action?.click();
+    if (
+      next !== "preview" &&
+      doc &&
+      editor.current &&
+      next !== editor.current.getCurrentMode()
+    ) {
+      // The native menu updates selection, history and both rendering surfaces.
+      const action = doc.querySelector<HTMLButtonElement>(
+        'button[data-mode="' + next + '"]',
+      );
+      if (navigator.userAgent.includes("iPhone"))
+        action?.dispatchEvent(new Event("touchstart"));
+      else action?.click();
+      editableMode.current = next;
+      hasCaret.current = false;
+    }
     setMode(next);
   }
 
+  const preview = mode === "preview";
+  const modes = [
+    ["ir", PencilLine, tr("即时渲染", "Instant")],
+    ["sv", Columns2, tr("分屏预览", "Split view")],
+    ["preview", Eye, tr("纯预览", "Preview")],
+  ] as const;
   return (
     <div className="pl-vditor">
       <div className="pl-editor-modes">
-        <strong>Markdown</strong>
-        <button
-          type="button"
-          disabled={status !== "ready"}
-          aria-pressed={mode === "ir"}
-          onClick={() => switchMode("ir")}
-        >
-          <PencilLine size={16} />
-          {tr("即时渲染", "Instant")}
-        </button>
-        <button
-          type="button"
-          disabled={status !== "ready"}
-          aria-pressed={mode === "sv"}
-          onClick={() => switchMode("sv")}
-        >
-          <Columns2 size={16} />
-          {tr("分屏预览", "Split view")}
-        </button>
+        <div role="group" aria-label={tr("编辑模式", "Editor mode")}>
+          {modes.map(([value, Icon, label]) => (
+            <button
+              key={value}
+              type="button"
+              disabled={status !== "ready" && value === "sv"}
+              aria-pressed={mode === value}
+              onClick={() => switchMode(value)}
+            >
+              <Icon size={16} />
+              {label}
+            </button>
+          ))}
+        </div>
+        {props.tools && (
+          <div className="pl-editor-tools-slot">{props.tools}</div>
+        )}
       </div>
-      {status === "error" ? (
-        <textarea
-          aria-label="Markdown"
-          value={props.value}
-          onChange={(e) => props.onChange(e.target.value)}
-        />
-      ) : (
-        <iframe
-          key={locale}
-          ref={iframe}
-          sandbox="allow-scripts allow-same-origin"
-          srcDoc={frame}
-          title={tr("Markdown 编辑器", "Markdown editor")}
-          onLoad={(e) => mount(e.currentTarget)}
-        />
-      )}
+      <div className="pl-editor-canvas" data-preview={preview}>
+        {status === "error" ? (
+          <textarea
+            aria-label="Markdown"
+            value={props.value}
+            onChange={(e) => props.onChange(e.target.value)}
+            inert={preview}
+          />
+        ) : (
+          <iframe
+            key={locale}
+            ref={iframe}
+            inert={preview}
+            sandbox="allow-scripts allow-same-origin"
+            srcDoc={frame}
+            title={tr("Markdown 编辑器", "Markdown editor")}
+            onLoad={(e) => mount(e.currentTarget)}
+          />
+        )}
+        {preview && (
+          <article
+            className="pl-pure-preview"
+            tabIndex={0}
+            aria-label={tr("正文预览", "Manuscript preview")}
+          >
+            {props.value.trim() ? (
+              <CardMarkdown text={props.value} />
+            ) : (
+              <p>{tr("暂无正文", "No text yet")}</p>
+            )}
+          </article>
+        )}
+      </div>
     </div>
   );
 }

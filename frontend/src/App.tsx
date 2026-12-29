@@ -3,7 +3,8 @@ import {
   Search,
   Plus,
   Compass,
-  Bookmark,
+  LibraryBig,
+  Settings,
   CalendarDays,
   UserRound,
   MessageSquareText,
@@ -17,9 +18,11 @@ import { usePreferences } from "./features/settings/preferences";
 import { useAuth } from "./features/auth/AuthProvider";
 import type { Paper, View } from "./shared/types";
 import { setPaperSaved } from "./features/library/api";
-import type { Card, Candidate } from "./features/cards/api";
+import type { Card } from "./features/cards/api";
 import { CardFeed, ComposerPage } from "./features/cards/CardFeed";
 import { SavedCard } from "./features/cards/CardReader";
+import { DiscoverPage } from "./features/discover/DiscoverPage";
+import { SearchPage } from "./features/search/SearchPage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { PaperDetail } from "./features/paper/PaperDetail";
 import { ConferencesPage } from "./features/deadlines/ConferencesPage";
@@ -28,11 +31,14 @@ import { ChatPage } from "./features/chat/ChatPage";
 import type { ReaderKind } from "./features/reader/types";
 
 const ReaderPage = lazy(() => import("./features/reader/ReaderPage").then((module) => ({ default: module.ReaderPage })));
-const views: View[] = ["discover", "search", "library", "deadlines", "chat", "profile"];
+const views: View[] = ["discover", "search", "library", "space", "deadlines", "chat", "profile"];
 function storedSidebarCollapsed() {
   try { return localStorage.getItem("pl.sidebarCollapsed") === "true"; }
   catch { return false; }
 }
+const spaceTabs = ["saved", "published", "draft", "archived"] as const;
+type SpaceTab = typeof spaceTabs[number];
+const privateViews: View[] = ["space", "chat", "profile"];
 function locationState() {
   const q = new URLSearchParams(location.search);
   const raw = q.get("view");
@@ -42,6 +48,7 @@ function locationState() {
   return {
     view: views.includes(view) ? view : ("discover" as View),
     query: q.get("q") || "",
+    tab: spaceTabs.find(t => t === q.get("tab")) ?? "saved",
     paper: q.get("paper"),
     compose: q.get("compose"),
     conversation: q.get("conversation") || null,
@@ -53,9 +60,9 @@ function locationState() {
 }
 export function App() {
   const { tr } = usePreferences();
-  const { user, openLogin } = useAuth();
+  const { user, openLogin, openRegistration } = useAuth();
   const [route, setRoute] = useState<ReturnType<typeof locationState> & {
-    saved?: { mode: Card["status"]; at: number; owner: number | string };
+    saved?: { at: number };
   }>(locationState);
   const composing = user && !route.reader ? route.compose : null;
   const allowReturn = useRef(false);
@@ -77,9 +84,10 @@ export function App() {
       const editor = composing && document.querySelector<HTMLElement>(".pl-compose");
       if (!allowReturn.current && editor && (
         editor.dataset.busy === "true" ||
-        (editor.dataset.dirty === "true" && !window.confirm(tr("放弃未保存的修改？", "Discard unsaved changes?")))
+        editor.dataset.dirty === "true"
       )) {
         history.pushState({paperLoomComposer:true}, "", editorUrl);
+        window.dispatchEvent(new Event("paperloom:leave-composer"));
         return;
       }
       allowReturn.current = false;
@@ -89,28 +97,30 @@ export function App() {
     };
     window.addEventListener("popstate", handle);
     return () => window.removeEventListener("popstate", handle);
-  }, [composing, tr]);
+  }, [composing]);
   useEffect(() => setRevision((v) => v + 1), [user]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
-  function navigate(view: View, q = "", modelConfig = false) {
+  function navigate(view: View, q = "", modelConfig = false, tab: SpaceTab = "saved") {
+    if (!user && privateViews.includes(view)) return openLogin();
     const params = new URLSearchParams();
     if (view !== "discover") params.set("view", view);
     if (q) params.set("q", q);
+    if (view === "space") params.set("tab", tab);
     if (view === "profile" && modelConfig) params.set("panel", "model-config");
     history.pushState({}, "", `/${params.toString() ? "?" + params : ""}`);
     setRoute(locationState());
     setQuery(q);
     window.scrollTo(0, 0);
   }
-  function openComposer(item?: Card | Candidate) {
+  function openComposer(item?: Card | string) {
     if (!user) return openLogin();
     const params = new URLSearchParams(location.search);
     params.delete("paper");
-    params.set("compose", !item ? "new" : item.status === "candidate" ? "source:" + item.paper_id : item.id);
+    params.set("compose", !item ? "new" : typeof item === "string" ? "source:" + item : item.id);
     history.pushState({ paperLoomComposer: true }, "", `/?${params}`);
     const next = locationState();
     setRoute(previous => ({ ...next, saved: previous.saved }));
@@ -128,8 +138,8 @@ export function App() {
     }
   }, []);
   function cardSaved(card: Card) {
-    history.replaceState({}, "", "/");
-    setRoute({ ...locationState(), saved: user ? { mode: card.status, at: Date.now(), owner: user.id } : undefined });
+    history.replaceState({}, "", card.status === "published" ? "/" : "/?view=space&tab=" + card.status);
+    setRoute({ ...locationState(), saved: { at: Date.now() } });
     setQuery("");
     setToast(card.status === "published" ? tr("已发布到首页", "Published") :
       card.status === "draft" ? tr("已保存到草稿", "Draft saved") : tr("已归档", "Archived"));
@@ -178,7 +188,7 @@ export function App() {
     const local = params.get("readerSource") === "local";
     params.delete("reader");
     params.delete("readerSource");
-    if (local && !params.get("view")) params.set("view", "library");
+    if (local && !params.get("view")) params.set("view", "space");
     history.replaceState({}, "", `/${params.size ? "?" + params : ""}`);
     setRoute(locationState());
   }, []);
@@ -212,16 +222,27 @@ export function App() {
       });
     }
   }
+  const activeView = route.view === "search" ? "discover" : route.view === "profile" ? "space" : route.view;
+  const inCatalog = route.view === "library";
+  const searchLabel = inCatalog
+    ? tr("搜索论文、作者或关键词", "Search papers, authors, or topics")
+    : tr("搜索已发布的解读", "Search published posts");
+  const spaceLabels = {
+    saved: tr("我的收藏", "Saved"),
+    published: tr("我的作品", "My posts"),
+    draft: tr("草稿箱", "Drafts"),
+    archived: tr("已归档", "Archived"),
+  };
   const nav = [
     { id: "discover" as View, Icon: Compass, label: tr("发现", "Discover") },
-    { id: "library" as View, Icon: Bookmark, label: tr("论文库", "Library") },
+    { id: "library" as View, Icon: LibraryBig, label: tr("论文库", "Papers") },
     {
       id: "deadlines" as View,
       Icon: CalendarDays,
       label: tr("会期", "Conferences"),
     },
     { id: "chat" as View, Icon: MessageSquareText, label: tr("AI 对话", "AI chat") },
-    { id: "profile" as View, Icon: UserRound, label: tr("我的", "My") },
+    { id: "space" as View, Icon: UserRound, label: tr("我的空间", "My space") },
   ];
   return (
     <>
@@ -255,33 +276,33 @@ export function App() {
         <div id="desktop-navigation" className="sidebar-content" hidden={sidebarCollapsed} inert={sidebarCollapsed} aria-hidden={sidebarCollapsed}>
           <nav aria-label={tr("主导航", "Main navigation")}>
             {nav
-              .filter((v) => v.id !== "profile")
+              .filter((v) => v.id !== "space")
               .map(({ id, Icon, label }) => (
                 <button
-                  className={`nav-item ${route.view === id ? "active" : ""}`}
+                  className={`nav-item ${activeView === id ? "active" : ""}`}
                   key={id}
                   onClick={() => navigate(id)}
-                  aria-current={route.view === id ? "page" : undefined}
+                  aria-current={activeView === id ? "page" : undefined}
                 >
                   <Icon size={21} />
                   <span>{label}</span>
-                  {route.view === id && <span className="nav-indicator" />}
+                  {activeView === id && <span className="nav-indicator" />}
                 </button>
               ))}
           </nav>
           <div className="profile-entry">
             <button
-              className={route.view === "profile" ? "active" : ""}
-              onClick={() => navigate("profile")}
-              aria-current={route.view === "profile" ? "page" : undefined}
+              className={activeView === "space" ? "active" : ""}
+              onClick={() => navigate("space")}
+              aria-current={activeView === "space" ? "page" : undefined}
             >
               <span className="avatar">
                 <UserRound size={21} />
               </span>
               <span>
-                <strong>{tr("我的", "My")}</strong>
+                <strong>{tr("我的空间", "My space")}</strong>
                 <small>
-                  {user ? user.username : tr("账户与设置", "Account & settings")}
+                  {user ? user.username : tr("登录或注册", "Sign in or register")}
                 </small>
               </span>
             </button>
@@ -302,19 +323,13 @@ export function App() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              navigate("search", query.trim());
+              navigate(inCatalog ? "library" : query.trim() ? "search" : "discover", query.trim());
             }}
           >
             <Search size={20} />
             <input
-              aria-label={tr(
-                "搜索论文、作者或关键词",
-                "Search papers, authors, or topics",
-              )}
-              placeholder={tr(
-                "搜索论文、作者或关键词",
-                "Search papers, authors, or topics",
-              )}
+              aria-label={searchLabel}
+              placeholder={searchLabel}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -332,6 +347,11 @@ export function App() {
             )}
           </form>
           <div className="topbar-actions">
+            {!user && openRegistration && (
+              <button className="button primary pl-publish" onClick={openRegistration}>
+                {tr("注册", "Register")}
+              </button>
+            )}
             {user && (
               <button className="button primary pl-publish" onClick={() => openComposer()}>
                 <Plus size={18} aria-hidden="true" />
@@ -342,7 +362,7 @@ export function App() {
               className="login-button"
               onClick={user ? () => navigate("profile") : openLogin}
               aria-label={
-                user ? tr("我的账户", "My account") : tr("登录", "Sign in")
+                user ? tr("账户设置", "Account settings") : tr("登录", "Sign in")
               }
             >
               {user ? (
@@ -356,22 +376,53 @@ export function App() {
           </div>
         </header>
         <main id="main" className="main-content">
-          {route.view === "discover" || route.view === "search" ? (
+          {!user && (privateViews.includes(route.view) || route.compose) ? (
+            <section className="pl-blank">
+              <h1>{tr("请先登录", "Sign in to continue")}</h1>
+              <div>
+                <button className="button primary" onClick={openLogin}>{tr("登录账户","Sign in")}</button>
+                {openRegistration && <button className="button secondary" onClick={openRegistration}>{tr("注册账户", "Create account")}</button>}
+              </div>
+            </section>
+          ) : route.view === "discover" || route.view === "search" ? (
             <CardFeed key={JSON.stringify([route.view,route.query,user?.id,route.saved?.at])}
-              initialMode={route.saved && route.saved.owner === user?.id ? route.saved.mode : "published"}
               onEdit={openComposer}
               search={route.view==="search"?route.query:undefined}
               onHome={()=>navigate("discover")}
               configure={()=>navigate("profile","",true)}
-              openPaper={openPaper} toggleSaved={toggleSaved} revision={revision}
+              toggleSaved={toggleSaved} revision={revision}
             />
           ) : route.view === "library" ? (
-            <LibraryPage
-              openPaper={openPaper}
-              openLocalReader={(id) => openReader("local", id)}
-              toggleSaved={toggleSaved}
-              revision={revision}
-            />
+            route.query ? (
+              <SearchPage query={route.query} onReset={()=>navigate("library")} openPaper={openPaper}
+                writePost={openComposer} toggleSaved={toggleSaved} revision={revision} />
+            ) : (
+              <DiscoverPage openPaper={openPaper} writePost={openComposer}
+                toggleSaved={toggleSaved} revision={revision} />
+            )
+          ) : route.view === "space" ? (
+            <section className="pl-space">
+              <header className="pl-cards-heading">
+                <h1>{tr("我的空间","My space")}</h1>
+                <span className="auth-identity" title={user?.username}>@{user?.username}</span>
+                <button className="button secondary" onClick={()=>navigate("profile")}>
+                  <Settings size={17}/>{tr("设置","Settings")}
+                </button>
+              </header>
+              <nav className="pl-sections" aria-label={tr("空间栏目","Space sections")}>
+                {spaceTabs.map(tab=><button type="button" key={tab} aria-pressed={route.tab===tab}
+                  onClick={()=>{if(route.tab!==tab) navigate("space","",false,tab)}}>{spaceLabels[tab]}</button>)}
+              </nav>
+              {route.tab==="saved" ? (
+                <LibraryPage openPaper={openPaper} openLocalReader={(id) => openReader("local", id)}
+                  toggleSaved={toggleSaved} revision={revision} />
+              ) : (
+                <CardFeed key={JSON.stringify([user?.id,route.tab,route.saved?.at])}
+                  mine={route.tab} onEdit={openComposer} onHome={()=>navigate("discover")}
+                  configure={()=>navigate("profile","",true)}
+                  toggleSaved={toggleSaved} revision={revision}/>
+              )}
+            </section>
           ) : route.view === "deadlines" ? (
             <ConferencesPage onOpenPaper={openPaper} />
           ) : route.view === "chat" ? (
@@ -394,14 +445,14 @@ export function App() {
       >
         {nav.map(({ id, Icon, label }) => (
           <button
-            className={route.view === id ? "active" : ""}
+            className={activeView === id ? "active" : ""}
             key={id}
             onClick={() => navigate(id)}
             aria-label={label}
-            aria-current={route.view === id ? "page" : undefined}
+            aria-current={activeView === id ? "page" : undefined}
           >
             <Icon size={21} />
-            <span>{id === "deadlines" ? tr("会期", "Dates") : label}</span>
+            <span>{id === "deadlines" ? tr("会期", "Dates") : id === "space" ? tr("我的","Space") : label}</span>
           </button>
         ))}
       </nav>

@@ -151,3 +151,40 @@ def test_card_chat_markdown_without_original(chat):
     post_turn(chat, thread["id"])
     finish(chat)
     assert "body-marker" in chat.chat_calls[0]["messages"][1]["content"]
+
+
+def test_assist_summary_and_format_are_explicit_and_private(harness, model, monkeypatch):
+    setup_user(harness, daily_requests=2)
+    client = harness.clients['alice']
+    notes = '    original markdown\n'
+    calls = []
+
+    def complete(settings, messages, **kwargs):
+        calls.append(messages)
+        assert settings.analysis_api_key == ALICE_KEY
+        return {'content': json.dumps({'markdown': notes, 'status': 'published', 'url': 'https://invalid.test/'})}
+
+    monkeypatch.setattr(provider, 'complete', complete)
+    for action in ('summary', 'format'):
+        item = request(action=action, markdown=notes)
+        result = client.post(ASSIST, json=item)
+        assert result.status_code == 200 and result.json() == {'markdown': notes}
+        assert json.loads(calls[-1][1]['content'])['material']['text'] == notes
+        assert client.post(ASSIST, json=item).status_code == 409
+    assert len(calls) == 2 and calls[0][0]['content'] != calls[1][0]['content']
+    assert client.post(ASSIST, json=request(markdown=notes)).status_code == 429
+    assert config(harness, 'bob')['budget']['remaining'] == 20
+    assert client.get(CARDS + '?scope=mine').json()['total'] == 0
+
+
+def test_assist_rejects_empty_input_and_empty_model_markdown(harness, model, monkeypatch):
+    setup_user(harness, daily_requests=2)
+    client = harness.clients['alice']
+    for payload in [request(action='format', markdown=' \n', url=CARD['url']),
+                    request(action='summary', url='https://invalid.test/'),
+                    request(action='summary'), request(action='publish', markdown='hello')]:
+        assert client.post(ASSIST, json=payload).status_code == 422
+    assert not model and config(harness, 'alice')['budget']['remaining'] == 2
+    monkeypatch.setattr(provider, 'complete', lambda *a, **kw: {'content': '{"markdown":" "}'})
+    assert client.post(ASSIST, json=request(action='format', markdown='body')).status_code == 502
+    assert config(harness, 'alice')['budget']['remaining'] == 1

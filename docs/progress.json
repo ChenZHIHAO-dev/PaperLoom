@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-29",
-  "current_milestone": "reading-library-deadlines-2026-12-29",
+  "current_milestone": "publishing-workbench-2026-12-29",
   "runtime_version": "0.1.0",
   "authoritative_note": {
     "zh-CN": "本文件是功能状态、协作任务和里程碑的唯一维护源；两语言progress.md由脚本生成。",
@@ -1189,7 +1189,7 @@
       "id": "reading-library-deadlines-2026-12-29",
       "date": "2026-12-29",
       "status": "done",
-      "source_ref": "feat/reading-queue-deadline-changes",
+      "source_ref": "096d7f36e54e7859f31f608be9aa6a2d06b10b1338a93ed2c680fe7b8ddb676b",
       "contributors": [],
       "title": {
         "zh-CN": "独立 Markdown 发布页、精选阅读、个人文件夹与会期改动",
@@ -1209,6 +1209,29 @@
           "Personal folders for saved and local papers. Up to 12 comparable date changes per venue with a 14-day indicator.",
           "Local checks passed 1,235 backend and 23 frontend tests. Browser checks on development containers and the production image covered two accounts, mixed figure ordering, GFM, math and mobile layouts. AI drafting used a mock.",
           "The standalone composer supports locally hosted Vditor, file imports, math, tables, code blocks, figure ordering and account isolation. A title and body suffice."
+        ]
+      }
+    },
+    {
+      "id": "publishing-workbench-2026-12-29",
+      "date": "2026-12-29",
+      "status": "done",
+      "source_ref": "feat/reading-queue-deadline-changes",
+      "contributors": [],
+      "title": {
+        "zh-CN": "公开论文库、我的空间与全屏创作台",
+        "en": "Public papers, My space and the full-screen editor"
+      },
+      "changes": {
+        "zh-CN": [
+          "发现仅显示公开作品，可按发布时间排序。论文库独立提供检索、速览和写解读，采集管理限管理员。我的空间按账号显示收藏、作品、草稿和归档。",
+          "桌面默认分屏，手机默认即时渲染。侧栏或抽屉管理配图、书目信息和单篇 AI 建议。插入与替换由作者决定。站内离开及删除操作使用自定义确认弹窗。",
+          "后端 1239 项、前端 23 项测试和生产构建通过。Chrome 验证双账号、手机与桌面、双语及主题。模拟 440 条旧书目重启并关联发布后书目和个人库保持一致。AI 交互使用模拟响应。"
+        ],
+        "en": [
+          "Discover lists published posts in either chronological order. Papers supports catalog search, quick reading and linked writing. Collection management remains admin-only. My space groups saved items, posts, drafts and archives per account.",
+          "Desktop starts in split view and phones in instant mode. A sidebar or bottom sheet holds figures, metadata and single-post AI suggestions. Authors choose insertion or replacement. In-app exit and deletion use custom confirmation dialogs.",
+          "Passed 1,239 backend tests, 23 frontend tests and production build. Chrome covered two accounts, desktop, phone, both languages and themes. A restart and linked post preserved 440 simulated catalog records and private library rows. Model responses were mocked."
         ]
       }
     }

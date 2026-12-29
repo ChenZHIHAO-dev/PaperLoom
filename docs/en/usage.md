@@ -6,22 +6,22 @@ This page covers current operations. See [development](development.md) for start
 
 ## Publish and read paper cards
 
-1. Choose **Sign in** or **Create account**. Once signed in, select **＋ Publish** in the top bar or start with a paper in **Candidates**. The upgrade leaves Featured empty and retains catalog entries, bookmarks, notes and conference navigation.
-2. **Only a title and body are required.** Write Markdown directly in Vditor or choose **Insert template**. Switch between instant rendering and split preview with KaTeX, tables and code. The collapsible metadata section accepts an optional English title, venue, year, URL and up to five tags.
-3. Choose **Upload .md** or drop a UTF-8 file up to 1 MiB. Select one entry for multiple headings like `## S1 · English title`. The complete note enters the editor and recognized metadata fills the corresponding fields. Remove private information before publishing. Click, drag or paste up to five PNG, JPEG or WebP figures (5 MiB each). Drag or use arrows to move the cover to the first position. No figures means a typographic cover. Embedded remote images do not load.
-4. Optional **AI draft** uses the saved personal model. Check the outgoing note or supply an arXiv or OpenReview URL with notes blank. **Confirm generation** spends one request and replaces the body with three editable Chinese sections. Verify reported results, especially with abstract-only material. Browsing, importing, saving and publishing do not invoke the model.
-5. **Save draft** keeps work private. **Publish** makes the text and figures public. Share only material suitable for publication. Authors can edit, withdraw to draft or archive. Personal deployments can disable signup with `REGISTRATION_OPEN=false`. Existing signed-in accounts can still publish.
-6. Save 1–20 shortcuts in My. Open a card to read. On mobile, switch papers with buttons or swipe at a scroll boundary. Sign in to bookmark, export BibTeX or ask follow-up questions. Suggested questions prefill the composer and wait for explicit sending.
+1. **Discover** lists published posts. Search, filter by topic or sort by publication time. Open a post to read it and swipe at a scroll boundary on mobile. **Papers** holds the public catalog, filters and quick reading. Conferences remain public.
+2. Sign in and choose **＋ Publish**, or use **Write** in Papers to prefill metadata or reopen a linked post. Desktop starts in split view and phones in instant mode. Switch to preview to inspect equations, tables and code.
+3. Use **Insert template** or **Upload .md**, or drop a UTF-8 Markdown file up to 1 MiB. Choose one entry in notes with multiple `## S1 · English title` headings. Import fills recognized metadata and preserves the note. Remove private material before publishing.
+4. **Cover & details** holds optional metadata and up to five tags. Click, drop or paste up to five PNG, JPEG or WebP files, each up to 5 MiB. Reorder by dragging or using the arrows. The first image becomes the cover. Without images, a text cover appears. Remote images in Markdown stay unloaded. On phones these tools open in a bottom sheet.
+5. Configure a personal model in **My space → Settings**. Review the material in **AI assistant** before requesting a draft, summary or formatting. Drafts and summaries can use an arXiv or OpenReview URL. Formatting requires notes. Each action uses personal quota. Review the result, then insert it or confirm replacement. Browsing, importing, saving and publishing never call the model.
+6. **Publish** requires only a title and body. The post and figures appear publicly in Discover. **My space** separates saved papers, posts, drafts and archives by account. Moving a published post to drafts withdraws it. In-app back navigation offers save, discard and continue editing. Save before reloading or closing the tab. The editor does not cache drafts locally.
 
 ## Account and navigation
 
-Guests can browse, search, open papers and view conference dates. Saving, private notes, citation export, AI chat and personal model/task management require login. Open **My → Sign in → Create account**, enter a username and password, and confirm the password. Successful registration signs you in as a reader. Usernames take 3–32 ASCII letters, digits, underscores or hyphens and start with a letter or digit. Passwords take 8–128 characters. The configured administrator continues to manage collection. Each reader has private records, model settings and tasks.
+Guests can browse, search, open papers and view conference dates. Saving, private notes, citation export, AI chat and personal model/task management require login. Open **Register**, enter a username and password, and confirm the password. Successful registration signs you in as a reader. Usernames take 3–32 ASCII letters, digits, underscores or hyphens and start with a letter or digit. Passwords take 8–128 characters. The configured administrator continues to manage collection. Each reader has private records, model settings and tasks.
 
-Desktop navigation and the mobile dock contain Discover, Library, Conferences, AI chat and My. On mobile, downward scrolling hides the dock; upward scrolling or returning to the top restores it, including inside paper dialogs. Tab navigation also reveals it.
+Desktop navigation and the mobile dock contain Discover, Papers, Conferences, AI chat and My space. On mobile, downward scrolling hides the dock; upward scrolling or returning to the top restores it, including inside paper dialogs. Tab navigation also reveals it.
 
 ## Catalog and filters
 
-1. In Discover, open Catalog. Use Filters to combine topics and advanced conditions.
+1. Open Papers. Use Filters to combine topics and advanced conditions.
 2. Choose catalog or latest order. Mobile sorting uses a sliders icon; topics scroll horizontally. Catalog order preserves local insertion order and does not imply citation or personalized ranking.
 3. Apply the filter draft to update the result summary. Reset clears only the draft until Apply; Clear filters removes the applied conditions. Closing the dialog leaves the current results unchanged.
 4. Lists show 50 records per page with navigation above/below results. All conditions are applied before pagination and totals cover the full matching collection. Filter/sort/interest changes return to page one; bookmarks and source refreshes retain or clamp the current page.
@@ -38,13 +38,13 @@ Option counts describe the whole indexed collection, rather than changing with e
 
 ## Search
 
-Search checks published card titles, venues, years, tags and Markdown text. Choose Search all papers to search the catalog.
+Search checks published card titles, venues, years, tags and Markdown text. Search in Papers to query the catalog.
 
 Submit a title, author, arXiv ID or keywords in the top search box. Search reads local titles, abstracts, curated summaries, authors and tags; every whitespace-separated term must match literally, ignoring case. Choose All indexed fields or Title only. Results include the actual matched field and a bounded excerpt with highlighted terms, plus paginated totals. A FlashAttention hit may be a baseline comparison, verification target or implementation mention; matching alone does not establish that the paper adopted the method. Generic attention text does not match the compound term FlashAttention. Full-text relation extraction, DOI lookup, semantic retrieval and broad online search remain unimplemented.
 
 ## Paper detail
 
-The paper identity and close button remain fixed at the top while the body scrolls. Select **Open reader** to read within PaperLoom. Your uploaded PDFs also open directly from Library.
+The paper identity and close button remain fixed at the top while the body scrolls. Select **Open reader** to read within PaperLoom. Your uploaded PDFs also open directly from My space → Saved.
 
 | Area | Use |
 | --- | --- |
@@ -66,8 +66,8 @@ Existing reading content includes curated examples. The PagedAttention card cove
 
 ## Personal library and export
 
-- In **Library**, upload PDFs from your computer and view them alongside saved cloud papers. Each file can be up to 20 MiB. Uploaded originals are stored under your server account and available after sign-in on another device.
-- Library only shows your uploads and saved cloud papers. Filter by source, notes or keywords. Browse the public catalog in **Discover** and save a paper to add it to your library.
+- In **My space → Saved**, upload PDFs from your computer and view them alongside saved cloud papers. Each file can be up to 20 MiB. Uploaded originals are stored under your server account and available after sign-in on another device.
+- Saved only shows your uploads and saved cloud papers. Filter by source, notes or keywords. Browse the public catalog in **Papers** and save a paper to add it to your library.
 - On an uploaded PDF, you can edit its title and note, download the original or delete it from your library. Uploading the identical file again brings up the existing record and preserves its edits.
 - BibTeX and RIS exports use saved cloud bibliographies. Cloud notes and PDF records are private to their respective accounts. The shared collection schedule is managed by the deployment administrator.
 
@@ -98,7 +98,7 @@ Maximum candidates per run defaults to 150 and accepts a whole number from 1 to 
 
 ## Scheduled increments and publication backfill
 
-Administrator: expand Discover → Sources & collection → Scheduled incremental collection. Enable scheduled collection / Disable scheduled collection takes effect immediately on the saved scope, without saving or validating draft edits. Turning it off lets the current batch finish and stops further automatic batches. To change scope or interval, Load saved configuration, edit the shared form, then Save interval and scope below; saving preserves the switch. Run saved configuration now is independent of that switch. The default interval is 360 minutes, editable 15–10080. Schedules use rolling increments and omit manual historical dates. Closing the browser does not stop execution, but the backend container must run. Budget-paused work resumes after about one minute; completed scopes wait for the configured interval and failures retry after about five minutes. Papers, saves, notes and checkpoints remain available when disabled.
+Administrator: expand Papers → Sources & collection → Scheduled incremental collection. Enable scheduled collection / Disable scheduled collection takes effect immediately on the saved scope, without saving or validating draft edits. Turning it off lets the current batch finish and stops further automatic batches. To change scope or interval, Load saved configuration, edit the shared form, then Save interval and scope below; saving preserves the switch. Run saved configuration now is independent of that switch. The default interval is 360 minutes, editable 15–10080. Schedules use rolling increments and omit manual historical dates. Closing the browser does not stop execution, but the backend container must run. Budget-paused work resumes after about one minute; completed scopes wait for the configured interval and failures retry after about five minutes. Papers, saves, notes and checkpoints remain available when disabled.
 
 New papers per cycle (all sources) is editable in Automation or Scope; both controls share one draft. Use a whole number from 1 to 10000, or leave it blank for no limit. Saving applies it to later jobs without changing either automatic switch. Only genuinely new canonical papers after cross-source identity resolution consume this separate allowance, shared by every source and one-minute continuations of the same cycle. Duplicates, updates and filters do not consume it. At the limit, wait for the normal collection interval; the next cycle receives a fresh new-paper allowance and carries the frozen range and checkpoints forward. An unfinished page is replayed without prematurely advancing the watermark. The global raw-candidate limit applies independently on every run/resume. There is no additional daily or weekly total cap.
 
@@ -153,7 +153,7 @@ Sources: [2026 directory](https://ccf.atom.im/), [official CCF guidance](https:/
 
 ## My, language and appearance
 
-My contains interface language, light/dark/system appearance and interests. Original titles/abstracts remain available. Interests can filter Discover through Only my interests. Language, appearance and interests are currently browser-local and do not synchronize to another device with the account.
+My space → Settings contains account-specific, on-device interface language, light/dark/system appearance and interests. Original titles/abstracts remain available. Interests can filter Discover through Only my interests. Language, appearance and interests are currently browser-local and do not synchronize to another device with the account.
 
 Saved papers/notes are stored under the server account. Sign out from My after use.
 
@@ -182,11 +182,11 @@ Chinese is the default; changing interface language selects stored English witho
 
 The default narrative workflow generates both languages in one request. System instructions constrain coherent writing, source faithfulness, experimental conditions and format; the backend requires complete JSON and four nonempty bilingual fields. Unknown optional source IDs are dropped privately. There is no mandatory second review or per-number/comparison gate. The stored AI-generated status does not mean strict factual verification.
 
-Use My → Paper analysis and tasks for personal configuration and operations below. Normal generation uses one actual model request; failed, interrupted and historical attempts remain recorded without automatic retry. Existing shared successes and old failure/billing history are preserved. The narrative workflow has a saved real-API full-text success with all four Chinese/English fields populated. That example does not establish quality across papers or fields; broader content sampling remains follow-up. This image increment makes zero paid calls; current model/proxy visual compatibility and output quality remain untested live.
+Use My space → Settings → Paper analysis and tasks for personal configuration and operations below. Normal generation uses one actual model request; failed, interrupted and historical attempts remain recorded without automatic retry. Existing shared successes and old failure/billing history are preserved. The narrative workflow has a saved real-API full-text success with all four Chinese/English fields populated. That example does not establish quality across papers or fields; broader content sampling remains follow-up. This image increment makes zero paid calls; current model/proxy visual compatibility and output quality remain untested live.
 
 ## AI chat
 
-Sign in and open AI chat for a private, multi-turn text/image/document conversation. It uses your saved model profile in My → Paper analysis and tasks, including the API key, thinking, streaming, timeout, output cap and model proxy. There is no separate chat key or environment configuration. Chat and paper analysis share your UTC daily request allowance; Usage can show chat separately. Chat requests do not add to today's successfully analyzed-paper count.
+Sign in and open AI chat for a private, multi-turn text/image/document conversation. It uses your saved model profile in My space → Settings → Paper analysis and tasks, including the API key, thinking, streaming, timeout, output cap and model proxy. There is no separate chat key or environment configuration. Chat and paper analysis share your UTC daily request allowance; Usage can show chat separately. Chat requests do not add to today's successfully analyzed-paper count.
 
 1. Start a new conversation and enter a question directly, or select one indexed paper before the first send. A conversation's paper cannot be changed later; start another conversation to change context. Creating or opening a conversation does not retrieve material or call the model.
 2. Send authorizes one model request without a second confirmation. For a selected paper, the first send prepares and freezes complete acquired body text; only body retrieval/parsing failure allows a complete-abstract fallback. The actual range, source and fallback state remain in saved material metadata. Later turns reuse the same material and conversation history without silently truncating them. Provider context limits can still cause a visible failure.
@@ -206,7 +206,7 @@ Chat uses source-aware free-text instructions, not four-section bilingual JSON o
 
 ## Personal API settings and tasks
 
-Open My → Paper analysis and tasks for tasks, model settings and usage. Each signed-in account manages its connection, allowance and private results.
+Open My space → Settings → Paper analysis and tasks for tasks, model settings and usage. Each signed-in account manages its connection, allowance and private results.
 
 1. In Model configuration, save the Chat Completions base URL, model and API key, plus daily request allowance, thinking, streaming, wait time and optional output-token cap. Leave the output cap blank to omit the application cap; provider limits still apply. A blank key keeps the current key; explicitly clear it to remove it. Saved keys are not returned to the browser—only a configured/not-configured state is shown. New accounts start without a key, including additional administrators.
 2. Automatic paper figures default on for compatible models. Direct uploads are independent. Saving SQLite settings does not regenerate old results. Refresh before resolving conflicts with another tab.
@@ -251,7 +251,7 @@ Cards prioritize abstract/paper submissions and show OpenReview account advice b
 
 ## Quick reading and folders
 
-Switch from filtered discovery results to quick reading. Use previous/next controls or arrow keys. Scroll long abstracts to an edge and swipe again to change papers. Without a saved review, read the original abstract or excerpt and expand highlighted sentences for context. Sign in and preview materials and planned requests before confirming a review. Guide questions only fill a draft until sent.
+Switch from filtered results in Papers to quick reading. Use previous/next controls or arrow keys. Scroll long abstracts to an edge and swipe again to change papers. Without a saved review, read the original abstract or excerpt and expand highlighted sentences for context. Sign in and preview materials and planned requests before confirming a review. Guide questions only fill a draft until sent.
 
 Use the DeepSeek preset for an unconfigured text-only profile, enter a personal API key and save. Review outgoing material before confirming.
 

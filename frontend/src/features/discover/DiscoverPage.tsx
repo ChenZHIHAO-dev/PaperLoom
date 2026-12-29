@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Check, ChevronDown, GalleryVerticalEnd, LayoutGrid, SlidersHorizontal } from "lucide-react";
+import { FilePenLine, Bookmark, Check, ChevronDown, GalleryVerticalEnd, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import type { Paper, Topic } from "../../shared/types";
 import { usePreferences } from "../settings/preferences";
 import { useAuth } from "../auth/AuthProvider";
@@ -33,10 +33,12 @@ const filterDraft = (value: FeedFilters): FilterDraft => ({
 });
 export function DiscoverPage({
   openPaper,
+  writePost,
   toggleSaved,
   revision,
 }: {
   openPaper: (p: Paper) => void;
+  writePost: (id: string) => void;
   toggleSaved: (p: Paper) => void;
   revision: number;
 }) {
@@ -222,7 +224,7 @@ export function DiscoverPage({
     <>
       <header className="page-heading discover-heading">
         <div>
-          <h1>{tr("发现论文", "Discover papers")}</h1>
+          <h1>{tr("论文库", "Papers")}</h1>
         </div>
         <button
           type="button"
@@ -256,7 +258,7 @@ export function DiscoverPage({
           )}
         </button>
       </header>
-      <SourceStatus onUpdated={sourcesUpdated} />
+      {user?.role === "admin" && <SourceStatus onUpdated={sourcesUpdated} />}
       <div className="feed-toolbar">
         <div
           className="topic-tabs"
@@ -498,6 +500,7 @@ export function DiscoverPage({
             step={stepPaper}
             showGrid={showGrid}
             openPaper={openPaper}
+            writePost={writePost}
             toggleSaved={toggleSaved}
           />
         ) : (
@@ -576,6 +579,11 @@ export function DiscoverPage({
                         ? paper.topic_label_zh
                         : paper.topic_label_en}
                     </span>
+                    {user && (
+                      <button type="button" className="pl-write" onClick={() => writePost(paper.id)}>
+                        <FilePenLine size={15} aria-hidden="true"/>{tr("写解读", "Write")}
+                      </button>
+                    )}
                     <button
                       className={`save-button ${paper.saved ? "saved" : ""}`}
                       onClick={() => toggleSaved(paper)}

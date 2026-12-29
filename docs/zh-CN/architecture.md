@@ -224,8 +224,8 @@ SQLite `vision_assets`保存规范化字节，`paper_visual_cache`保存有界�
 
 ## 精选论文卡片
 
-- `GET /api/v1/cards` 默认按发布时间倒序返回公开卡片，先查标签及关键词再分页。登录后 `scope=candidate` 查询尚未关联本人卡片或公开卡片的原书目。`scope=mine` 可按 `status` 查本人草稿与归档。目录论文和自动采集结果不自动发布。
+- 发现使用 `GET /api/v1/cards?scope=published`，标签与关键词过滤后按 `sort=newest|oldest` 排序再分页。论文库复用公开书目接口，采集不触发发布。我的空间使用 `scope=mine`，服务端从会话确定作者，按状态筛选。写解读用 `paper_id` 查找本人已关联的作品，支持规范 ID 与历史别名。保留旧版 `scope=candidate` 接口。
 - `paper_cards` 保存独立卡片 ID、作者、状态、正文与可选书目关联。收藏与 BibTeX 优先使用关联书目。独立卡片用自身 ID，不补造作者。草稿、归档及其图片仅作者可读取。随卡片上传的图片经规范化后写入同一 SQLite 数据库的 `card_images`，备份包含这些图片，留意卷与备份空间。
-- `/cards/preferences` 保存个人筛选标签，不影响其他用户。Markdown 在浏览器内拆分。显式 `POST /api/v1/cards/assist` 仅接收单篇，按本人模型配置与请求额度生成可编辑草稿，不落库发布。问答以卡片 ID 绑定上下文，使用标题、Markdown 正文或旧版解读和可用材料。
+- `/cards/preferences` 保存个人筛选标签，不影响其他用户。Markdown 在浏览器内拆分。显式 `POST /api/v1/cards/assist` 仅接收单篇，按本人模型配置与请求额度按 `action=draft|summary|format` 生成候选正文，用户选择插入或替换后手动保存。问答以卡片 ID 绑定上下文，使用标题、Markdown 正文或旧版解读和可用材料。
 
-独立创作页使用 `?compose=new` 或卡片 ID。Vditor 的脚本、样式、语言包、KaTeX 字体与高亮资源由 Vite 按白名单从已锁定的 npm 包提供。开发服务器提供 `/vditor/`，生产构建生成 `dist/vditor/`，无需写入只读的 `public` 挂载。编辑器关闭本地自动缓存。提交的 `markdown` 正文优先于旧版三段字段，`image_order` 校验已有图片与新增图片的完整排列。
+独立创作页使用 `?compose=new`、`?compose=source:<论文 ID>` 或卡片 ID。Vditor 的脚本、样式、语言包、KaTeX 字体与高亮资源由 Vite 按白名单从已锁定的 npm 包提供。开发服务器提供 `/vditor/`，生产构建生成 `dist/vditor/`，无需写入只读的 `public` 挂载。编辑器关闭本地自动缓存。提交的 `markdown` 正文优先于旧版三段字段，`image_order` 校验已有图片与新增图片的完整排列。

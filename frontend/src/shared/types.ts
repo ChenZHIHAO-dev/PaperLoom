@@ -28,6 +28,7 @@ export type View =
   | "discover"
   | "search"
   | "library"
+  | "space"
   | "deadlines"
   | "chat"
   | "settings"

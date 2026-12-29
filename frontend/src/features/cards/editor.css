@@ -7,125 +7,233 @@ body:has(.pl-compose) {
   z-index: 100;
   display: flex;
   flex-direction: column;
+  height: 100dvh;
   background: var(--bg);
   color: var(--text);
+  isolation: isolate;
 }
-.pl-compose .pc-width {
-  width: min(960px, 100%);
-  margin: 0 auto;
-  padding-inline: 26px;
-  min-width: 0;
-}
-.pl-compose > header,
-.pl-compose > footer {
-  background: var(--surface);
-  flex: none;
-}
-.pl-compose > header {
-  border-bottom: 1px solid var(--line);
-  padding-top: env(safe-area-inset-top);
-}
-.pl-compose > footer {
-  border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.pl-compose > header .pc-width,
-.pl-compose > footer .pc-width,
-.pc-label,
-.pc-tools,
-.pc-tags,
-.pc-title,
-.pc-back,
-.pc-meta summary {
+.pl-compose
+  :where(
+    .pc-heading,
+    .pc-title,
+    .pc-tools,
+    .pc-workbench,
+    .pc-label,
+    .pc-tabs,
+    .pc-tags,
+    .pc-row,
+    .pc-strip,
+    .pc-feedback,
+    .pc-result > div:last-child
+  ) {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-.pl-compose > header .pc-width {
-  min-height: 65px;
-  justify-content: space-between;
-}
-.pc-back {
-  min-height: 44px;
-  gap: 6px;
-}
-.pl-compose h1 {
-  font-size: 1.1rem;
-  font-weight: 640;
-  line-height: 1.45;
-}
-.pl-compose > header span {
-  font-size: 0.92rem;
-  font-weight: 650;
-  color: var(--muted);
-  letter-spacing: -0.02em;
-}
-.pc-scroll {
-  flex: 1;
-  overflow: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
-  scrollbar-gutter: stable both-edges;
-}
-.pc-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-inline-size: 0;
-  border: 0;
-  padding-block: 26px 40px;
-}
-.pc-main > * {
+  gap: 8px;
   min-width: 0;
 }
-.pc-label {
+.pl-compose button:where(:not(.dialog-close, .pc-upload, .pc-photo button)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: var(--space-unit);
+  font-weight: 500;
+  border-radius: var(--radius-control);
+}
+.pl-compose
+  button:not(.button, .dialog-close, .pc-upload, .pc-photo button):hover {
+  color: var(--accent);
+  background: var(--nav);
+}
+.pl-compose .pc-heading {
+  padding: calc(6px + env(safe-area-inset-top)) 16px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  flex: none;
+  gap: 16px;
+}
+.pc-back,
+.pc-import,
+.pc-shortcut {
+  font-size: 0.89rem;
+  white-space: nowrap;
+  padding: 0 11px;
+  color: var(--muted);
+}
+.pc-title {
+  flex: 1;
+  border-inline-start: 1px solid var(--line);
+  padding: 0 8px;
+}
+.pc-title input {
+  background: transparent;
+  color: var(--text);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  min-width: 0;
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  outline: none;
+  font-weight: 620;
+  padding: 0 8px;
+  border-radius: var(--radius-control);
+}
+.pc-title input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px var(--accent);
+  border-radius: 0;
+}
+.pc-title input::placeholder {
+  font-weight: 450;
+}
+.pc-title small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pc-title:focus-within small {
+  color: var(--accent);
+}
+.pl-compose small {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.55;
+  font-weight: 400;
+}
+.pc-tools .button {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  padding: 0 16px;
+}
+.pl-compose .pc-workbench {
+  min-height: 0;
+  flex: 1;
+  align-items: stretch;
+  gap: 0;
+}
+.pc-editor {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.pc-feedback {
+  position: absolute;
+  inset: 62px auto auto 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: calc(100% - 20px);
+  padding: 10px 14px;
+  box-shadow: var(--shadow);
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.87rem;
+}
+.pc-feedback[role="alert"] {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.pc-feedback button {
+  width: 32px;
+  margin: -10px 0;
+}
+.pc-side {
+  width: clamp(320px, 24vw, 360px);
+  flex: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.pl-compose .pc-tabs {
+  padding: 3px 12px;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.pc-tabs button {
+  font-size: 0.875rem;
+  color: var(--muted);
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.pc-tabs button[aria-pressed="true"],
+.pl-compose .pc-tags button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--nav);
+}
+.pc-tabs .pc-fold {
+  margin-left: auto;
+  padding: 0;
+  width: 44px;
+}
+.pc-side-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.pc-info,
+.pc-meta-body,
+.pc-assistant,
+.pc-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  gap: 16px;
+}
+.pc-info {
+  padding-bottom: 12px;
+}
+.pl-compose .pc-label {
   justify-content: space-between;
-  font-size: 0.92rem;
-  margin-bottom: 10px;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
 }
 .pc-label strong {
   flex: none;
 }
-.pl-compose small,
-.pl-compose > footer p {
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 400;
-  line-height: 1.5;
+.pc-label small {
+  font-size: 0.75rem;
 }
 .pc-label strong small {
-  margin-left: 5px;
+  margin-left: 4px;
 }
 .pc-strip {
-  display: flex;
   flex-wrap: wrap;
-  gap: 12px;
 }
 .pc-upload,
 .pc-photo {
-  height: 126px;
-  width: calc((100% - 48px) / 5);
-  border-radius: 12px;
+  height: 88px;
+  width: calc((100% - 16px) / 3);
+  border-radius: 9px;
 }
 .pc-upload {
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 7px;
+  align-items: center;
+  gap: 4px;
   border: 1px dashed var(--line);
-  background: var(--surface-alt);
   color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 600;
+  background: var(--surface-alt);
+  font-size: 0.82rem;
 }
 .pc-upload:only-of-type:first-child {
   width: 100%;
-  height: 116px;
+  height: 96px;
 }
 .pc-upload:hover,
 .pc-upload:focus-visible {
   border-color: var(--accent);
+}
+.pc-upload small {
+  font-size: 0.75rem;
 }
 .pc-photo {
   position: relative;
@@ -144,257 +252,277 @@ body:has(.pl-compose) {
   object-fit: contain;
   pointer-events: none;
 }
-.pc-photo span,
-.pc-photo button {
-  position: absolute;
+.pc-photo button,
+.pc-photo span {
   display: grid;
   place-items: center;
+  position: absolute;
   background: var(--header-bg);
   color: var(--text);
-  min-width: 36px;
-  height: 36px;
-  right: 3px;
-  top: 3px;
+  width: 32px;
+  height: 32px;
+  right: 2px;
+  top: 2px;
   border-radius: 50%;
 }
 .pc-photo span {
-  left: 5px;
-  top: 6px;
+  left: 3px;
+  top: 4px;
+  width: auto;
   right: auto;
-  background: var(--accent);
   color: var(--on-accent);
-  font-size: 0.74rem;
+  background: var(--accent);
+  font-size: 0.7rem;
   height: auto;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 3px 5px;
+  border-radius: 5px;
 }
 .pc-photo div button {
   top: auto;
-  bottom: 2px;
+  bottom: 1px;
 }
 .pc-photo div button.pc-left {
   right: auto;
-  left: 3px;
+  left: 1px;
 }
-.pc-title {
-  border-bottom: 1px solid var(--line);
-  padding-block: 3px 11px;
+.pc-side label,
+.pc-assistant summary {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
-.pc-title:focus-within {
-  border-color: var(--accent);
-}
-.pc-title input {
-  background: transparent;
-  color: var(--text);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  font-size: clamp(1.15rem, 2.6vw, 1.55rem);
-  outline: none;
+.pc-side label {
+  display: grid;
+  gap: 8px;
   min-width: 0;
+}
+.pc-side :is(input:not([hidden]), textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 0.91rem;
+  font-weight: 400;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+}
+.pc-side :is(input:not([hidden]), textarea):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--focus-wash);
+}
+.pc-row label:first-child {
   flex: 1;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
 }
-.pc-title small {
-  font-variant-numeric: tabular-nums;
+.pc-row label:last-child {
+  width: 90px;
 }
-.pc-tools,
 .pc-tags {
   flex-wrap: wrap;
+}
+.pl-compose .pc-tags button {
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.pc-assistant details {
+  padding: 0 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.pc-assistant details[open] {
+  padding-bottom: 12px;
+}
+.pc-assistant summary {
+  min-height: var(--control-height);
+  padding-block: 10px;
+  cursor: pointer;
+  line-height: 1.8;
+}
+.pc-assistant details textarea {
+  resize: vertical;
+  margin-top: 8px;
+}
+.pc-assistant details button {
+  font-size: 0.83rem;
+  color: var(--accent);
+}
+.pc-actions {
   gap: 8px;
 }
-.pc-tools button,
-.pc-tags button,
-.pc-panel button,
-.pl-compose > footer button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  border-radius: 9px;
+.pl-compose .pc-actions button {
   font-size: 0.9rem;
-  padding: 0 13px;
-}
-.pc-tools button {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 12px;
   border: 1px solid var(--line);
-  background: var(--surface);
 }
-.pc-tools button:last-child {
-  margin-left: auto;
+.pc-actions button:not(:disabled):hover {
+  border-color: var(--accent);
+}
+.pc-actions button svg {
   color: var(--accent);
-  background: var(--accent-bg);
-  border-color: transparent;
 }
-.pc-tools button:hover,
-.pc-tags button[aria-pressed="true"],
-.pc-choices button:hover {
-  color: var(--accent);
-  background: var(--nav);
-}
-.pc-meta,
-.pc-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0 18px;
+.pc-result {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
   font-size: 0.9rem;
 }
-.pc-meta summary {
-  min-height: 56px;
-  cursor: pointer;
-  list-style: none;
+.pc-result > div:last-child {
+  position: sticky;
+  bottom: -16px;
+  padding: 10px 0;
+  background: var(--surface);
 }
-.pc-meta summary::-webkit-details-marker {
-  display: none;
-}
-.pc-meta summary strong {
-  flex: none;
-}
-.pc-meta summary small {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pc-result .button {
   flex: 1;
-  text-align: right;
+  font-size: 0.85rem;
 }
-.pc-meta[open] summary svg {
-  transform: rotate(180deg);
+.pc-result .pl-markdown {
+  line-height: 1.65;
 }
-.pc-meta-body,
-.pc-panel,
+.dialog.pc-picker {
+  width: min(490px, 100%);
+  padding: 24px;
+}
+.pc-picker h2 {
+  font-size: 1rem;
+  padding-right: 42px;
+}
 .pc-choices {
   display: grid;
-  gap: 14px;
-  grid-template-columns: minmax(0, 1fr);
-  padding-block: 6px 20px;
+  gap: 4px;
+  margin-top: 16px;
 }
-.pc-panel {
-  padding-top: 16px;
-}
-.pc-choices {
-  max-height: 220px;
-  overflow: auto;
-  gap: 2px;
-}
-.pc-choices button {
+.pl-compose .pc-choices button {
+  white-space: normal;
   text-align: left;
   justify-content: flex-start;
   overflow-wrap: anywhere;
-}
-.pc-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 115px;
-  gap: 14px;
-}
-.pc-meta label,
-.pc-panel label {
-  display: grid;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 560;
-}
-.pc-meta input,
-.pc-panel :is(input, textarea) {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  font-weight: 400;
-  line-height: 1.6;
-  padding: 8px 11px;
-  border-radius: 8px;
-  min-width: 0;
-  font-size: 1rem;
-}
-.pc-tags button {
+  padding: 6px 10px;
   background: var(--surface-alt);
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
 }
-.pl-compose > footer .pc-width {
-  justify-content: flex-end;
-  min-height: 74px;
-  padding-block: 12px;
-}
-.pl-compose > footer p {
-  margin: 0 auto 0 0;
-  overflow-wrap: anywhere;
-}
-.pl-compose > footer [role="alert"] {
-  color: var(--danger);
-}
-.pl-compose > footer button {
-  flex: none;
-}
-.pl-compose > footer button.primary {
-  padding-inline: 25px;
-}
-@media (max-width: 640px) {
-  .pl-compose .pc-width {
-    padding-inline: 15px;
+@media (max-width: 1000px) {
+  .pc-import span,
+  .pc-back span,
+  .pc-shortcut span {
+    display: none;
   }
-  .pc-main {
-    gap: 12px;
-    padding-block: 17px;
-  }
-  .pl-compose > header .pc-width {
-    min-height: 54px;
-  }
-  .pc-strip {
-    gap: 7px;
-  }
-  .pc-tools {
-    gap: 4px;
-  }
-  .pc-upload,
-  .pc-photo {
-    height: 106px;
-    width: calc((100% - 14px) / 3);
-  }
-  .pc-upload:only-of-type:first-child {
-    height: 100px;
-  }
-  .pc-tools button {
-    padding-inline: 7px;
-    gap: 4px;
-    font-size: 0.81rem;
-  }
-  .pc-photo span {
-    font-size: 0.68rem;
-    padding: 3px 4px;
-  }
-  .pc-photo button {
+  .pc-import,
+  .pc-back,
+  .pc-shortcut {
     width: 44px;
-    height: 44px;
-    min-width: 0;
+    padding: 0;
   }
-  .pl-compose small,
-  .pl-compose > footer p {
-    font-size: 0.76rem;
-  }
-  .pl-compose > footer .pc-width {
-    flex-wrap: wrap;
-    gap: 5px;
-    padding-block: 8px;
-  }
-  .pl-compose > footer button {
-    padding-inline: 7px;
-  }
-  .pl-compose > footer .button {
-    flex: 1;
-    font-size: 0.87rem;
-  }
-  .pl-compose > footer p {
-    flex: 1 0 100%;
-  }
-  .pc-meta,
-  .pc-panel {
-    padding-inline: 12px;
+  .pl-compose .pc-heading {
+    gap: 4px;
+    padding-inline: 8px;
   }
   .pc-title {
-    padding-bottom: 4px;
+    padding-inline: 10px;
+  }
+  .pc-tools .button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 768px) {
+  .pl-compose .pc-heading {
+    flex-wrap: wrap;
+    padding: env(safe-area-inset-top) 8px 4px;
+    gap: 0;
+  }
+  .pc-title {
+    border: 0;
+    padding-left: 4px;
+  }
+  .pc-title input {
+    outline-offset: -2px;
+    font-size: 1rem;
+    min-height: 44px;
+  }
+  .pl-compose .pc-tools {
+    width: 100%;
+    gap: 4px;
+  }
+  .pc-import {
+    width: auto;
+    padding-inline: 6px;
+    font-size: 0.82rem;
+  }
+  .pc-import span {
+    display: inline;
+  }
+  .pc-tools .button.secondary {
+    margin-left: auto;
+  }
+  .pc-tools .button {
+    font-size: 0.84rem;
+  }
+  .pc-shortcut {
+    width: 44px;
+  }
+  .pl-compose .pc-editor {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pc-feedback {
+    top: 98px;
+    width: max-content;
+  }
+  .pl-compose .dialog-backdrop:has(.pc-drawer) {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .dialog.pc-drawer {
+    width: 100%;
+    height: min(80dvh, 760px);
+    max-height: 100dvh;
+    overflow: hidden;
+    border-radius: 18px 18px 0 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+  .pc-drawer > .dialog-close {
+    top: 4px;
+    right: 9px;
+  }
+  .pc-drawer .pc-side {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .pc-drawer .pc-tabs {
+    padding-right: 58px;
+  }
+  .pc-side :is(input:not([hidden]), textarea) {
+    font-size: 1rem;
+  }
+  .pc-side .pc-feedback {
+    position: static;
+    transform: none;
+    margin: 8px auto;
+  }
+  .pc-photo button {
+    height: 40px;
+    width: 40px;
+  }
+}
+@media (max-width: 410px) {
+  .pc-import span {
+    display: none;
+  }
+  .pc-import {
+    width: 44px;
+  }
+  .pc-tools .button {
+    flex: 1;
+  }
+  .pl-compose .pc-tools {
+    gap: 3px;
   }
 }

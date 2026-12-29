@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import {
+  FilePenLine,
   ArrowLeft,
   ArrowRight,
   Bookmark,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 import type { Paper } from "../../shared/types";
 import { PublicationInfo } from "../../shared/PublicationInfo";
+import { useAuth } from "../auth/AuthProvider";
 import { usePreferences } from "../settings/preferences";
 import { swipeStep, type Direction } from "./quickReadNavigation";
 import "./quick-read.css";
@@ -28,6 +30,7 @@ export function QuickRead({
   step,
   showGrid,
   openPaper,
+  writePost,
   toggleSaved,
 }: {
   paper: Paper;
@@ -37,9 +40,11 @@ export function QuickRead({
   step: (direction: Direction) => void;
   showGrid: () => void;
   openPaper: (paper: Paper) => void;
+  writePost: (id: string) => void;
   toggleSaved: (paper: Paper) => void;
 }) {
   const { locale, tr } = usePreferences();
+  const { user } = useAuth();
   const gesture = useRef<Gesture | null>(null);
   const body = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -149,6 +154,11 @@ export function QuickRead({
           </p>
         )}
         <PublicationInfo paper={paper} />
+        {user && (
+          <button type="button" className="pl-write" onClick={() => writePost(paper.id)} disabled={busy}>
+            <FilePenLine size={16}/>{tr("写解读", "Write a post")}
+          </button>
+        )}
         {summary && summary.trim() !== abstract && (
           <aside>
             <h3>

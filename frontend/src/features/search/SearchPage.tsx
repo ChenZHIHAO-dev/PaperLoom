@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Search } from "lucide-react";
+import { Bookmark, FilePenLine, ArrowLeft, Search } from "lucide-react";
 import type { Paper } from "../../shared/types";
+import { useAuth } from "../auth/AuthProvider";
 import { usePreferences } from "../settings/preferences";
 import { Empty, Failure, Loading } from "../../shared/State";
 import { Pagination } from "../../shared/Pagination";
@@ -23,16 +24,21 @@ function highlightTerms(text: string, terms: string[]) {
 
 export function SearchPage({
   query,
+  writePost,
+  onReset,
   openPaper,
   toggleSaved,
   revision,
 }: {
   query: string;
+  writePost: (id:string) => void;
+  onReset: () => void;
   openPaper: (p: Paper) => void;
   toggleSaved: (p: Paper) => void;
   revision: number;
 }) {
   const { locale, tr } = usePreferences();
+  const { user } = useAuth();
   const [papers, setPapers] = useState<Paper[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState(false);
@@ -105,7 +111,7 @@ export function SearchPage({
     <>
       <header className="page-heading">
         <div>
-          <h1>{tr("搜索文献", "Search papers")}</h1>
+          <h1>{tr("论文库", "Papers")}</h1>
           <p>
             {query
               ? tr(`“${query}” 的搜索结果`, `Results for “${query}”`)
@@ -115,7 +121,9 @@ export function SearchPage({
                 )}
           </p>
         </div>
-        <Search size={25} className="heading-icon" />
+        <button type="button" className="button secondary" onClick={onReset}>
+          <ArrowLeft size={16}/>{tr("返回论文库","All papers")}
+        </button>
       </header>
       <div className="search-scope-control">
         <label htmlFor="search-scope">{tr("搜索范围", "Search scope")}</label>
@@ -236,6 +244,11 @@ export function SearchPage({
                     {paper.authors.slice(0, 3).join(", ")}
                     {paper.authors.length > 3 ? " et al." : ""}
                   </span>
+                  {user && (
+                    <button type="button" className="pl-write" onClick={() => writePost(paper.id)}>
+                      <FilePenLine size={16}/>{tr("写解读", "Write a post")}
+                    </button>
+                  )}
                 </div>
                 <button
                   className={`icon-button ${paper.saved ? "is-saved" : ""}`}

@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { FolderOpen, FolderPlus, FolderInput, Pencil, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "../../shared/ConfirmDialog";
 import { Dialog } from "../../shared/Dialog";
 import { usePreferences } from "../settings/preferences";
 import { useAuth } from "../auth/AuthProvider";
@@ -91,8 +92,8 @@ export function FolderEditor({ folders, selected, editor, close, done }: {
     delete: tr("删除空文件夹", "Delete empty folder"), move: tr("移至文件夹", "Move to folder"),
   }[editor.action];
   const dismiss = useCallback(() => { if (!busy) close(); }, [busy, close]);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
     if (!user || busy) return;
     setBusy(true);
     setError("");
@@ -122,11 +123,16 @@ export function FolderEditor({ folders, selected, editor, close, done }: {
       setBusy(false);
     }
   }
+  if (editor.action === "delete") return (
+    <ConfirmDialog title={label} danger confirmLabel={busy ? tr("正在删除…", "Deleting…") : tr("确认删除","Delete folder")}
+      description={<><p>{current?.path}</p><p>{tr("只能删除没有论文和子文件夹的空文件夹。", "The folder must contain no papers or subfolders.")}</p>
+        {error && <p role="alert" className="library-error">{error}</p>}</>}
+      onClose={dismiss} onConfirm={()=>void submit()}/>
+  );
   return <Dialog onClose={dismiss} className="local-paper-dialog" label={label}>
     <header className="local-paper-header"><h2>{label}</h2></header>
     <form className="local-paper-form" onSubmit={submit}>
       {editor.action === "move" && <p className="folder-subject">{editor.title}</p>}
-      {editor.action === "delete" && <p className="folder-subject">{current?.path}</p>}
       {(editor.action === "move" || editor.action === "new") && <label>
         {editor.action === "move" ? tr("目标文件夹", "Destination") : tr("上级文件夹", "Parent folder")}
         <select value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -143,7 +149,7 @@ export function FolderEditor({ folders, selected, editor, close, done }: {
         <button type="button" className="button secondary" disabled={busy} onClick={close}>{tr("取消", "Cancel")}</button>
         <button type="submit" className="button primary" disabled={busy ||
           (editor.action === "move" && target === (editor.item.folder_id || ""))}>
-          {editor.action === "delete" ? tr("确认删除", "Delete folder") : tr("保存", "Save")}
+          {tr("保存", "Save")}
         </button>
       </div>
     </form>

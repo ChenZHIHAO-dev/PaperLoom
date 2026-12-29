@@ -1087,3 +1087,25 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.pl-write {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  font-size: .84rem;
+  color: var(--accent);
+  white-space: nowrap;
+  flex: none;
+}
+.pl-write:hover { text-decoration: underline; }
+.card-footer .pl-write { margin-left: auto; }
+.card-footer .save-button { margin-left: 0; }
+@media (max-width: 640px) {
+  .paper-card .card-footer { flex-wrap: wrap; gap: 0 5px; }
+  .paper-card .card-footer > .topic-dot { display:none; }
+  .paper-card .card-footer > span:not(.topic-dot) { width: 100%; }
+  .card-footer .pl-write { margin-left: 0; margin-right: auto; }
+}

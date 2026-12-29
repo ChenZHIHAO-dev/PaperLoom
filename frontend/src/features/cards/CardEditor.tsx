@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Upload,
@@ -8,8 +8,17 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  ChevronDown,
+  PanelRightClose,
+  PanelRightOpen,
+  NotebookTabs,
+  AlignLeft,
+  WandSparkles,
+  Plus,
 } from "lucide-react";
+import { ConfirmDialog, type ConfirmOptions } from "../../shared/ConfirmDialog";
+import { Dialog } from "../../shared/Dialog";
+import type { AssistAction } from "./api";
+import { CardMarkdown } from "./CardMarkdown";
 import { ApiError } from "../../shared/api";
 import { createPortal } from "react-dom";
 import { usePreferences } from "../settings/preferences";
@@ -137,7 +146,48 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
   const files = useRef<HTMLInputElement>(null);
   const notes = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLInputElement>(null);
-  const extras = useRef<HTMLDetailsElement>(null);
+  const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
+  const [panel, setPanel] = useState<"info" | "ai">("info");
+  const [mobile, setMobile] = useState(
+    () => window.matchMedia("(max-width:768px)").matches,
+  );
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [suggestion, setSuggestion] = useState<Partial<Card> | null>(null);
+  const [pending, setPending] = useState<AssistAction | null>(null);
+  const insertRef = useRef<((value: string) => void) | null>(null);
+  const hideDrawer = useCallback(() => setDrawer(false), []);
+  const clearChoices = useCallback(() => setChoices([]), []);
+  const sending = busy || pending !== null;
+  const visible = mobile ? drawer : !collapsed;
+  function show(tab: "info" | "ai") {
+    setPanel(tab);
+    if (mobile) setDrawer(true);
+    else setCollapsed(false);
+  }
+  useEffect(() => {
+    const query = window.matchMedia("(max-width:768px)");
+    const sync = () => {
+      setMobile(query.matches);
+      setDrawer(false);
+    };
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  function ask(options: ConfirmOptions) {
+    setConfirm({
+      ...options,
+      onConfirm: () => {
+        setConfirm(null);
+        options.onConfirm();
+      },
+    });
+  }
   const counter = useRef(0);
   const picked = tagsFrom(tags);
   const live = initial.status === "published";
@@ -165,24 +215,47 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
       last?.focus({ preventScroll: true });
     };
   }, []);
-  useEffect(() => {
-    if (!dirty && !busy) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = true;
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, busy]);
-
   function close() {
-    if (
-      !busy &&
-      (!dirty ||
-        window.confirm(tr("放弃未保存的修改？", "Discard unsaved changes?")))
-    )
-      onClose();
+    if (sending || confirm) return;
+    if (drawer) {
+      hideDrawer();
+      return;
+    }
+    if (choices.length) {
+      clearChoices();
+      return;
+    }
+    if (!dirty) return onClose();
+    ask({
+      title: tr("离开创作页？", "Leave the editor?"),
+      description: live
+        ? tr(
+            "放弃修改会保留已发布的版本。存为草稿会将作品从发现页下架。",
+            "Discard changes to keep the live version. Saving a draft removes the post from Discover.",
+          )
+        : tr(
+            "保存后可在草稿箱继续编辑。",
+            "Save changes to continue editing in My space → Drafts.",
+          ),
+      cancelLabel: tr("继续编辑", "Keep editing"),
+      alternative: {
+        label: tr("直接放弃", "Discard"),
+        danger: true,
+        action: () => {
+          setConfirm(null);
+          onClose();
+        },
+      },
+      confirmLabel: live
+        ? tr("下架并存草稿", "Withdraw and save")
+        : tr("保存草稿并离开", "Save draft and leave"),
+      onConfirm: () => void save("draft", true),
+    });
   }
+  useEffect(() => {
+    window.addEventListener("paperloom:leave-composer", close);
+    return () => window.removeEventListener("paperloom:leave-composer", close);
+  });
   function addImages(list: File[]) {
     if (!list.length || busy) return;
     if (
@@ -205,6 +278,8 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
       key: String(++counter.current),
     }));
     touch();
+    if (!visible || panel !== "info")
+      setNotice(tr("已添加配图", "Figures added"));
     setPhotos((prev) => [...prev, ...incoming].slice(0, 5));
   }
   function move(from: number, to: number) {
@@ -217,16 +292,22 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
   function importOne(markdown: string) {
     if (!markdown.trim())
       return setError(tr("笔记内容为空。", "The note is empty."));
-    if (
-      body.trim() &&
-      !window.confirm(
-        tr(
-          "用这篇笔记替换正文及识别到的字段？",
-          "Replace the text and recognized fields with this note?",
+    if (body.trim() || card.title_zh?.trim()) {
+      return ask({
+        title: tr("导入笔记？", "Import note?"),
+        description: tr(
+          "将替换当前正文和笔记中可识别的论文信息，保留已添加的配图。",
+          "Replace the body and recognized fields while keeping your figures.",
         ),
-      )
-    )
-      return;
+        danger: true,
+        confirmLabel: tr("替换正文", "Replace text"),
+        onConfirm: () => applyFile(markdown),
+      });
+    }
+    applyFile(markdown);
+  }
+  function applyFile(markdown: string) {
+    setSuggestion(null);
     update(metadataOf(markdown));
     setBody(markdown);
     setChoices([]);
@@ -262,55 +343,71 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
       );
     }
   }
-  function openAI() {
-    setChoices([]);
-    setError("");
-    setNotice("");
-    setAssistant(
-      assistant === null ? noteForModel({ label: "", text: body }) : null,
-    );
-  }
-  async function generate() {
-    if (busy || assistant === null) return;
-    if (assistant.length > 100000)
+  const material = assistant ?? noteForModel({ label: "", text: body });
+  async function generate(action: AssistAction) {
+    if (sending) return;
+    if (material.length > 100000)
       return setError(
         tr(
-          "请将单篇笔记缩短至 10 万字以内。",
+          "请将发送的笔记缩短至 10 万字以内。",
           "Limit notes to 100,000 characters.",
         ),
       );
-    setBusy(true);
+    setPending(action);
     setError("");
+    setNotice("");
     try {
       const result = await assistCard({
-        markdown: assistant.trim(),
+        action,
+        markdown: material,
         url: card.url?.trim() || "",
         title_zh: card.title_zh ?? "",
         title_en: card.title_en ?? "",
       });
-      const fields: Partial<Card> = {};
-      if (!card.title_zh) fields.title_zh = result.title_zh;
-      if (!card.title_en) fields.title_en = result.title_en;
-      if (!card.venue) fields.venue = result.venue;
-      if (!card.year) fields.year = result.year;
-      if (!picked.length) fields.tags = result.tags?.slice(0, 5);
-      update(fields);
-      setBody(bodyOf(result));
-      setAssistant(null);
-      setNotice(
-        tr(
-          "已填入 AI 草稿，请核对实验条件与数据。",
-          "AI draft ready. Check the experiments and figures.",
-        ),
-      );
+      if (!bodyOf(result).trim())
+        return setError(tr("没有可用的生成结果。", "No text was returned."));
+      setSuggestion(result);
+      if (!visible || panel !== "ai")
+        setNotice(tr("AI 结果已就绪", "Your AI result is ready"));
     } catch (e) {
       setError(requestError(e, tr));
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
-  async function save(status: Card["status"]) {
-    if (busy) return;
+  function applySuggestion(replace: boolean) {
+    if (!suggestion) return;
+    const text = bodyOf(suggestion);
+    if (replace && body.trim()) {
+      ask({
+        title: tr("替换全文？", "Replace the entire post?"),
+        description: tr(
+          "AI 结果将替换现有正文，保留已填写的标题和论文信息。",
+          "Replace the body and keep the existing title and metadata.",
+        ),
+        danger: true,
+        confirmLabel: tr("替换全文", "Replace all"),
+        onConfirm: () => useResult(text, true, suggestion),
+      });
+    } else useResult(text, replace, suggestion);
+  }
+  function useResult(text: string, replace: boolean, result: Partial<Card>) {
+    const fields: Partial<Card> = {};
+    if (!card.title_zh && result.title_zh) fields.title_zh = result.title_zh;
+    if (!card.title_en && result.title_en) fields.title_en = result.title_en;
+    if (!card.venue && result.venue) fields.venue = result.venue;
+    if (!card.year && result.year) fields.year = result.year;
+    if (!picked.length && result.tags) fields.tags = result.tags.slice(0, 5);
+    update(fields);
+    if (replace || !body.trim()) setBody(text);
+    else if (insertRef.current) insertRef.current(text);
+    else setBody((previous) => previous + "\n\n" + text);
+    setAssistant(null);
+    setSuggestion(null);
+    hideDrawer();
+  }
+  async function save(status: Card["status"], approved = false) {
+    if (sending) return;
     if (!card.title_zh?.trim()) {
       title.current?.focus();
       return setError(tr("请填写标题。", "Add a title."));
@@ -318,7 +415,7 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
     if (status === "published" && !body.trim())
       return setError(tr("请填写正文。", "Write the post before publishing."));
     if (picked.length > 5 || picked.some((t) => t.length > 32)) {
-      if (extras.current) extras.current.open = true;
+      show("info");
       return setError(
         tr(
           "最多 5 个标签，每项不超过 32 字。",
@@ -326,14 +423,29 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
         ),
       );
     }
-    if (
-      live &&
-      status !== "published" &&
-      !window.confirm(
-        tr("确认从首页下架这篇作品？", "Remove this post from Featured?"),
-      )
-    )
-      return;
+    if (!approved && (status === "archived" || (live && status === "draft"))) {
+      return ask({
+        title:
+          status === "archived"
+            ? tr("归档这篇作品？", "Archive this post?")
+            : tr("下架为草稿？", "Withdraw to drafts?"),
+        description: live
+          ? tr(
+              "作品将从发现页移除，之后可在我的空间重新发布。",
+              "Remove this post from Discover. You can publish it again in My space.",
+            )
+          : tr(
+              "归档后仍可在我的空间打开和编辑。",
+              "You can still open and edit archived posts in My space.",
+            ),
+        danger: true,
+        confirmLabel:
+          status === "archived"
+            ? tr("确认归档", "Archive")
+            : tr("确认下架", "Withdraw"),
+        onConfirm: () => void save(status, true),
+      });
+    }
     const uploads: File[] = [];
     const keep_images: string[] = [];
     const image_order = photos.map(({ source }) => {
@@ -366,324 +478,210 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
       setDirty(false);
       onSaved(saved);
     } catch (e) {
-      if (extras.current) extras.current.open = true;
+      show("info");
       setError(requestError(e, tr));
     } finally {
       setBusy(false);
     }
   }
 
-  return createPortal(
-    <div
-      className="pl-compose"
-      data-busy={busy}
-      data-dirty={dirty}
-      onDragOverCapture={(e) => {
-        if (e.dataTransfer.types.includes("Files")) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }}
-      onDropCapture={(e) => {
-        if (!e.dataTransfer.files.length) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const list = Array.from(e.dataTransfer.files);
-        const docs = list.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
-        if (docs.length > 1)
-          return setError(
-            tr(
-              "请每次导入一份 Markdown 文件。",
-              "Drop one Markdown file at a time.",
-            ),
-          );
-        if (docs.length) void loadFile(docs[0]);
-        addImages(list.filter((f) => !docs.includes(f)));
-      }}
-      onPasteCapture={(e) => {
-        const list = Array.from(e.clipboardData.files).filter((f) =>
-          f.type.startsWith("image/"),
-        );
-        if (list.length) {
-          e.stopPropagation();
-          e.preventDefault();
-          addImages(list);
-        }
-      }}
-    >
-      <header>
-        <div className="pc-width">
+  function insertTemplate() {
+    const text = template.slice(template.indexOf("## "));
+    if (!body.trim()) setBody(text);
+    else if (insertRef.current) insertRef.current(text);
+    else setBody((prev) => prev + "\n\n" + text);
+    touch();
+  }
+  const feedback = error ? (
+    <div className="pc-feedback" role="alert">
+      {error}
+      <button aria-label={tr("关闭", "Dismiss")} onClick={() => setError("")}>
+        <X size={16} />
+      </button>
+    </div>
+  ) : notice ? (
+    <div className="pc-feedback" role="status">
+      {notice}
+    </div>
+  ) : null;
+  const aiActions = [
+    ["draft", Sparkles, tr("AI 生成三段式草稿", "Draft three sections")],
+    ["summary", AlignLeft, tr("提炼摘要", "Summarize")],
+    ["format", WandSparkles, tr("优化排版", "Format Markdown")],
+  ] as const;
+  const tools = (
+    <>
+      {!visible && (
+        <button
+          className="pc-shortcut"
+          onClick={() => show("info")}
+          title={tr("封面与信息", "Cover & details")}
+          aria-label={tr("封面与信息", "Cover & details")}
+        >
+          <NotebookTabs size={17} />
+          <span>{tr("封面与信息", "Cover & details")}</span>
+        </button>
+      )}
+      {!visible && (
+        <button
+          className="pc-shortcut"
+          onClick={() => show("ai")}
+          title={tr("AI 助手", "AI assistant")}
+          aria-label={tr("AI 助手", "AI assistant")}
+        >
+          <Sparkles size={17} />
+          <span>{tr("AI 助手", "AI assistant")}</span>
+        </button>
+      )}
+      {!mobile && !visible && (
+        <button
+          className="pc-shortcut"
+          onClick={() => show(panel)}
+          aria-label={tr("展开侧栏", "Expand sidebar")}
+        >
+          <PanelRightOpen size={18} />
+        </button>
+      )}
+    </>
+  );
+  const sidebar = (
+    <aside className="pc-side">
+      <div className="pc-tabs">
+        <button
+          aria-pressed={panel === "info"}
+          onClick={() => setPanel("info")}
+        >
+          <NotebookTabs size={16} />
+          {tr("封面与信息", "Cover & details")}
+        </button>
+        <button aria-pressed={panel === "ai"} onClick={() => setPanel("ai")}>
+          <Sparkles size={16} />
+          {tr("AI 助手", "AI assistant")}
+        </button>
+        {!mobile && (
           <button
-            type="button"
-            className="pc-back"
-            disabled={busy}
-            onClick={close}
+            className="pc-fold"
+            aria-label={tr("收起侧栏", "Collapse sidebar")}
+            title={tr("收起侧栏", "Collapse sidebar")}
+            onClick={() => setCollapsed(true)}
           >
-            <ArrowLeft size={20} />
-            {tr("返回", "Back")}
+            <PanelRightClose size={18} />
           </button>
-          <h1>
-            {initial.id
-              ? tr("编辑作品", "Edit post")
-              : tr("发布作品", "Create post")}
-          </h1>
-          <span>PaperLoom</span>
-        </div>
-      </header>
-      <div className="pc-scroll">
-        <fieldset disabled={busy} className="pc-width pc-main">
-          <section className="pc-photos">
-            <div className="pc-label">
-              <strong>
-                {tr("配图", "Figures")} <small>{photos.length} / 5</small>
-              </strong>
-              <small>
-                {tr(
-                  "首图为封面 · 拖动调整顺序",
-                  "First image is the cover · Drag to reorder",
-                )}
-              </small>
-            </div>
-            <div className="pc-strip">
-              {photos.map(({ source, key }, i) => (
-                <div
-                  className="pc-photo"
-                  key={key}
-                  draggable
-                  data-over={target === i}
-                  onDragStart={(e) => {
-                    moving.current = i;
-                    e.dataTransfer.setData("text/plain", String(i));
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  onDragOver={(e) => {
-                    if (moving.current !== null) {
-                      e.preventDefault();
-                      setTarget(i);
-                    }
-                  }}
-                  onDrop={(e) => {
-                    if (moving.current !== null) {
-                      e.preventDefault();
-                      move(moving.current, i);
+        )}
+      </div>
+      {mobile && feedback}
+      <div className="pc-side-scroll" key={panel}>
+        {panel === "info" ? (
+          <fieldset className="pc-info" disabled={sending}>
+            <section className="pc-photos">
+              <div className="pc-label">
+                <strong>
+                  {tr("配图", "Figures")} <small>{photos.length} / 5</small>
+                </strong>
+                <small>
+                  {tr(
+                    "首图为封面 · 拖动调整顺序",
+                    "First image is the cover · Drag to reorder",
+                  )}
+                </small>
+              </div>
+              <div className="pc-strip">
+                {photos.map(({ source, key }, i) => (
+                  <div
+                    className="pc-photo"
+                    key={key}
+                    draggable
+                    data-over={target === i}
+                    onDragStart={(e) => {
+                      moving.current = i;
+                      e.dataTransfer.setData("text/plain", String(i));
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(e) => {
+                      if (moving.current !== null) {
+                        e.preventDefault();
+                        setTarget(i);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      if (moving.current !== null) {
+                        e.preventDefault();
+                        move(moving.current, i);
+                        moving.current = null;
+                        setTarget(null);
+                      }
+                    }}
+                    onDragEnd={() => {
                       moving.current = null;
                       setTarget(null);
-                    }
-                  }}
-                  onDragEnd={() => {
-                    moving.current = null;
-                    setTarget(null);
-                  }}
-                >
-                  <Preview image={source} />
-                  {i === 0 && <span>{tr("封面", "Cover")}</span>}
-                  <button
-                    type="button"
-                    aria-label={tr("删除图片 ", "Remove figure ") + (i + 1)}
-                    onClick={() => {
-                      touch();
-                      setPhotos(photos.filter((p) => p.key !== key));
                     }}
                   >
-                    <X size={17} />
-                  </button>
-                  <div>
-                    {i > 0 && (
-                      <button
-                        type="button"
-                        className="pc-left"
-                        aria-label={tr("左移图片 ", "Move left ") + (i + 1)}
-                        onClick={() => move(i, i - 1)}
-                      >
-                        <ChevronLeft size={19} />
-                      </button>
-                    )}
-                    {i + 1 < photos.length && (
-                      <button
-                        type="button"
-                        aria-label={tr("右移图片 ", "Move right ") + (i + 1)}
-                        onClick={() => move(i, i + 1)}
-                      >
-                        <ChevronRight size={19} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {photos.length < 5 && (
-                <button
-                  type="button"
-                  className="pc-upload"
-                  onClick={() => files.current?.click()}
-                >
-                  <ImagePlus size={24} />
-                  {tr("添加图片", "Add figures")}
-                  {!photos.length && (
-                    <small>
-                      {tr(
-                        "点击、拖拽或粘贴图片 · 单张 ≤ 5 MiB",
-                        "Click, drop or paste · 5 MiB per image",
+                    <Preview image={source} />
+                    {i === 0 && <span>{tr("封面", "Cover")}</span>}
+                    <button
+                      type="button"
+                      aria-label={tr("删除图片 ", "Remove figure ") + (i + 1)}
+                      onClick={() => {
+                        touch();
+                        setPhotos(photos.filter((p) => p.key !== key));
+                      }}
+                    >
+                      <X size={17} />
+                    </button>
+                    <div>
+                      {i > 0 && (
+                        <button
+                          type="button"
+                          className="pc-left"
+                          aria-label={tr("左移图片 ", "Move left ") + (i + 1)}
+                          onClick={() => move(i, i - 1)}
+                        >
+                          <ChevronLeft size={19} />
+                        </button>
                       )}
-                    </small>
-                  )}
-                </button>
-              )}
-              <input
-                hidden
-                ref={files}
-                type="file"
-                multiple
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => {
-                  addImages(Array.from(e.target.files || []));
-                  e.target.value = "";
-                }}
-              />
-            </div>
-          </section>
-          <div className="pc-title">
-            <input
-              ref={title}
-              value={card.title_zh ?? ""}
-              aria-label={tr("标题", "Title")}
-              placeholder={tr("填写作品标题", "Add a title")}
-              maxLength={150}
-              onChange={(e) => update({ title_zh: e.target.value })}
-            />
-            <small>{card.title_zh?.length || 0} / 150</small>
-          </div>
-          <div className="pc-tools">
-            <button type="button" onClick={() => notes.current?.click()}>
-              <Upload size={17} />
-              {tr("上传 .md 文件", "Upload .md")}
-            </button>
-            <input
-              hidden
-              type="file"
-              ref={notes}
-              accept=".md,.markdown,.txt"
-              onChange={(e) => {
-                void loadFile(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                if (
-                  body.trim() &&
-                  !window.confirm(
-                    tr(
-                      "替换正文为三段式模板？",
-                      "Replace the body with the template?",
-                    ),
-                  )
-                )
-                  return;
-                touch();
-                setBody(template.slice(template.indexOf("## ")));
-                setAssistant(null);
-              }}
-            >
-              <FileText size={17} />
-              {tr("插入模板", "Insert template")}
-            </button>
-            <button
-              type="button"
-              onClick={openAI}
-              aria-expanded={assistant !== null}
-            >
-              <Sparkles size={17} />
-              {tr("AI 草稿", "AI draft")}
-            </button>
-          </div>
-          {choices.length > 0 && (
-            <section className="pc-panel">
-              <div className="pc-label">
-                <strong>{tr("选择一篇导入", "Choose one paper")}</strong>
-                <button type="button" onClick={() => setChoices([])}>
-                  {tr("取消", "Cancel")}
-                </button>
-              </div>
-              <div className="pc-choices">
-                {choices.map((n, i) => (
+                      {i + 1 < photos.length && (
+                        <button
+                          type="button"
+                          aria-label={tr("右移图片 ", "Move right ") + (i + 1)}
+                          onClick={() => move(i, i + 1)}
+                        >
+                          <ChevronRight size={19} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {photos.length < 5 && (
                   <button
                     type="button"
-                    key={i}
-                    onClick={() => importOne(n.text)}
+                    className="pc-upload"
+                    onClick={() => files.current?.click()}
                   >
-                    {n.label}
+                    <ImagePlus size={24} />
+                    {tr("添加图片", "Add figures")}
+                    {!photos.length && (
+                      <small>
+                        {tr(
+                          "点击、拖拽或粘贴图片 · 单张 ≤ 5 MiB",
+                          "Click, drop or paste · 5 MiB per image",
+                        )}
+                      </small>
+                    )}
                   </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {assistant !== null && (
-            <section className="pc-panel">
-              <label>
-                {tr("原文链接", "Paper URL")}
-                <input
-                  type="url"
-                  value={card.url ?? ""}
-                  placeholder="arXiv / OpenReview"
-                  onChange={(e) => update({ url: e.target.value })}
-                />
-              </label>
-              <label>
-                {tr("发送的笔记", "Notes to send")}
-                <textarea
-                  rows={5}
-                  placeholder={tr(
-                    "留空将读取链接材料",
-                    "Leave blank to use the linked paper",
-                  )}
-                  value={assistant}
-                  onChange={(e) => setAssistant(e.target.value)}
-                />
-              </label>
-              <small>
-                {tr(
-                  "仅发送标题和这篇笔记或链接材料。使用 1 次个人模型额度，生成后替换正文。",
-                  "Send the title and this note or source only. Uses one personal request and replaces the body.",
                 )}
-              </small>
-              <div className="pc-tools">
-                <button type="button" onClick={openAI}>
-                  {tr("取消", "Cancel")}
-                </button>
-                <button
-                  type="button"
-                  disabled={!assistant.trim() && !card.url?.trim()}
-                  onClick={generate}
-                >
-                  {busy
-                    ? tr("生成中…", "Generating…")
-                    : tr("确认生成", "Confirm generation")}
-                </button>
+                <input
+                  hidden
+                  ref={files}
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    addImages(Array.from(e.target.files || []));
+                    e.target.value = "";
+                  }}
+                />
               </div>
             </section>
-          )}
-          <div className="pc-editor" inert={busy}>
-            <PaperEditor
-              value={body}
-              onChange={(text) => {
-                setBody(text);
-                touch();
-              }}
-              onImages={addImages}
-              onMarkdownFile={loadFile}
-            />
-          </div>
-          <details className="pc-meta" ref={extras}>
-            <summary>
-              <strong>{tr("论文信息", "Paper details")}</strong>
-              <small>
-                {[card.venue, card.year, ...picked]
-                  .filter(Boolean)
-                  .join(" · ") || tr("选填", "Optional")}
-              </small>
-              <ChevronDown size={18} />
-            </summary>
             <div className="pc-meta-body">
               <label>
                 {tr("英文原标题", "Original English title")}
@@ -763,45 +761,260 @@ export function CardEditor({ initial = {}, onClose, onSaved }: Props) {
                 })}
               </div>
             </div>
-          </details>
-        </fieldset>
+
+            <small>
+              {tr(
+                "仅标题和正文必填，作品发布后公开可见。",
+                "Only title and body are required. Published posts are public.",
+              )}
+            </small>
+            {initial.id && initial.status !== "archived" && (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => save("archived")}
+              >
+                {tr("归档作品", "Archive post")}
+              </button>
+            )}
+          </fieldset>
+        ) : (
+          <div className="pc-assistant">
+            <label>
+              {tr("论文链接", "Paper URL")}
+              <input
+                type="url"
+                maxLength={2048}
+                placeholder="arXiv / OpenReview"
+                value={card.url ?? ""}
+                onChange={(e) => update({ url: e.target.value })}
+                disabled={sending}
+              />
+            </label>
+            <details>
+              <summary>
+                {tr("查看发送的正文", "Check text to send")} · {material.length}
+              </summary>
+              <textarea
+                aria-label={tr("发送的笔记", "Notes to send")}
+                rows={6}
+                value={material}
+                onChange={(e) => setAssistant(e.target.value)}
+                disabled={sending}
+              />
+              {assistant !== null && (
+                <button onClick={() => setAssistant(null)}>
+                  {tr("恢复使用当前正文", "Use current body")}
+                </button>
+              )}
+            </details>
+            <small>
+              {tr(
+                "每次生成消耗一次个人额度。发送前请核对标题和正文。正文为空时使用论文链接。",
+                "Each action sends the title and text to your model and uses one request. Empty text uses the paper link.",
+              )}
+            </small>
+            <div className="pc-actions">
+              {aiActions.map(([key, Icon, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={
+                    sending ||
+                    (!material.trim() &&
+                      (key === "format" || !card.url?.trim()))
+                  }
+                  onClick={() => generate(key)}
+                >
+                  <Icon size={17} />
+                  {pending === key ? tr("生成中…", "Generating…") : label}
+                </button>
+              ))}
+            </div>
+            {suggestion && (
+              <section className="pc-result">
+                <strong>{tr("生成结果", "Result")}</strong>
+                <CardMarkdown text={bodyOf(suggestion)} />
+                <div>
+                  <button
+                    className="button primary"
+                    disabled={sending}
+                    onClick={() => applySuggestion(false)}
+                  >
+                    <Plus size={16} />
+                    {tr("插入正文", "Insert")}
+                  </button>
+                  <button
+                    className="button secondary"
+                    disabled={sending}
+                    onClick={() => applySuggestion(true)}
+                  >
+                    {tr("替换全文", "Replace all")}
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
       </div>
-      <footer>
-        <div className="pc-width">
-          {error ? (
-            <p role="alert">{error}</p>
-          ) : (
-            <p role="status">
-              {notice || tr("发布后所有访客可见", "Published posts are public")}
-            </p>
-          )}
-          {initial.id && initial.status !== "archived" && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => save("archived")}
-            >
-              {tr("归档", "Archive")}
-            </button>
-          )}
+    </aside>
+  );
+  return createPortal(
+    <div
+      className="pl-compose"
+      data-busy={sending}
+      data-dirty={dirty}
+      onDragOverCapture={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onDropCapture={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const list = Array.from(e.dataTransfer.files);
+        const docs = list.filter((f) => /\.(md|markdown|txt)$/i.test(f.name));
+        if (docs.length > 1)
+          return setError(
+            tr(
+              "请每次导入一份 Markdown 文件。",
+              "Drop one Markdown file at a time.",
+            ),
+          );
+        if (docs.length) void loadFile(docs[0]);
+        addImages(list.filter((f) => !docs.includes(f)));
+      }}
+      onPasteCapture={(e) => {
+        const list = Array.from(e.clipboardData.files).filter((f) =>
+          f.type.startsWith("image/"),
+        );
+        if (list.length) {
+          e.stopPropagation();
+          e.preventDefault();
+          addImages(list);
+        }
+      }}
+    >
+      <header className="pc-heading">
+        <button
+          className="pc-back"
+          disabled={sending}
+          onClick={close}
+          aria-label={tr("返回", "Back")}
+        >
+          <ArrowLeft size={20} />
+          <span>{tr("返回", "Back")}</span>
+        </button>
+        <div className="pc-title">
+          <input
+            ref={title}
+            value={card.title_zh ?? ""}
+            aria-label={tr("标题", "Title")}
+            placeholder={tr("填写作品标题", "Add a title")}
+            maxLength={150}
+            onChange={(e) => update({ title_zh: e.target.value })}
+          />
+          <small>{card.title_zh?.length || 0} / 150</small>
+        </div>
+
+        <div className="pc-tools">
           <button
             type="button"
+            className="pc-import"
+            aria-label={tr("上传 .md", "Upload .md")}
+            title={tr("上传 .md", "Upload .md")}
+            disabled={sending}
+            onClick={() => notes.current?.click()}
+          >
+            <Upload size={17} />
+            <span>{tr("上传 .md", "Upload .md")}</span>
+          </button>
+          <input
+            hidden
+            type="file"
+            ref={notes}
+            accept=".md,.markdown,.txt"
+            onChange={(e) => {
+              void loadFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className="pc-import"
+            aria-label={tr("插入模板", "Insert template")}
+            title={tr("插入模板", "Insert template")}
+            disabled={sending}
+            onClick={insertTemplate}
+          >
+            <FileText size={17} />
+            <span>{tr("插入模板", "Insert template")}</span>
+          </button>
+          <button
             className="button secondary"
-            disabled={busy}
+            disabled={sending}
             onClick={() => save("draft")}
           >
             {live ? tr("下架为草稿", "Withdraw") : tr("存草稿", "Save draft")}
           </button>
           <button
-            type="button"
             className="button primary"
-            disabled={busy}
+            disabled={sending}
             onClick={() => save("published")}
           >
-            {live ? tr("更新作品", "Update") : tr("发布作品", "Publish post")}
+            {live ? tr("更新作品", "Update") : tr("发布作品", "Publish")}
           </button>
         </div>
-      </footer>
+      </header>
+      {!drawer && feedback}
+      <div className="pc-workbench">
+        <div className="pc-editor" inert={busy}>
+          <PaperEditor
+            value={body}
+            onChange={(text) => {
+              setBody(text);
+              touch();
+            }}
+            tools={tools}
+            insertRef={insertRef}
+            onImages={addImages}
+            onMarkdownFile={loadFile}
+          />
+        </div>
+        {visible &&
+          (mobile ? (
+            <Dialog
+              label={tr("创作助手", "Post tools")}
+              className="pc-drawer"
+              onClose={hideDrawer}
+            >
+              {sidebar}
+            </Dialog>
+          ) : (
+            sidebar
+          ))}
+      </div>
+      {choices.length > 0 && (
+        <Dialog
+          className="pc-picker"
+          label={tr("选择一篇导入", "Choose one paper")}
+          onClose={clearChoices}
+        >
+          <h2>{tr("选择一篇导入", "Choose one paper")}</h2>
+          <div className="pc-choices">
+            {choices.map((n, i) => (
+              <button type="button" key={i} onClick={() => importOne(n.text)}>
+                {n.label}
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+      {confirm && (
+        <ConfirmDialog {...confirm} onClose={() => setConfirm(null)} />
+      )}
     </div>,
     document.body,
   );

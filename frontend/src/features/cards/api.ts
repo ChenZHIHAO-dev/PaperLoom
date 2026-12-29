@@ -81,7 +81,9 @@ export async function saveCard(
   });
 }
 
+export type AssistAction = "draft" | "summary" | "format";
 export function assistCard(input: {
+  action?: AssistAction;
   markdown: string;
   url: string;
   title_zh: string;
